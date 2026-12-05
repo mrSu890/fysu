@@ -229,7 +229,7 @@ export default function HomeStage({
     <section
       ref={wrap}
       aria-label="FYSU"
-      className="relative w-full"
+      className="relative isolate w-full"
       style={{ height: wrapH ?? undefined, minHeight: "100svh", transition: anim ? `height ${MOVE}ms ${CURVE}` : undefined }}
     >
       {/* mise en page (les emplacements) : l'une pour la pile, l'autre pour l'ouverture */}
@@ -390,8 +390,10 @@ export default function HomeStage({
                 closed ? choose(front) : isMain ? open(s) : choose(i);
               }
             }}
-            className="absolute cursor-pointer touch-manipulation select-none overflow-hidden bg-neutral-200 will-change-[left,top,width,height] dark:bg-neutral-800"
+            className="absolute cursor-pointer touch-manipulation select-none overflow-hidden will-change-[left,top,width,height]"
             style={{
+              // fond qui suit le jour / la nuit du site (jamais blanc en mode nuit tant que la photo ou la vidéo n'est pas peinte)
+              backgroundColor: "color-mix(in srgb, var(--foreground) 12%, var(--background))",
               left: (r?.l ?? 0) + sx,
               top: (r?.t ?? 0) - k * PEEK,
               width: Math.max(0, (r?.w ?? 0) - sx * 2),
