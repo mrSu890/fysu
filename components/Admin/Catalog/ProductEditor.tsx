@@ -16,6 +16,8 @@ import SizeGuideEditor from "@/components/Admin/Catalog/SizeGuideEditor"
 import { cleanSizeGuide, type SizeGuide } from "@/lib/sizeGuide"
 import WaveColorField from "@/components/Admin/WaveColorField"
 import { FAMILY_ADMIN_LIST } from "@/lib/olfactive"
+import ScentEditor from "@/components/Admin/Catalog/ScentEditor"
+import { cleanScent, emptyScent, type Scent } from "@/lib/scent"
 
 /* ====================================================================
    FICHE PRODUIT EN PLEINE PAGE
@@ -172,6 +174,7 @@ export default function ProductEditor({ id }: { id: string }) {
   const [tab, setTab] = useState<TabId>("general")
 
   const [slug, setSlug] = useState("")
+  const [scent, setScent] = useState<Scent>(emptyScent())
   const [categories, setCategories] = useState<Category[]>([])
   const [allProducts, setAllProducts] = useState<ListProduct[]>([])
 
@@ -319,6 +322,7 @@ export default function ProductEditor({ id }: { id: string }) {
         .map((s) => s.id)
 
       setSlug(p.slug ?? "")
+      setScent(cleanScent(p.scent))
       setForm(nextForm)
       setColors(nextColors)
       setInfoBlocks(nextInfo)
@@ -727,6 +731,7 @@ export default function ProductEditor({ id }: { id: string }) {
         wave_bg: form.wave_bg || null,
         olfactive_family: form.product_type === "fragrance" ? form.olfactive_family || null : null,
         evocation: form.evocation,
+        ...(form.product_type === "fragrance" ? { scent } : {}),
         size_guide_image_url: sizeGuide,
         size_guide: sizeChart,
         // lampes seulement (la colonne lit_url de product_images doit exister dans Supabase)
@@ -983,6 +988,7 @@ export default function ProductEditor({ id }: { id: string }) {
                       />
                     </Field>
                   </div>
+                  <ScentEditor value={scent} onChange={setScent} name={form.name} slug={slug} />
                 </>
               )}
               <Field label="Prix (€)">

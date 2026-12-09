@@ -1,3 +1,4 @@
+import { cleanScent, hasScent } from "@/lib/scent";
 import { notifyRestock } from "@/lib/restock";
 import { NextResponse } from "next/server";
 import { cleanSizeGuide } from "@/lib/sizeGuide";
@@ -44,6 +45,7 @@ type ProductUpdatePayload = {
   wave_bg?: string | null;
   olfactive_family?: string | null;
   evocation?: string;
+  scent?: unknown;
   care_instructions?: string;
   shipping?: string;
   size_guide_image_url?: string | null;
@@ -79,6 +81,7 @@ export async function POST(req: Request) {
       wave_bg,
       olfactive_family,
       evocation,
+      scent,
       care_instructions,
       shipping,
       size_guide_image_url,
@@ -159,6 +162,17 @@ export async function POST(req: Request) {
         look_ids: Array.isArray(look_ids) ? look_ids.map((x) => Number(x)).filter((x) => Number.isFinite(x)) : undefined,
       })
       .eq("id", id);
+
+    // profil olfactif : enregistré à part pour que le reste se sauvegarde même si la colonne n'existe pas encore
+    if (scent !== undefined) {
+      const { error: scentError } = await supabaseAdmin.from("products").update({ scent: cleanScent(scent) }).eq("id", id);
+      if (scentError && hasScent(cleanScent(scent))) {
+        return NextResponse.json(
+          { error: /scent/.test(scentError.message) ? "Le profil olfactif n'est pas encore activé : lance le SQL « notes olfactives » dans Supabase (colle-le depuis la page Admin > Notes olfactives)." : scentError.message },
+          { status: 500 }
+        );
+      }
+    }
 
     if (productError) {
       return NextResponse.json(

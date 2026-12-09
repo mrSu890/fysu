@@ -58,6 +58,7 @@ export type ProductType = {
   wave_bg?: string | null;
   olfactive_family?: string | null;
   evocation?: string | null;
+  scent?: import("@/lib/scent").Scent | null;
   release_date?: string | null;
   category: string;
   colors: number;
