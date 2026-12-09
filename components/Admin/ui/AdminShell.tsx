@@ -23,6 +23,7 @@ import {
   ScrollText,
   Scale,
   Shirt,
+  Flower2,
   ShoppingBag,
   Tag,
   Clapperboard,
@@ -57,6 +58,7 @@ export const ADMIN_NAV: NavGroup[] = [
     items: [
       { label: "Commandes", href: "/admin/orders", icon: ShoppingBag, tone: "green" },
       { label: "Produits", href: "/admin/catalog", icon: Shirt, tone: "blue" },
+      { label: "Notes olfactives", href: "/admin/notes", icon: Flower2, tone: "pink" },
       { label: "Codes promo", href: "/admin/promo-codes", icon: Tag, tone: "green" },
       { label: "Retours", href: "/admin/returns", icon: RotateCcw, tone: "orange" },
       { label: "Avis", href: "/admin/reviews", icon: Star, tone: "orange" },

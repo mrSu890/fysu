@@ -40,6 +40,7 @@ import { kindOf } from "@/lib/sizeAdvisor"
 import AutoContrast from "@/components/AutoContrast"
 import { getColorCopy } from "@/lib/colorCopy"
 import { getFamilyCopy, isFamilyId } from "@/lib/olfactive"
+import ProductScent from "@/components/Product/ProductScent"
 import { getFygrancesCopy } from "@/lib/fygrancesCopy"
 import {
   formatReleaseDate,
@@ -504,6 +505,9 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
               <span className="mt-0.5 block text-xs opacity-70">{family.line}</span>
             </Link>
           )}
+
+          {/* PROFIL OLFACTIF : jauges, notes, album */}
+          {product.product_type === "fragrance" && <ProductScent scent={product.scent} />}
   
           {/* COLORS */}
           {hasColors && (

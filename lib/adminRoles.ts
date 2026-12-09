@@ -11,9 +11,9 @@ export const ROLE_LABEL: Record<Role, { label: string; hint: string }> = {
 }
 
 const ZONES: Record<Exclude<Role, "admin">, string[]> = {
-  manager: ["assistant", "orders", "returns", "reviews", "catalog", "products", "promo-codes", "requests", "users", "customers", "analytics", "stats", "emails", "newsletter", "campaigns", "stories", "avatars", "categories", "site-settings", "uploadHero"],
+  manager: ["assistant", "orders", "returns", "reviews", "catalog", "products", "notes", "promo-codes", "requests", "users", "customers", "analytics", "stats", "emails", "newsletter", "campaigns", "stories", "avatars", "categories", "site-settings", "uploadHero"],
   support: ["orders", "returns", "reviews", "requests", "users", "customers", "stats"],
-  content: ["home-images", "hero-images", "heroes", "uploadHero", "pages", "collectionPages", "sections", "stories", "music", "fygrances", "about", "newsletter", "campaigns", "emails", "site-settings", "stats"],
+  content: ["home-images", "hero-images", "heroes", "uploadHero", "pages", "collectionPages", "sections", "stories", "music", "notes", "fygrances", "about", "newsletter", "campaigns", "emails", "site-settings", "stats"],
 }
 
 export const isRole = (r: unknown): r is Role => r === "admin" || r === "manager" || r === "support" || r === "content"
