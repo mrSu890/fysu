@@ -25,6 +25,7 @@ import AdaptiveInk from "./AdaptiveInk";
 import EdgeBlur from "./EdgeBlur";
 import RowMemory from "./RowMemory";
 
+import { useBackLayer } from "@/lib/nav"
 // Un lien du menu ; « image » = l'aperçu qui s'ouvre quand la souris passe dessus
 type MenuLink = { label: string; href: string; image?: string | null };
 
@@ -193,6 +194,7 @@ function MobileMenu({
   const [isDark, setIsDark] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+useBackLayer(isCartOpen, () => setIsCartOpen(false));
   usePopupClaim("search", searchOpen);
   usePopupClaim("cart", isCartOpen);
   const locale = useLocale();
@@ -802,6 +804,7 @@ export default function Navbar() {
   const locale = useLocale();
   const t = useTranslations("Navigation");
   const [activePanel, setActivePanel] = useState<"menu" | null>(null);
+useBackLayer(activePanel === "menu", () => setActivePanel(null));
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [clothingOpen, setClothingOpen] = useState(false);

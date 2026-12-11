@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLocale } from "next-intl";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
+import { useBackLayer } from "@/lib/nav"
 
 /* ====================================================================
    « DISCOVER THE UNIVERSE » (bas de l'accueil)
@@ -58,6 +59,7 @@ export default function UniverseList({ items }: { items?: Universe[] | null }) {
   const cur = list.find((u) => u.id === open) ?? null;
   const spring = calm ? { duration: 0 } : { type: "spring" as const, stiffness: 260, damping: 32, mass: 0.9 };
 
+  useBackLayer(!!open, () => setOpen(null));
   useEffect(() => {
     if (!open) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);

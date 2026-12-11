@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion"
 import { X } from "lucide-react"
 import { useLocale } from "next-intl"
 import { isVideoUrl, type InfoBlock } from "@/components/Product/ProductInfoBlocks"
+import { useBackLayer } from "@/lib/nav"
 
 /* ====================================================================
    PACKAGING
@@ -42,6 +43,7 @@ export default function PackagingDrawer({
   const locale = useLocale()
   const copy = COPY[locale] ?? COPY.en
 
+  useBackLayer(open, onClose)
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose()

@@ -24,6 +24,8 @@ import GamesFab from "@/components/GamesFab";
 import BackButton from "@/components/BackButton";
 import Tips from "@/components/Tips";
 import InstallPrompt from "@/components/InstallPrompt";
+import SwipeBack from "@/components/SwipeBack";
+import ScrollMemory from "@/components/ScrollMemory";
 import { MusicPlayerProvider } from "@/context/MusicPlayerContext";
 import { rtlLocales } from "@/i18n/routing";
 import { NextIntlClientProvider } from "next-intl";
@@ -151,7 +153,11 @@ export default async function RootLayout({
             <ExtraCopyBridge />
             <CartProvider>
               <MusicPlayerProvider>
-                {children}
+                {/* enveloppe sans effet sur la mise en page : repère de la page pour le retour en glissant */}
+                <div id="fysu-page" style={{ display: "contents" }}>{children}</div>
+                {/* Retour en glissant + position retrouvée au retour (venus de fLow) */}
+                <SwipeBack />
+                <ScrollMemory />
                 {/* Flèche retour (pastille discrète sous la barre de navigation) */}
                 <BackButton />
                 <CustomCursor />

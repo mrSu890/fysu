@@ -7,6 +7,7 @@ import { usePopupClaim } from "@/lib/popups"
 import { applyRain, isRainCode, readRainManual, saveRainManual } from "@/lib/rain"
 import { MOOD_LABEL, applyMood, clearManual, currentMood, moodAt, readManual, realMinutes, saveManual, type Mood } from "@/lib/mood"
 
+import { useBackLayer } from "@/lib/nav"
 /* ====================================================================
    HEURE + MÉTÉO (en bas à droite, très discret)
    - l'heure exacte avec les secondes, police mono
@@ -325,6 +326,7 @@ export default function ClockWeather() {
     return () => window.removeEventListener("fysu-open-clock", onOpen)
   }, [])
 
+useBackLayer(open, () => setOpen(false))
   // Échap ferme le popup
   useEffect(() => {
     if (!open) return

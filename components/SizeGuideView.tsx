@@ -5,6 +5,7 @@ import { X } from "lucide-react"
 import { formatMeasure, isDrawingTemplate, cleanSizeGuide, type SizeGuide } from "@/lib/sizeGuide"
 import { SizeGuideDrawing } from "@/components/SizeGuideDrawings"
 
+import { useBackLayer } from "@/lib/nav"
 /* ====================================================================
    GUIDE DES TAILLES (page plein écran de la fiche produit)
    - Fiche FYSU : suit le mode clair / sombre du site.
@@ -69,6 +70,7 @@ export default function SizeGuideView({
     } catch {}
   }
 
+useBackLayer(open, onClose)
   // fermer avec Échap + bloquer le défilement de la page derrière
   useEffect(() => {
     if (!open) return

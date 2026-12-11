@@ -9,6 +9,7 @@ import { gaugeLabel, hasScent, pick, presetOf, t, type NoteLevel, type NoteRef, 
 import { loadAlbum, loadedAlbum, type LoadedAlbum } from "@/lib/albumPlay"
 import { useMusicPlayer } from "@/context/MusicPlayerContext"
 
+import { useBackLayer } from "@/lib/nav"
 const EASE = "cubic-bezier(0.32, 0.72, 0, 1)"
 
 /* Profil olfactif sur la fiche d'un parfum : jauges qui se remplissent à l'arrivée, notes (tête / cœur / fond)
@@ -125,6 +126,7 @@ export default function ProductScent({ scent }: { scent: Scent | null | undefine
 /* Fiche d'une note : grande image, nom, niveau, et le texte écrit dans l'admin. */
 function NoteSheet({ open, onClose, locale }: { open: { note: NoteRef; level: NoteLevel } | null; onClose: () => void; locale: string }) {
   const [mounted, setMounted] = useState(false)
+useBackLayer(!!open, onClose)
   useEffect(() => setMounted(true), [])
   useEffect(() => {
     if (!open) return

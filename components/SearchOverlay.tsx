@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion"
 import { ArrowUpRight, Music, Search, X } from "lucide-react"
 import { useLocale } from "next-intl"
 import { useCart } from "@/context/CartContext"
+import { useBackLayer } from "@/lib/nav"
 
 /* ====================================================================
    RECHERCHE : s'ouvre avec la loupe de la barre de navigation
@@ -221,6 +222,7 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
   const inputRef = useRef<HTMLInputElement | null>(null)
 
   // ouverture : champ vidé, clavier prêt, fond bloqué, Échap
+  useBackLayer(open, onClose)
   useEffect(() => {
     if (!open) return
     setQuery("")
