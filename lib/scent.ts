@@ -3,10 +3,12 @@
    Stocké dans la colonne products.scent (jsonb). Une jauge absente = non affichée.
    ==================================================================== */
 
-export type NoteRef = { id: string; name: string; image: string }
+export type NoteRef = { id: string; name: string; image: string; description?: string }
 export type NoteLevel = "top" | "heart" | "base"
+/** Une jauge : soit un modèle (key) dont le nom est déjà traduit, soit libre (name). name l'emporte s'il est rempli. */
+export type Gauge = { key?: string; name: string; value: number; color: string }
 export type Scent = {
-  gauges: Record<string, number>
+  gauges: Gauge[]
   notes: Record<NoteLevel, NoteRef[]>
   album_slug: string | null
 }
@@ -33,27 +35,48 @@ const TITLES: Record<string, Lang> = {
   heart: { fr: "Notes de cœur", en: "Heart notes", nl: "Hartnoten", ja: "ハートノート", de: "Herznoten", es: "Notas de corazón", it: "Note di cuore", pt: "Notas de coração" },
   base: { fr: "Notes de fond", en: "Base notes", nl: "Basisnoten", ja: "ベースノート", de: "Basisnoten", es: "Notas de fondo", it: "Note di fondo", pt: "Notas de fundo" },
   album: { fr: "Écouter l'album", en: "Listen to the album", nl: "Luister naar het album", ja: "アルバムを聴く", de: "Album anhören", es: "Escuchar el álbum", it: "Ascolta l'album", pt: "Ouvir o álbum" },
+  play: { fr: "Écouter", en: "Play", nl: "Afspelen", ja: "再生", de: "Abspielen", es: "Escuchar", it: "Ascolta", pt: "Ouvir" },
+  pause: { fr: "Pause", en: "Pause", ja: "一時停止" },
+  close: { fr: "Fermer", en: "Close", nl: "Sluiten", ja: "閉じる", de: "Schließen", es: "Cerrar", it: "Chiudi", pt: "Fechar" },
   tracks: { fr: "titres", en: "tracks", nl: "nummers", ja: "曲", de: "Titel", es: "temas", it: "brani", pt: "faixas" },
 }
 export const t = (k: keyof typeof TITLES, locale: string) => pick(TITLES[k], locale)
 
-export const emptyScent = (): Scent => ({ gauges: {}, notes: { top: [], heart: [], base: [] }, album_slug: null })
+export const emptyScent = (): Scent => ({ gauges: [], notes: { top: [], heart: [], base: [] }, album_slug: null })
+
+export const MAX_GAUGES = 12
+export const presetOf = (key?: string) => GAUGES.find((g) => g.key === key)
+/** Nom affiché d'une jauge : le nom écrit dans l'admin, sinon celui du modèle dans la langue du site. */
+export const gaugeLabel = (g: Gauge, locale: string) => g.name || (presetOf(g.key) ? pick(presetOf(g.key)!.label, locale) : "")
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "")
+const HEX = /^#[0-9a-f]{6}$/i
+const level = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(10, Math.round(n))) : null }
 
 /** Nettoie ce qui vient de l'admin ou de la base : jamais de surprise à l'affichage. */
 export function cleanScent(raw: unknown): Scent {
   const out = emptyScent()
   if (!raw || typeof raw !== "object") return out
   const r = raw as Record<string, any>
-  for (const g of GAUGES) {
-    const v = Number(r.gauges?.[g.key])
-    if (r.gauges && g.key in r.gauges && Number.isFinite(v)) out.gauges[g.key] = Math.max(0, Math.min(10, Math.round(v)))
+  if (Array.isArray(r.gauges)) {
+    for (const g of r.gauges.slice(0, MAX_GAUGES)) {
+      const preset = presetOf(g?.key)
+      const name = str(g?.name, 40)
+      const value = level(g?.value)
+      if (value === null || (!preset && !name)) continue
+      out.gauges.push({ ...(preset ? { key: preset.key } : {}), name, value, color: HEX.test(g?.color ?? "") ? String(g.color).toLowerCase() : preset?.color ?? "#8a8a8a" })
+    }
+  } else if (r.gauges && typeof r.gauges === "object") {
+    // ancien format : { intensity: 7, … }
+    for (const g of GAUGES) {
+      const value = g.key in r.gauges ? level(r.gauges[g.key]) : null
+      if (value !== null) out.gauges.push({ key: g.key, name: "", value, color: g.color })
+    }
   }
   for (const lvl of ["top", "heart", "base"] as NoteLevel[]) {
     const list = Array.isArray(r.notes?.[lvl]) ? r.notes[lvl] : []
     out.notes[lvl] = list
-      .map((n: any) => ({ id: str(n?.id, 64), name: str(n?.name, 60), image: str(n?.image, 600) }))
+      .map((n: any) => ({ id: str(n?.id, 64), name: str(n?.name, 60), image: str(n?.image, 600), ...(str(n?.description, 1200) ? { description: str(n?.description, 1200) } : {}) }))
       .filter((n: NoteRef) => n.id && n.name && /^https?:\/\//.test(n.image))
       .slice(0, 8)
   }
@@ -63,7 +86,7 @@ export function cleanScent(raw: unknown): Scent {
 }
 
 export const hasScent = (s: Scent | null | undefined) =>
-  !!s && (Object.keys(s.gauges).length > 0 || s.notes.top.length + s.notes.heart.length + s.notes.base.length > 0 || !!s.album_slug)
+  !!s && (s.gauges.length > 0 || s.notes.top.length + s.notes.heart.length + s.notes.base.length > 0 || !!s.album_slug)
 
 /** Nom lisible à partir d'un nom de fichier : « bergamote_sicile-2.png » -> « Bergamote sicile » */
 export function noteNameFromFile(file: string) {
@@ -76,6 +99,8 @@ create table if not exists scent_notes (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   image_url text not null,
+  description text,
   created_at timestamptz default now()
 );
+alter table scent_notes add column if not exists description text;
 alter table scent_notes enable row level security;`

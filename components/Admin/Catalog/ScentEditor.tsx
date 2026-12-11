@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
 import Link from "next/link"
-import { Check, Music, Plus, Search, X } from "lucide-react"
+import { ArrowDown, ArrowUp, Check, Music, Plus, Search, Trash2, X } from "lucide-react"
 import { api, errorMessage, notify } from "@/lib/adminApi"
-import { GAUGES, type NoteLevel, type NoteRef, type Scent } from "@/lib/scent"
+import { GAUGES, MAX_GAUGES, presetOf, type Gauge, type NoteLevel, type NoteRef, type Scent } from "@/lib/scent"
+
+const FREE_COLORS = ["#7b61ff", "#e4572e", "#2a9d8f", "#f2a541", "#e56b9b", "#4cc9f0", "#8a5a44", "#3d5a80"]
 
 type LibNote = { id: string; name: string; image_url: string }
 type Album = { id: number; slug: string; title: string; tracks?: unknown[] }
@@ -22,12 +24,17 @@ export default function ScentEditor({ value, onChange, name, slug }: { value: Sc
     api.get<Album[]>("/api/admin/music").then((a) => setAlbums(Array.isArray(a) ? a : [])).catch(() => setAlbums([]))
   }, [])
 
-  const setGauge = (key: string, v: number | null) => {
-    const g = { ...value.gauges }
-    if (v === null) delete g[key]
-    else g[key] = v
-    onChange({ ...value, gauges: g })
+  const setGauges = (gauges: Gauge[]) => onChange({ ...value, gauges })
+  const patch = (i: number, p: Partial<Gauge>) => setGauges(value.gauges.map((g, j) => (j === i ? { ...g, ...p } : g)))
+  const move = (i: number, d: -1 | 1) => {
+    const j = i + d
+    if (j < 0 || j >= value.gauges.length) return
+    const next = [...value.gauges]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    setGauges(next)
   }
+  const full = value.gauges.length >= MAX_GAUGES
+  const unused = GAUGES.filter((g) => !value.gauges.some((x) => x.key === g.key))
 
   async function createAlbum() {
     if (!name.trim()) return notify.error("Donne d'abord un nom au parfum")
@@ -51,37 +58,42 @@ export default function ScentEditor({ value, onChange, name, slug }: { value: Sc
     <div className="space-y-6 sm:col-span-2">
       <div>
         <p className="mb-1 text-sm font-medium">Jauges</p>
-        <p className="mb-3 text-xs text-[#9a948a]">Touche une jauge pour l'afficher sur la fiche, de 0 à 10. Une jauge laissée vide n'apparaît pas.</p>
+        <p className="mb-3 text-xs text-[#9a948a]">Crée les jauges que tu veux : un nom, une couleur, une valeur de 0 à 10. Elles se remplissent en animation sur la fiche.</p>
         <div className="space-y-3">
-          {GAUGES.map((g) => {
-            const v = value.gauges[g.key]
-            const on = v !== undefined
+          {value.gauges.map((g, i) => {
+            const preset = presetOf(g.key)
             return (
-              <div key={g.key} className="rounded-2xl border border-[#e9e5df] bg-white p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <button type="button" onClick={() => setGauge(g.key, on ? null : 5)} className="flex items-center gap-2 text-sm">
-                    <span className="h-3 w-3 rounded-full" style={{ background: g.color, opacity: on ? 1 : 0.3 }} />
-                    <span className={on ? "font-medium" : "text-[#9a948a]"}>{g.label.fr}</span>
-                  </button>
-                  {on ? (
-                    <span className="flex items-center gap-2 text-sm tabular-nums">
-                      {v}/10
-                      <button type="button" aria-label="Retirer cette jauge" onClick={() => setGauge(g.key, null)} className="rounded-full p-1.5 text-[#9a948a] hover:bg-[#f5f2ec]"><X size={14} /></button>
-                    </span>
-                  ) : (
-                    <button type="button" onClick={() => setGauge(g.key, 5)} className="text-xs text-[#9a948a]">Afficher</button>
-                  )}
+              <div key={i} className="rounded-2xl border border-[#e9e5df] bg-white p-3">
+                <div className="flex items-center gap-2">
+                  <label className="relative h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-full ring-1 ring-black/10" style={{ background: g.color }} aria-label="Couleur de la jauge">
+                    <input type="color" value={g.color} onChange={(e) => patch(i, { color: e.target.value })} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+                  </label>
+                  <input value={g.name} onChange={(e) => patch(i, { name: e.target.value })} maxLength={40} placeholder={preset ? preset.label.fr : "Nom de la jauge"} aria-label="Nom de la jauge" className="h-10 min-w-0 flex-1 rounded-lg bg-[#f5f2ec] px-3 text-[16px] outline-none placeholder:text-[#171717]" />
+                  <span className="w-10 shrink-0 text-right text-sm tabular-nums">{g.value}/10</span>
                 </div>
-                {on && (
-                  <>
-                    <input type="range" min={0} max={10} step={1} value={v} onChange={(e) => setGauge(g.key, Number(e.target.value))} aria-label={g.label.fr} className="mt-3 h-8 w-full" style={{ accentColor: g.color }} />
-                    <div className="flex justify-between text-[11px] text-[#9a948a]"><span>{g.low.fr}</span><span>{g.high.fr}</span></div>
-                  </>
-                )}
+                <input type="range" min={0} max={10} step={1} value={g.value} onChange={(e) => patch(i, { value: Number(e.target.value) })} aria-label={`Valeur de ${g.name || preset?.label.fr || "la jauge"}`} className="mt-3 h-8 w-full" style={{ accentColor: g.color }} />
+                <div className="mt-1 flex items-center justify-between">
+                  <span className="flex gap-1">
+                    <button type="button" aria-label="Monter" disabled={i === 0} onClick={() => move(i, -1)} className="rounded-full p-2 text-[#7a756d] hover:bg-[#f5f2ec] disabled:opacity-25"><ArrowUp size={15} /></button>
+                    <button type="button" aria-label="Descendre" disabled={i === value.gauges.length - 1} onClick={() => move(i, 1)} className="rounded-full p-2 text-[#7a756d] hover:bg-[#f5f2ec] disabled:opacity-25"><ArrowDown size={15} /></button>
+                  </span>
+                  <button type="button" onClick={() => setGauges(value.gauges.filter((_, j) => j !== i))} className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs text-[#b3261e] hover:bg-[#f5f2ec]"><Trash2 size={13} />Retirer</button>
+                </div>
               </div>
             )
           })}
         </div>
+        {!full && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={() => setGauges([...value.gauges, { name: "", value: 5, color: FREE_COLORS[value.gauges.length % FREE_COLORS.length] }])} className="flex items-center gap-1.5 rounded-full bg-[#171717] px-4 py-2.5 text-sm text-white"><Plus size={15} />Jauge libre</button>
+            {unused.map((g) => (
+              <button key={g.key} type="button" onClick={() => setGauges([...value.gauges, { key: g.key, name: "", value: 5, color: g.color }])} className="flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2.5 text-sm ring-1 ring-[#e0dbd3]">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: g.color }} />{g.label.fr}
+              </button>
+            ))}
+          </div>
+        )}
+        {value.gauges.some((g) => !g.name && !g.key) && <p className="mt-2 text-xs text-[#b3261e]">Une jauge libre sans nom ne sera pas enregistrée.</p>}
       </div>
 
       <div>
@@ -135,7 +147,8 @@ function NotePicker({ level, chosen, onChange, onClose }: { level: NoteLevel; ch
     api.get<{ notes: LibNote[] }>("/api/admin/notes").then((r) => setLib(r.notes)).catch((e) => { notify.error(errorMessage(e)); setLib([]) })
   }, [])
   const ids = new Set(chosen.map((n) => n.id))
-  const shown = useMemo(() => (lib ?? []).filter((n) => n.name.toLowerCase().includes(q.trim().toLowerCase())), [lib, q])
+  const norm = (v: string) => v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  const shown = useMemo(() => (lib ?? []).filter((n) => norm(n.name).includes(norm(q.trim()))), [lib, q])
   const toggle = (n: LibNote) => {
     if (ids.has(n.id)) onChange(chosen.filter((x) => x.id !== n.id))
     else if (chosen.length < 8) onChange([...chosen, { id: n.id, name: n.name, image: n.image_url }])
@@ -156,7 +169,7 @@ function NotePicker({ level, chosen, onChange, onClose }: { level: NoteLevel; ch
         {lib && lib.length === 0 ? (
           <p className="p-6 text-center text-sm text-[#9a948a]">La bibliothèque est vide. Ajoute des images dans <Link href="/admin/notes" className="underline">Notes olfactives</Link>.</p>
         ) : (
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+          <div className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-6">
             {shown.map((n) => (
               <button key={n.id} type="button" onClick={() => toggle(n)} className="text-center">
                 <span className={`relative block overflow-hidden rounded-full ${ids.has(n.id) ? "ring-2 ring-[#171717] ring-offset-2" : ""}`}>

@@ -85,7 +85,7 @@ export function BlockMedia({
   cropTop?: number // px de l'image coupés en haut (recadrage vers le bas)
 }) {
   return isVideoUrl(url) ? (
-    <video src={url} className={`absolute inset-0 h-full w-full object-cover ${className}`} muted autoPlay loop playsInline />
+    <video src={firstFrame(url)} className={`absolute inset-0 h-full w-full object-cover ${className}`} muted autoPlay loop playsInline preload="auto" />
   ) : (
     <Image
       src={url}
@@ -98,13 +98,33 @@ export function BlockMedia({
   )
 }
 
+// « #t=0.001 » : l'iPhone affiche la première image de la vidéo au lieu d'un cadre vide
+const firstFrame = (url: string) => (url.includes("#") ? url : `${url}#t=0.001`)
+
+/* Vidéo d'un bloc : la première image est visible tout de suite, et la lecture est relancée quand le bloc
+   arrive à l'écran (l'iPhone refuse parfois le démarrage automatique, surtout en mode économie d'énergie). */
+function AutoVideo({ url }: { url: string }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    const v = ref.current
+    if (!v || typeof IntersectionObserver === "undefined") return
+    const io = new IntersectionObserver((e) => {
+      if (e.some((x) => x.isIntersecting)) v.play().catch(() => {})
+      else v.pause()
+    }, { threshold: 0.15 })
+    io.observe(v)
+    return () => io.disconnect()
+  }, [])
+  return <video ref={ref} src={firstFrame(url)} className="block h-auto w-full lg:max-h-[92svh] lg:object-contain" muted autoPlay loop playsInline preload="auto" />
+}
+
 // image ou vidéo en entier, sans recadrage : elle garde ses proportions d'origine
 function FullMedia({ url, alt }: { url: string; alt: string }) {
   return isVideoUrl(url) ? (
-    <video src={url} className="block h-auto w-full lg:max-h-[92svh] lg:object-contain" muted autoPlay loop playsInline />
+    <AutoVideo url={url} />
   ) : (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt={alt} loading="lazy" className="block h-auto w-full lg:max-h-[92svh] lg:object-contain" />
+    <img src={url} alt={alt} decoding="async" className="block h-auto w-full lg:max-h-[92svh] lg:object-contain" />
   )
 }
 

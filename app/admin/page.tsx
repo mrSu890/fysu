@@ -290,14 +290,16 @@ export default function AdminHome() {
           tone="green"
           href="/admin/orders"
           loading={loading}
+          compact
         />
         <StatCard
-          label="Demandes à traiter"
+          label="Demandes"
           value={stats?.newRequests ?? 0}
           icon={Inbox}
           tone="orange"
           href="/admin/requests"
           loading={loading}
+          compact
         />
         <StatCard
           label="Stock bas"
@@ -306,6 +308,7 @@ export default function AdminHome() {
           tone="orange"
           href="/admin/catalog"
           loading={loading}
+          compact
         />
       </div>
 
