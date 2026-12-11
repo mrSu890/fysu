@@ -165,20 +165,23 @@ export function StatCard({
   tone = "gray",
   href,
   loading,
+  compact,
 }: {
   label: string
   value: React.ReactNode
   hint?: string
+  /** carte étroite (3 par ligne sur téléphone) : icône au-dessus du libellé, plus de place pour le texte */
+  compact?: boolean
   icon?: LucideIcon
   tone?: TileTone
   href?: string
   loading?: boolean
 }) {
   const inner = (
-    <div className="flex h-full flex-col justify-between gap-6 rounded-3xl border border-[#e9e5df] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-shadow hover:shadow-md">
-      <div className="flex items-start justify-between">
-        <p className="text-xs text-[#7a756d]">{label}</p>
-        {Icon && <IconTile icon={Icon} tone={tone} size={30} />}
+    <div className={`flex h-full flex-col justify-between rounded-3xl border border-[#e9e5df] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-shadow hover:shadow-md ${compact ? "gap-4 p-3.5 sm:gap-6 sm:p-5" : "gap-6 p-5"}`}>
+      <div className={compact ? "flex flex-col gap-2.5 sm:flex-row-reverse sm:items-start sm:justify-between" : "flex items-start justify-between gap-2"}>
+        {Icon && <span className="shrink-0"><IconTile icon={Icon} tone={tone} size={30} /></span>}
+        <p className={`min-w-0 text-xs leading-snug text-[#7a756d] ${compact ? "" : "order-first flex-1"}`}>{label}</p>
       </div>
       <div>
         {loading ? (

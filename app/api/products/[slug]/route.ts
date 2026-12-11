@@ -1,4 +1,5 @@
 import { localize } from "@/lib/translate"
+import { cleanScent, hasScent } from "@/lib/scent"
 import { supabaseAdmin } from "@/lib/supabaseAdmin"
 import { NextResponse } from "next/server"
 
@@ -148,11 +149,30 @@ export async function GET(
     }
   }
 
+  /* ================= PROFIL OLFACTIF ================= */
+  // les notes sont relues dans la bibliothèque : un nom, une image ou un texte modifié dans l'admin se voit partout
+  const scent = cleanScent((product as any).scent)
+  const noteIds = [...scent.notes.top, ...scent.notes.heart, ...scent.notes.base].map((n) => n.id)
+  if (noteIds.length) {
+    let lib: any[] | null = null
+    const full = await supabaseAdmin.from("scent_notes").select("id, name, image_url, description").in("id", noteIds)
+    if (!full.error) lib = full.data
+    else lib = (await supabaseAdmin.from("scent_notes").select("id, name, image_url").in("id", noteIds)).data
+    const byId = new Map((lib ?? []).map((n: any) => [String(n.id), n]))
+    for (const lvl of ["top", "heart", "base"] as const) {
+      scent.notes[lvl] = scent.notes[lvl].map((n) => {
+        const l = byId.get(n.id)
+        return l ? { id: n.id, name: l.name || n.name, image: l.image_url || n.image, ...(l.description ? { description: String(l.description) } : {}) } : n
+      })
+    }
+  }
+
   /* ================= RESPONSE ================= */
 
   return NextResponse.json(
     await localize({
       ...product,
+      scent: hasScent(scent) ? scent : null,
       brand,
       product_sizes: sizes,
       product_colors: colors,

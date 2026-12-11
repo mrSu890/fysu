@@ -480,6 +480,7 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
           </div>
 
           {/* Description : une phrase par ligne, une ligne vide = un temps de pause */}
+          {formatText(product.description).trim() !== "" && (
           <div className="max-w-md border-t border-foreground/50 pt-8 text-[13px] font-light tracking-[-0.01em] opacity-75">
             {formatText(product.description)
               .split("\n")
@@ -493,12 +494,13 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
                 )
               )}
           </div>
+          )}
 
           {family && (
             <Link
               href={`/fygrances?family=${family.id}`}
-              style={{ color: "inherit", borderTop: "1px solid color-mix(in srgb, currentColor 15%, transparent)", borderBottom: "1px solid color-mix(in srgb, currentColor 15%, transparent)" }}
-              className="block py-4 transition hover:opacity-70"
+              style={{ color: "inherit", borderTop: "1px solid color-mix(in srgb, currentColor 15%, transparent)" }}
+              className="block pt-4 transition hover:opacity-70"
             >
               <span className="block text-[11px] font-light uppercase tracking-[0.3em] opacity-60">{familyLabel}</span>
               <span className="mt-1 block text-lg font-light tracking-tight">{family.name}</span>

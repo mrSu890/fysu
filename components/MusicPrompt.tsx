@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { releasePopup, whenPopupIdle } from "@/lib/popups"
-import Link from "next/link"
+import { loadAlbum, loadedAlbum } from "@/lib/albumPlay"
 import { usePathname } from "next/navigation"
 import { AnimatePresence, motion } from "framer-motion"
 import { Music, X } from "lucide-react"
@@ -56,7 +56,7 @@ function alreadyHandled(): boolean {
 export default function MusicPrompt() {
   const pathname = usePathname()
   const copy = useMusicCopy()
-  const { album: playingAlbum, unprime } = useMusicPlayer()
+  const { album: playingAlbum, unprime, playAlbum } = useMusicPlayer()
   const [albums, setAlbums] = useState<PromptAlbum[]>([])
   const [slug, setSlug] = useState<string | null>(null)
   const [regionReady, setRegionReady] = useState(false)
@@ -102,6 +102,8 @@ export default function MusicPrompt() {
         if (cancelled) return
         const list: PromptAlbum[] = Array.isArray(data) ? data : []
         setAlbums(list)
+        // les titres sont chargés à l'avance : « Oui » lance la musique tout de suite, sans changer de page
+        list.forEach((a) => void loadAlbum(a.slug))
         if (list.length === 0) {
           unprime()
           return
@@ -126,6 +128,14 @@ export default function MusicPrompt() {
     } catch {
       /* ignore */
     }
+  }
+
+  // Lance l'album ici même (la pastille de lecture apparaît), sans quitter la page
+  function listen(albumSlug: string) {
+    close(true)
+    const hit = loadedAlbum(albumSlug)
+    if (hit) return playAlbum(hit.album, hit.tracks, 0)
+    void loadAlbum(albumSlug).then((a) => { if (a) playAlbum(a.album, a.tracks, 0) })
   }
 
   // Mode concentration (accessibilité) : pas de pop-up
@@ -195,10 +205,10 @@ export default function MusicPrompt() {
 
             {albums.length === 1 ? (
               <div className="mt-3 flex items-center gap-3">
-                <Link
-                  href={`/music/${albums[0].slug}`}
-                  onClick={() => close(true)}
-                  className="flex min-w-0 flex-1 items-center gap-3"
+                <button
+                  type="button"
+                  onClick={() => listen(albums[0].slug)}
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
                 >
                   {albums[0].cover_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -218,7 +228,7 @@ export default function MusicPrompt() {
                       <span className="block truncate text-[11px] opacity-70">{albums[0].artist}</span>
                     )}
                   </span>
-                </Link>
+                </button>
                 <div className="flex shrink-0 gap-2">
                   <button
                     type="button"
@@ -227,24 +237,24 @@ export default function MusicPrompt() {
                   >
                     {copy.no}
                   </button>
-                  <Link
-                    href={`/music/${albums[0].slug}`}
-                    onClick={() => close(true)}
-                    className="rounded-full px-4 py-2 text-xs font-medium"
+                  <button
+                    type="button"
+                    onClick={() => listen(albums[0].slug)}
+                    className="cursor-pointer rounded-full px-4 py-2 text-xs font-medium"
                     style={{ background: "var(--foreground)", color: "var(--background)" }}
                   >
                     {copy.yes}
-                  </Link>
+                  </button>
                 </div>
               </div>
             ) : (
               <ul className="mt-3 max-h-56 space-y-1 overflow-y-auto">
                 {albums.map((a) => (
                   <li key={a.id}>
-                    <Link
-                      href={`/music/${a.slug}`}
-                      onClick={() => close(true)}
-                      className="flex items-center gap-3 rounded-2xl p-1.5 hover:bg-current/10"
+                    <button
+                      type="button"
+                      onClick={() => listen(a.slug)}
+                      className="flex w-full cursor-pointer items-center gap-3 rounded-2xl p-1.5 text-left hover:bg-current/10"
                     >
                       {a.cover_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -264,7 +274,7 @@ export default function MusicPrompt() {
                           <span className="block truncate text-[11px] opacity-70">{a.artist}</span>
                         )}
                       </span>
-                    </Link>
+                    </button>
                   </li>
                 ))}
               </ul>
