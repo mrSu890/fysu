@@ -6,6 +6,7 @@ import { SlidersHorizontal, X } from "lucide-react"
 import { useTranslations } from "next-intl"
 import ViewToggle from "@/components/ViewToggle"
 
+import { useBackLayer } from "@/lib/nav"
 /* ====================================================================
    FILTRES
    Panneau en verre comme la barre de navigation (lisible sur tous les fonds,
@@ -49,6 +50,7 @@ export default function ProductFilters({
   const t = useTranslations("Filters")
   const [open, setOpen] = useState(false)
 
+useBackLayer(open, () => setOpen(false))
   const resetFilters = () => {
     setFilters({
       price: [0, 1000],

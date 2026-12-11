@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { claimPopup, releasePopup } from "@/lib/popups";
 import { motion, AnimatePresence } from "framer-motion";
 
+import { useBackLayer } from "@/lib/nav"
 type StoryItem = {
   id: string;
   type: "image" | "video";
@@ -242,6 +243,8 @@ export default function StoryBar({ pageSlug, collectionSlug }: Props) {
 
   const prevSlide = () => setCurrentIndex((prev) => (prev > 0 ? prev - 1 : prev));
 
+// une story a ses propres gestes de côté : le retour en glissant ne fait rien tant qu'elle est ouverte
+  useBackLayer(!!activeStory, () => {}, true)
   // pendant une story : le reste du site se met à l'écart, la page ne défile plus, Échap ferme
   useEffect(() => {
     if (!activeStory) return;

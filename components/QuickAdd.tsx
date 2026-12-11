@@ -10,6 +10,7 @@ import { useCart } from "@/context/CartContext"
 import { fetchProductCached } from "@/lib/productCache"
 import type { ProductType } from "@/types/product"
 
+import { useBackLayer } from "@/lib/nav"
 /* Ajout rapide sur la carte : un petit « + » en bas à droite de la photo.
    Il ouvre un petit pop-up (même style que le pop-up de l'ambiance) avec l'essentiel :
    photo, nom, prix, couleur, taille, puis « Ajouter au panier » — et le panier s'ouvre tout seul. */
@@ -54,6 +55,7 @@ export default function QuickAdd({ product, inline = false }: { product: Product
 
   useEffect(() => setMounted(true), [])
 
+useBackLayer(open, () => setOpen(false))
   // Échap ferme le pop-up
   useEffect(() => {
     if (!open) return

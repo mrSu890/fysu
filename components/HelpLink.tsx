@@ -7,6 +7,7 @@ import { ArrowUpRight, X } from "lucide-react"
 import Link from "next/link"
 import { useLocale } from "next-intl"
 import { BUSINESS } from "@/lib/business"
+import { useBackLayer } from "@/lib/nav"
 
 /* ====================================================================
    « BESOIN D'AIDE ? »
@@ -68,6 +69,7 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
+  useBackLayer(open, onClose)
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose()

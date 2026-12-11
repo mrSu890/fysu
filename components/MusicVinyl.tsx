@@ -6,6 +6,7 @@ import { Music, X } from "lucide-react"
 import { useMusicPlayer } from "@/context/MusicPlayerContext"
 import { useMusicCopy } from "@/lib/musicCopy"
 import { formatTime } from "@/lib/music"
+import { useBackLayer } from "@/lib/nav"
 
 /* ====================================================================
    VINYLE
@@ -56,6 +57,7 @@ export default function MusicVinyl({ onClose }: { onClose: () => void }) {
     return () => cancelAnimationFrame(raf)
   }, [])
 
+  useBackLayer(true, onClose)
   // fond bloqué + Échap
   useEffect(() => {
     const html = document.documentElement

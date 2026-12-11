@@ -8,6 +8,7 @@ import { useLocale } from "next-intl"
 import { advise, kindOf, BRANDS, EMPTY_ANSWERS, LETTER_SIZES, type Answers, type Fit, type Gender } from "@/lib/sizeAdvisor"
 import type { SizeGuide } from "@/lib/sizeGuide"
 import { HelpPanel } from "@/components/HelpLink"
+import { useBackLayer } from "@/lib/nav"
 
 /* ====================================================================
    CONSEILLER DE TAILLE : une conversation avec l'assistant FYSU
@@ -176,6 +177,7 @@ export default function SizeAdvisor({
   const timers = useRef<number[]>([])
   const scroller = useRef<HTMLDivElement | null>(null)
 
+  useBackLayer(open, onClose)
   useEffect(() => setMounted(true), [])
 
   const wait = (ms: number) =>

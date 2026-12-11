@@ -9,59 +9,9 @@ import { usePathname } from "next/navigation"
    et ses filtres. (Les pages se chargent après coup : le navigateur seul ne sait pas le faire.)
    ==================================================================== */
 
-let backNav = false
-if (typeof window !== "undefined") {
-  window.addEventListener("popstate", () => {
-    backNav = true
-    window.setTimeout(() => {
-      backNav = false
-    }, 4000)
-  })
-}
-
-const posKey = (p: string) => `fysu-scroll:${p}`
-
-// ready = true quand le contenu de la page est affiché
-export function useScrollRestore(ready: boolean) {
-  const pathname = usePathname() ?? ""
-  const done = useRef(false)
-
-  // on note la position pendant qu'on fait défiler, et au moment du toucher (avant de quitter la page)
-  useEffect(() => {
-    const key = posKey(pathname)
-    let timer: number | undefined
-    const save = () => {
-      try {
-        sessionStorage.setItem(key, String(Math.round(window.scrollY)))
-      } catch {}
-    }
-    const onScroll = () => {
-      window.clearTimeout(timer)
-      timer = window.setTimeout(save, 150)
-    }
-    window.addEventListener("scroll", onScroll, { passive: true })
-    window.addEventListener("pointerdown", save, true)
-    return () => {
-      window.removeEventListener("scroll", onScroll)
-      window.removeEventListener("pointerdown", save, true)
-      window.clearTimeout(timer)
-    }
-  }, [pathname])
-
-  // au retour : on remet la page là où elle était
-  useEffect(() => {
-    if (!ready || done.current) return
-    done.current = true
-    if (!backNav) return
-    let y = 0
-    try {
-      y = Number(sessionStorage.getItem(posKey(pathname)) || 0)
-    } catch {}
-    if (y > 0) {
-      requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y)))
-    }
-  }, [ready, pathname])
-}
+// La position de défilement est maintenant retenue pour toutes les pages par components/ScrollMemory.tsx.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function useScrollRestore(_ready: boolean) {}
 
 // les filtres choisis sont gardés pendant la visite
 export function usePersistedFilters<T extends object>(initial: T): [T, (f: T) => void] {
