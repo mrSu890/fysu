@@ -1,5 +1,6 @@
 export const runtime = "nodejs";
 
+import { unpackCart } from "@/lib/cartMeta";
 import Stripe from "stripe";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
@@ -122,7 +123,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ received: true });
     }
 
-    const cartFromMetadata = parseCart(session.metadata?.cart);
+    const cartFromMetadata = parseCart(unpackCart(session.metadata));
 
     // ⚠️ Sécurité : userId obligatoire
     if (!session.metadata?.userId) {
@@ -194,7 +195,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing userId" }, { status: 400 });
     }
 
-    const items = await takeStockAndBuildItems(parseCart(intent.metadata.cart));
+    const items = await takeStockAndBuildItems(parseCart(unpackCart(intent.metadata)));
 
     const shipping = {
       name: intent.shipping?.name ?? null,

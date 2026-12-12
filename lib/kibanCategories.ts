@@ -68,7 +68,7 @@ const CATEGORIES: { id: KibanCategoryId; types: string[]; copy: Record<string, L
   },
   {
     id: "more",
-    types: ["fragrance", "tea", "skincare", "incense", "home", "other"],
+    types: ["fragrance", "tea", "skincare", "incense", "set", "home", "other"],
     copy: {
       en: { title: "And more", body: "The rest of the collection." },
       fr: { title: "Et aussi", body: "Le reste de la collection." },
