@@ -181,15 +181,18 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
   }, [product])
 
   // couleur affichée : celle de l'adresse (?color=), sinon la première en stock
+  const [pickedColor, setPickedColor] = useState<string | null>(null)
   const selectedColor: ProductColor | null = useMemo(() => {
     if (colorList.length === 0) return null
+    const picked = pickedColor ? colorList.find((c) => c.id === pickedColor) : undefined
+    if (picked) return picked
     const q = colorParam?.toLowerCase()
     return (
       colorList.find((c) => c.hex.toLowerCase() === q) ??
       colorList.find((c) => (stockByColor[c.id] ?? 0) > 0) ??
       colorList[0]
     )
-  }, [colorList, colorParam, stockByColor])
+  }, [colorList, colorParam, stockByColor, pickedColor])
 
   // d'où vient le visiteur ? (For her → photos de femme seulement ; For him → photos d'homme seulement)
   const [ctxWho, setCtxWho] = useState<string | null>(null)
@@ -277,10 +280,15 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
 
   /* ================= HANDLERS ================= */
 
+  // changement de couleur ou de format : l'écran change tout de suite, l'adresse suit en silence
+  // (passer par le routeur relançait la page et demandait plusieurs touchers)
   const handleColorClick = (color: ProductColor) => {
-    const params = new URLSearchParams(window.location.search)
-    params.set("color", color.hex)
-    router.replace(`?${params.toString()}`, { scroll: false })
+    setPickedColor(color.id)
+    try {
+      const url = new URL(window.location.href)
+      url.searchParams.set("color", color.hex)
+      window.history.replaceState(window.history.state, "", url.toString())
+    } catch {}
   }
 
   /* ================= STATES ================= */
@@ -497,11 +505,34 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
               const label = selectedSizeLabel ?? (sizes.length === 1 ? sizes[0].size : null)
               const u = unitPrice(label, priceFor(product, label))
               return u ? (
-                <p className="font-info text-[11px] font-light opacity-55">
-                  {format.number(u.value, { style: "currency", currency: "EUR" })} {st(u.unit === "kg" ? "perKg" : "perL", locale)}
+                <p className="text-[11px] font-light opacity-45">
+                  {format.number(u.value, { style: "currency", currency: "EUR", maximumFractionDigits: 0 })} / {u.unit === "kg" ? "kg" : "l"}
                 </p>
               ) : null
             })()}
+            {/* FORMATS (100 ml, 10 ml…) : choisis en premier, juste sous le prix */}
+            {fmt && hasColors && (
+              <div className="pt-3">
+                {/* des noms à toucher (100 ml, 10 ml…) ; les photos et le prix suivent le format choisi */}
+                  <div className="flex flex-wrap gap-2">
+                    {colorList.map((c) => {
+                      const isSelected = selectedColor?.id === c.id
+                      const isOut = (stockByColor[c.id] ?? 0) <= 0
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => handleColorClick(c)}
+                          className={`h-10 min-w-[4rem] cursor-pointer border px-4 text-[12px] font-light tracking-[0.04em] transition-colors duration-150 active:scale-[0.97] ${isSelected ? "border-foreground bg-foreground text-background" : "border-foreground/25 hover:border-foreground/60"} ${isOut ? "line-through opacity-50" : ""}`}
+                        >
+                          {c.name}
+                        </button>
+                      )
+                    })}
+                  </div>
+              </div>
+            )}
             {(() => {
               const n = mode === "available" ? lowStockCount(product) : null
               return n ? (
@@ -557,33 +588,13 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
           {product.product_type === "incense" && <ProductSpecs type="incense" specs={product.specs} />}
           {product.product_type === "incense" && <ProductScent kind="simple" scent={product.scent} />}
   
-          {/* COLORS */}
-          {hasColors && (
+          {/* COLORS (vêtements) ; les formats se choisissent sous le prix */}
+          {hasColors && !fmt && (
             <div className="grid grid-cols-[6rem_1fr] items-start gap-x-4 border-t border-foreground/15 py-5 sm:grid-cols-[7rem_1fr]">
               <p className="font-info pt-1 text-[11px] font-light uppercase tracking-[0.12em] text-foreground/55">
                 {fmt ? copy.sizeTitle : colorCopy.color}
               </p>
 
-              {fmt ? (
-                // formats : des noms à toucher (100 ml, 10 ml…) ; les photos et le prix suivent le format choisi
-                <div className="flex flex-wrap gap-2">
-                  {colorList.map((c) => {
-                    const isSelected = selectedColor?.id === c.id
-                    const isOut = (stockByColor[c.id] ?? 0) <= 0
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => handleColorClick(c)}
-                        className={`font-info h-10 min-w-[3.5rem] cursor-pointer border px-3 text-xs font-light transition ${isSelected ? "border-foreground bg-foreground text-background" : "border-foreground/25"} ${isOut ? "line-through opacity-50" : ""}`}
-                      >
-                        {c.name}
-                      </button>
-                    )
-                  })}
-                </div>
-              ) : (
               <div>
                 <div className="flex flex-wrap gap-3">
                   {colorList.map((c) => {
@@ -620,7 +631,6 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
                 </div>
                 <p className="font-info mt-2 text-xs font-light text-foreground/60">{selectedColor?.name}</p>
               </div>
-              )}
             </div>
           )}
   

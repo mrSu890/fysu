@@ -56,3 +56,25 @@ export function sortByOrder<T extends { id: number; createdAt?: string | null }>
     return new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime()
   })
 }
+
+/** Univers d'un set : ceux choisis dans l'admin, sinon ceux des produits qu'il contient ; toujours « Coffrets » en plus. */
+export function setUniverses(set: { items: number[]; universes: string[] } | null | undefined, typeOf: (id: number) => string | undefined): string[] {
+  const chosen = (set?.universes ?? []).filter((id) => UNIVERSES.some((u) => u.id === id))
+  const auto = (set?.items ?? []).map((id) => universeOf(typeOf(id))?.id).filter((x): x is string => !!x && x !== "coffrets")
+  return Array.from(new Set(["coffrets", ...(chosen.length ? chosen : auto)]))
+}
+
+/* Les univers qui sont aussi des chapitres de la page FY'grances : un seul titre, texte et image pour les deux,
+   rangés dans la table fygrances_chapters (celle que la page FY'grances lisait déjà). */
+export const CHAPTER_IDS = ["parfums", "thes", "soins", "maison"]
+
+type ChapterRow = { id: string; title?: string | null; body?: string | null; image_url?: string | null }
+/** Remplit les réglages des univers-chapitres avec le titre, le texte et l'image du chapitre. */
+export function withChapters(all: UniversesSettings, rows: ChapterRow[] | null | undefined): UniversesSettings {
+  const out = { ...all }
+  for (const r of rows ?? []) {
+    if (!CHAPTER_IDS.includes(r.id) || !out[r.id]) continue
+    out[r.id] = { ...out[r.id], title: (r.title ?? "").trim(), body: (r.body ?? "").trim(), image_url: r.image_url || null }
+  }
+  return out
+}

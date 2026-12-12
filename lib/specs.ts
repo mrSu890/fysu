@@ -41,7 +41,8 @@ export type BurnSpecs = {
     - custom : des éléments qui ne sont pas vendus seuls sur le site (un format voyage, un accessoire…). Leur « key » est négative. */
 export type SetCustom = { key: number; name: string; detail: string; image: string | null }
 /** formats : pour un produit du site, le format précis mis dans le set (identifiant du format), avec ses propres photos */
-export type SetSpecs = { mode: "fixed" | "pick"; items: number[]; count: number; details: Record<string, string>; formats: Record<string, string>; custom: SetCustom[] }
+/** universes : univers où le set apparaît en plus de « Coffrets » (vide = déduit des produits qu'il contient) */
+export type SetSpecs = { mode: "fixed" | "pick"; items: number[]; count: number; details: Record<string, string>; formats: Record<string, string>; custom: SetCustom[]; universes: string[] }
 export type Specs = {
   set: SetSpecs
   tea: TeaSpecs
@@ -119,7 +120,7 @@ const TITLES: Record<string, Lang> = {
 }
 export const st = (k: keyof typeof TITLES, locale: string) => pick(TITLES[k], locale)
 
-export const emptySpecs = (): Specs => ({ set: { mode: "fixed", items: [], count: 0, details: {}, formats: {}, custom: [] }, tea: {}, care: {}, burn: {}, prices: {}, content: { origin: "", ingredients: "", texture: "", safety: "", ritual: [] } })
+export const emptySpecs = (): Specs => ({ set: { mode: "fixed", items: [], count: 0, details: {}, formats: {}, custom: [], universes: [] }, tea: {}, care: {}, burn: {}, prices: {}, content: { origin: "", ingredients: "", texture: "", safety: "", ritual: [] } })
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "")
 const num = (v: unknown, min: number, max: number, dec = 0) => {
@@ -199,7 +200,8 @@ export function cleanSpecs(raw: unknown): Specs {
   const mode = rs.mode === "pick" ? "pick" : "fixed"
   // le même élément peut être choisi plusieurs fois : le nombre à choisir peut dépasser le nombre d'éléments proposés
   const count = mode === "pick" ? Math.max(1, Math.min(30, Math.round(Number(rs.count)) || 1)) : 0
-  out.set = { mode, items, count, details, formats, custom }
+  const universes = (Array.isArray(rs.universes) ? rs.universes : []).filter((u: unknown): u is string => typeof u === "string" && /^[a-z]{2,20}$/.test(u)).slice(0, 8)
+  out.set = { mode, items, count, details, formats, custom, universes }
 
   if (r.prices && typeof r.prices === "object" && !Array.isArray(r.prices)) {
     for (const [k, v] of Object.entries(r.prices as Record<string, unknown>).slice(0, 30)) {

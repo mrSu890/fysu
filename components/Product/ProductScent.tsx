@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { AnimatePresence, motion } from "framer-motion"
 import { useLocale } from "next-intl"
 import { Pause, Play, X } from "lucide-react"
-import { gaugeLabel, hasScent, pick, presetOf, t, type NoteLevel, type NoteRef, type Scent, type ScentKind } from "@/lib/scent"
+import { gaugeLabel, hasScent, t, type NoteLevel, type NoteRef, type Scent, type ScentKind } from "@/lib/scent"
 import { loadAlbum, loadedAlbum, type LoadedAlbum } from "@/lib/albumPlay"
 import { useMusicPlayer } from "@/context/MusicPlayerContext"
 
@@ -59,28 +59,34 @@ export default function ProductScent({ scent, kind = "fragrance" }: { scent: Sce
       {scent.gauges.length > 0 && (
         <section aria-label={t(kind === "tea" ? "tasting" : "profile", locale)}>
           <h2 className="mb-5 text-[11px] font-light uppercase tracking-[0.3em] opacity-60">{t(kind === "tea" ? "tasting" : "profile", locale)}</h2>
-          <ul ref={bars} className="space-y-4">
+          {/* une échelle de fins traits verticaux : sobre et nette ; les traits s'allument un à un à l'arrivée */}
+          <ul ref={bars} className="space-y-3.5">
             {scent.gauges.map((g, i) => {
-              const preset = g.name ? undefined : presetOf(g.key)
               const label = gaugeLabel(g, locale)
-              const hint = preset ? (g.value <= 3 ? pick(preset.low, locale) : g.value >= 7 ? pick(preset.high, locale) : "") : ""
+              const lit = g.value * 2
               return (
-                <li key={`${g.key ?? g.name}-${i}`}>
-                  <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                    <span className="font-info text-[11px] font-light uppercase tracking-[0.14em]">{label}</span>
-                    {hint && <span className="text-[11px] font-light opacity-55">{hint}</span>}
-                  </div>
-                  <div role="img" aria-label={`${label} ${g.value}/10`} className="relative h-[7px] w-full overflow-hidden rounded-full" style={{ background: `color-mix(in srgb, ${g.color} 16%, transparent)` }}>
-                    <div
-                      className="h-full origin-left rounded-full motion-reduce:!transition-none"
-                      style={{
-                        width: `${Math.max(4, g.value * 10)}%`,
-                        background: `linear-gradient(90deg, color-mix(in srgb, ${g.color} 45%, transparent), ${g.color})`,
-                        transform: filled ? "scaleX(1)" : "scaleX(0)",
-                        transition: `transform 1.1s ${EASE} ${i * 90}ms`,
-                      }}
-                    />
-                  </div>
+                <li key={`${g.key ?? g.name}-${i}`} className="grid grid-cols-[7.5rem_1fr] items-center gap-4">
+                  <span className="truncate text-[11px] font-light uppercase tracking-[0.14em] opacity-80">{label}</span>
+                  <span role="img" aria-label={`${label} ${g.value}/10`} className="flex h-4 items-center justify-between">
+                    {Array.from({ length: 20 }, (_, k) => {
+                      const on = k < lit
+                      const tip = k === lit - 1
+                      return (
+                        <span
+                          key={k}
+                          aria-hidden
+                          className="block w-px origin-center motion-reduce:!transition-none"
+                          style={{
+                            height: tip ? 16 : 10,
+                            background: on ? g.color : "currentColor",
+                            opacity: on ? (filled ? 1 : 0) : 0.14,
+                            transform: on && !filled ? "scaleY(0.2)" : "none",
+                            transition: on ? `opacity 0.5s ${EASE} ${i * 70 + k * 28}ms, transform 0.6s ${EASE} ${i * 70 + k * 28}ms` : undefined,
+                          }}
+                        />
+                      )
+                    })}
+                  </span>
                 </li>
               )
             })}
