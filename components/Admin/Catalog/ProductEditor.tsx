@@ -17,6 +17,7 @@ import { cleanSizeGuide, type SizeGuide } from "@/lib/sizeGuide"
 import WaveColorField from "@/components/Admin/WaveColorField"
 import { FAMILY_ADMIN_LIST } from "@/lib/olfactive"
 import ScentEditor from "@/components/Admin/Catalog/ScentEditor"
+import PlacementBox from "@/components/Admin/Catalog/PlacementBox"
 import { cleanScent, emptyScent, type Scent } from "@/lib/scent"
 import SpecsEditor, { FormatPrices } from "@/components/Admin/Catalog/SpecsEditor"
 import { cleanSpecs, emptySpecs, type Specs } from "@/lib/specs"
@@ -933,6 +934,7 @@ export default function ProductEditor({ id }: { id: string }) {
                   </select>
                 </Field>
               </div>
+              <PlacementBox productId={productId} type={form.product_type} />
               <div className="sm:col-span-2">
                 <Field
                   label="Marque (style de la fiche)"

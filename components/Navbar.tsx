@@ -861,7 +861,22 @@ useBackLayer(activePanel === "menu", () => setActivePanel(null));
       if (fyIndex === -1) pageLinks.push(...brandLinks);
       else pageLinks.splice(fyIndex, 0, ...brandLinks);
 
+      // univers (Parfums, Thés, Soins…) : en tête du menu, seulement ceux qui ont des produits
+      let universeLinks: MenuLink[] = [];
+      try {
+        const u = await fetch("/api/universes");
+        if (u.ok) {
+          const { universes } = await u.json();
+          universeLinks = (universes ?? []).map((x: any) => ({
+            label: String(x.title || x.label?.[locale] || x.label?.en || x.id).toUpperCase(),
+            href: `/univers/${x.id}`,
+            image: x.image ?? null,
+          }));
+        }
+      } catch {}
+
       setLinks([
+        ...universeLinks,
         ...pageLinks,
         { label: t("collections").toUpperCase(), href: "#" },
         { label: musicCopy.projects.toUpperCase(), href: "#projects" },
@@ -883,7 +898,7 @@ useBackLayer(activePanel === "menu", () => setActivePanel(null));
 
     loadPages();
     loadCollections();
-  }, [t, musicCopy.projects]);
+  }, [t, musicCopy.projects, locale]);
 
   const handleMobileLinkClick = () => {
     setCollectionOpen(false);
