@@ -21,10 +21,44 @@ export type TeaSpecs = {
   theine?: Theine
   moments?: Moment[]
 }
+export type Skin = "all" | "dry" | "oily" | "combination" | "sensitive" | "mature"
+export type Zone = "face" | "body" | "hands" | "hair" | "lips"
+export type CareSpecs = {
+  skin?: Skin[]
+  zones?: Zone[]
+  pao?: number // mois après ouverture
+  moments?: Moment[]
+}
+export type BurnSpecs = {
+  time?: number // durée de combustion
+  unit?: "min" | "h"
+  pieces?: number // nombre de pièces dans la boîte
+  moments?: Moment[]
+}
 export type Specs = {
   tea: TeaSpecs
-  content: { origin: string; ingredients: string; ritual: string[] }
+  care: CareSpecs
+  burn: BurnSpecs
+  /** prix par format, quand il diffère du prix du produit : { "100 g": 42 } (clé = nom du format en minuscules) */
+  prices: Record<string, number>
+  content: { origin: string; ingredients: string; texture: string; safety: string; ritual: string[] }
 }
+
+export const SKINS: { id: Skin; label: Lang }[] = [
+  { id: "all", label: { fr: "Toutes peaux", en: "All skin types", nl: "Alle huidtypes", ja: "すべての肌", de: "Alle Hauttypen", es: "Todo tipo de piel", it: "Tutti i tipi di pelle", pt: "Todos os tipos de pele" } },
+  { id: "dry", label: { fr: "Sèche", en: "Dry", nl: "Droog", ja: "乾燥肌", de: "Trocken", es: "Seca", it: "Secca", pt: "Seca" } },
+  { id: "oily", label: { fr: "Grasse", en: "Oily", nl: "Vet", ja: "脂性肌", de: "Fettig", es: "Grasa", it: "Grassa", pt: "Oleosa" } },
+  { id: "combination", label: { fr: "Mixte", en: "Combination", nl: "Gemengd", ja: "混合肌", de: "Mischhaut", es: "Mixta", it: "Mista", pt: "Mista" } },
+  { id: "sensitive", label: { fr: "Sensible", en: "Sensitive", nl: "Gevoelig", ja: "敏感肌", de: "Empfindlich", es: "Sensible", it: "Sensibile", pt: "Sensível" } },
+  { id: "mature", label: { fr: "Mature", en: "Mature", nl: "Rijp", ja: "年齢肌", de: "Reif", es: "Madura", it: "Matura", pt: "Madura" } },
+]
+export const ZONES: { id: Zone; label: Lang }[] = [
+  { id: "face", label: { fr: "Visage", en: "Face", nl: "Gezicht", ja: "顔", de: "Gesicht", es: "Rostro", it: "Viso", pt: "Rosto" } },
+  { id: "body", label: { fr: "Corps", en: "Body", nl: "Lichaam", ja: "ボディ", de: "Körper", es: "Cuerpo", it: "Corpo", pt: "Corpo" } },
+  { id: "hands", label: { fr: "Mains", en: "Hands", nl: "Handen", ja: "手", de: "Hände", es: "Manos", it: "Mani", pt: "Mãos" } },
+  { id: "hair", label: { fr: "Cheveux", en: "Hair", nl: "Haar", ja: "髪", de: "Haar", es: "Cabello", it: "Capelli", pt: "Cabelo" } },
+  { id: "lips", label: { fr: "Lèvres", en: "Lips", nl: "Lippen", ja: "唇", de: "Lippen", es: "Labios", it: "Labbra", pt: "Lábios" } },
+]
 
 export const THEINE: { id: Theine; level: number; label: Lang }[] = [
   { id: "none", level: 0, label: { fr: "Sans théine", en: "Caffeine-free", nl: "Zonder theïne", ja: "ノンカフェイン", de: "Ohne Tein", es: "Sin teína", it: "Senza teina", pt: "Sem teína" } },
@@ -50,12 +84,27 @@ const TITLES: Record<string, Lang> = {
   ingredients: { fr: "Ingrédients", en: "Ingredients", nl: "Ingrediënten", ja: "原材料", de: "Zutaten", es: "Ingredientes", it: "Ingredienti", pt: "Ingredientes" },
   ritual: { fr: "Rituel", en: "Ritual", nl: "Ritueel", ja: "楽しみ方", de: "Ritual", es: "Ritual", it: "Rituale", pt: "Ritual" },
   min: { fr: "min", en: "min", ja: "分" },
+  hour: { fr: "h", en: "h", ja: "時間" },
+  care: { fr: "Le soin", en: "The care", nl: "De verzorging", ja: "ケアについて", de: "Die Pflege", es: "El cuidado", it: "La cura", pt: "O cuidado" },
+  skin: { fr: "Peau", en: "Skin", nl: "Huid", ja: "肌タイプ", de: "Haut", es: "Piel", it: "Pelle", pt: "Pele" },
+  zone: { fr: "Zone", en: "Area", nl: "Zone", ja: "使用部位", de: "Bereich", es: "Zona", it: "Zona", pt: "Zona" },
+  texture: { fr: "Texture", en: "Texture", nl: "Textuur", ja: "テクスチャー", de: "Textur", es: "Textura", it: "Texture", pt: "Textura" },
+  pao: { fr: "Après ouverture", en: "After opening", nl: "Na opening", ja: "開封後", de: "Nach dem Öffnen", es: "Tras abrir", it: "Dopo l'apertura", pt: "Após abertura" },
+  months: { fr: "mois", en: "months", nl: "maanden", ja: "か月", de: "Monate", es: "meses", it: "mesi", pt: "meses" },
+  burn: { fr: "Combustion", en: "Burning", nl: "Branden", ja: "燃焼", de: "Abbrennen", es: "Combustión", it: "Combustione", pt: "Combustão" },
+  burnTime: { fr: "Durée", en: "Burn time", nl: "Brandtijd", ja: "燃焼時間", de: "Brenndauer", es: "Duración", it: "Durata", pt: "Duração" },
+  perPiece: { fr: "par pièce", en: "each", nl: "per stuk", ja: "1本あたり", de: "pro Stück", es: "por pieza", it: "al pezzo", pt: "por peça" },
+  pieces: { fr: "Contenu", en: "Contents", nl: "Inhoud", ja: "内容", de: "Inhalt", es: "Contenido", it: "Contenuto", pt: "Conteúdo" },
+  pcs: { fr: "pièces", en: "pieces", nl: "stuks", ja: "本", de: "Stück", es: "piezas", it: "pezzi", pt: "peças" },
+  composition: { fr: "Composition", en: "Composition", nl: "Samenstelling", ja: "成分", de: "Zusammensetzung", es: "Composición", it: "Composizione", pt: "Composição" },
+  safety: { fr: "Précautions", en: "Precautions", nl: "Voorzorgen", ja: "ご注意", de: "Hinweise", es: "Precauciones", it: "Precauzioni", pt: "Precauções" },
+  from: { fr: "À partir de", en: "From", nl: "Vanaf", ja: "〜", de: "Ab", es: "Desde", it: "Da", pt: "A partir de" },
   perKg: { fr: "le kilo", en: "per kg", nl: "per kg", ja: "1kgあたり", de: "pro kg", es: "el kilo", it: "al kg", pt: "por kg" },
   perL: { fr: "le litre", en: "per litre", nl: "per liter", ja: "1Lあたり", de: "pro Liter", es: "el litro", it: "al litro", pt: "por litro" },
 }
 export const st = (k: keyof typeof TITLES, locale: string) => pick(TITLES[k], locale)
 
-export const emptySpecs = (): Specs => ({ tea: {}, content: { origin: "", ingredients: "", ritual: [] } })
+export const emptySpecs = (): Specs => ({ tea: {}, care: {}, burn: {}, prices: {}, content: { origin: "", ingredients: "", texture: "", safety: "", ritual: [] } })
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "")
 const num = (v: unknown, min: number, max: number, dec = 0) => {
@@ -90,9 +139,43 @@ export function cleanSpecs(raw: unknown): Specs {
   const moments = (Array.isArray(t.moments) ? t.moments : []).filter((m): m is Moment => MOMENTS.some((x) => x.id === m))
   if (moments.length) tea.moments = MOMENTS.map((m) => m.id).filter((id) => moments.includes(id))
   out.tea = tea
+
+  const pickMoments = (v: unknown) => {
+    const list = (Array.isArray(v) ? v : []).filter((m): m is Moment => MOMENTS.some((x) => x.id === m))
+    return MOMENTS.map((m) => m.id).filter((id) => list.includes(id))
+  }
+  const c = (r.care ?? {}) as Record<string, unknown>
+  const skin = SKINS.map((x) => x.id).filter((id) => Array.isArray(c.skin) && c.skin.includes(id))
+  const zones = ZONES.map((x) => x.id).filter((id) => Array.isArray(c.zones) && c.zones.includes(id))
+  const pao = num(c.pao, 1, 60)
+  if (skin.length) out.care.skin = skin
+  if (zones.length) out.care.zones = zones
+  if (pao !== undefined) out.care.pao = pao
+  if (pickMoments(c.moments).length) out.care.moments = pickMoments(c.moments)
+
+  const b = (r.burn ?? {}) as Record<string, unknown>
+  const time = num(b.time, 1, 500)
+  const pieces = num(b.pieces, 1, 1000)
+  if (time !== undefined) {
+    out.burn.time = time
+    out.burn.unit = b.unit === "h" ? "h" : "min"
+  }
+  if (pieces !== undefined) out.burn.pieces = pieces
+  if (pickMoments(b.moments).length) out.burn.moments = pickMoments(b.moments)
+
+  if (r.prices && typeof r.prices === "object" && !Array.isArray(r.prices)) {
+    for (const [k, v] of Object.entries(r.prices as Record<string, unknown>).slice(0, 30)) {
+      const key = sizeKey(k)
+      const price = num(typeof v === "string" ? v.replace(",", ".") : v, 0.01, 100000, 2)
+      if (key && price !== undefined) out.prices[key] = price
+    }
+  }
+
   out.content = {
     origin: str(r.content?.origin, 200),
     ingredients: str(r.content?.ingredients, 1500),
+    texture: str(r.content?.texture, 200),
+    safety: str(r.content?.safety, 800),
     ritual: (Array.isArray(r.content?.ritual) ? r.content.ritual : []).map((s: unknown) => str(s, 400)).filter(Boolean).slice(0, 8),
   }
   return out
@@ -100,7 +183,36 @@ export function cleanSpecs(raw: unknown): Specs {
 
 export const hasTea = (s: Specs) => Object.keys(s.tea).length > 0
 export const hasSpecs = (s: Specs | null | undefined) =>
-  !!s && (hasTea(s) || !!s.content.origin || !!s.content.ingredients || s.content.ritual.length > 0)
+  !!s &&
+  (hasTea(s) ||
+    Object.keys(s.care).length > 0 ||
+    Object.keys(s.burn).length > 0 ||
+    Object.keys(s.prices).length > 0 ||
+    !!s.content.origin ||
+    !!s.content.ingredients ||
+    !!s.content.texture ||
+    !!s.content.safety ||
+    s.content.ritual.length > 0)
+
+/* ---------- prix par format ---------- */
+export const sizeKey = (label: string | null | undefined) => (label ?? "").trim().toLowerCase().replace(/\s+/g, " ").slice(0, 60)
+
+type Priced = { price: number; specs?: unknown }
+const pricesOf = (p: Priced): Record<string, number> => {
+  const raw = (p.specs as { prices?: unknown } | null | undefined)?.prices
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, number>) : {}
+}
+/** Le prix d'un format : son prix propre s'il en a un, sinon le prix du produit. Même calcul sur le site et au paiement. */
+export function priceFor(product: Priced, sizeLabel: string | null | undefined): number {
+  const v = Number(pricesOf(product)[sizeKey(sizeLabel)])
+  return Number.isFinite(v) && v > 0 ? v : Number(product.price)
+}
+/** Le prix le plus bas parmi les formats donnés, et s'il y en a plusieurs différents. */
+export function priceSpan(product: Priced, sizeLabels: string[]): { min: number; varies: boolean } {
+  const all = (sizeLabels.length ? sizeLabels : [""]).map((l) => priceFor(product, l))
+  const min = Math.min(...all)
+  return { min, varies: all.some((v) => v !== min) }
+}
 
 /** Prix au kilo ou au litre à partir du format choisi (« 50 g », « 100g », « 1 kg », « 30 ml », « 1 l »). null si le format n'est pas un poids ou un volume. */
 export function unitPrice(sizeLabel: string | null | undefined, price: number): { value: number; unit: "kg" | "l" } | null {

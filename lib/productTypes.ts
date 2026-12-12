@@ -13,6 +13,7 @@ export type ProductTypeId =
   | "lamp"
   | "fragrance"
   | "tea"
+  | "incense"
   | "skincare"
   | "home"
   | "other"
@@ -146,6 +147,19 @@ export const PRODUCT_TYPES: Record<ProductTypeId, ProductTypeConfig> = {
     showGender: false,
     size_fit: { en: "Ingredients", fr: "Ingrédients", nl: "Ingrediënten", ja: "成分" },
     care: { en: "How to use", fr: "Mode d'emploi", nl: "Gebruiksaanwijzing", ja: "使い方" },
+  },
+  // Encens et bougies : durée de combustion, contenu de la boîte, composition, précautions, rituel
+  incense: {
+    id: "incense",
+    label: "Encens / bougie",
+    emoji: "🪔",
+    presets: ["Boîte"],
+    sizeNoun: { en: "Format", fr: "Format", nl: "Formaat", ja: "サイズ" },
+    sizeNounAdmin: "Formats",
+    sizeGuide: false,
+    showGender: false,
+    size_fit: false,
+    care: false,
   },
   home: {
     id: "home",

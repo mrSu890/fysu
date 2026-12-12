@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { isAvailabilityId, isBuyable } from "@/lib/availability";
+import { priceFor } from "@/lib/specs";
 
 type RawCartItem = {
   id?: number;
@@ -11,6 +12,8 @@ type CheckoutProductRow = {
   id: number;
   name: string;
   price: number;
+  // fiche technique : contient les prix par format (specs.prices)
+  specs?: unknown;
   availability: string | null;
   product_sizes: {
     id: string;
@@ -66,12 +69,10 @@ export async function validateCheckoutCart(cart: unknown): Promise<{
 
   const productIds = Array.from(new Set(normalized.map((item) => item.productId)));
 
-  const { data, error } = await supabaseAdmin
-    .from("products")
-    .select(`
+  const fields = (withSpecs: boolean) => `
       id,
       name,
-      price,
+      price,${withSpecs ? "\n      specs," : ""}
       availability,
       product_sizes (
         id,
@@ -80,8 +81,15 @@ export async function validateCheckoutCart(cart: unknown): Promise<{
         is_active,
         color_id
       )
-    `)
+    `;
+  let { data, error }: { data: unknown[] | null; error: { message: string } | null } = await supabaseAdmin
+    .from("products")
+    .select(fields(true))
     .in("id", productIds);
+  // colonne « specs » absente (SQL pas encore lancé) : le paiement continue avec le prix du produit
+  if (error && /specs/.test(error.message)) {
+    ({ data, error } = await supabaseAdmin.from("products").select(fields(false)).in("id", productIds));
+  }
 
   if (error) {
     console.error("Checkout product validation error:", error);
@@ -141,7 +149,8 @@ export async function validateCheckoutCart(cart: unknown): Promise<{
     validatedItems.push({
       productId: product.id,
       productName: showColor ? `${product.name} – ${colorName}` : product.name,
-      unitAmount: Math.round(product.price * 100),
+      // prix du format choisi (ou prix du produit) : jamais le prix envoyé par le navigateur
+      unitAmount: Math.round(priceFor(product, size.size) * 100),
       quantity: item.quantity,
       sizeId: size.id,
       sizeLabel: size.size,

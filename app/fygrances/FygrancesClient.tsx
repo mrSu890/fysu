@@ -23,7 +23,7 @@ const CHAPTER_TYPES: { id: "parfums" | "thes" | "soins" | "maison"; types: strin
   { id: "parfums", types: ["fragrance"] },
   { id: "thes", types: ["tea"] },
   { id: "soins", types: ["skincare"] },
-  { id: "maison", types: ["home", "other"] },
+  { id: "maison", types: ["incense", "home", "other"] },
 ]
 
 type Chapter = { id: string; title: string; body: string; image_url: string | null }
