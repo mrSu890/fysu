@@ -1,13 +1,11 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 import { AdminButton, PageHeader, Panel } from "@/components/Admin/ui/kit"
 import { api, errorMessage, notify } from "@/lib/adminApi"
 import { PRODUCT_TYPE_LIST, getProductType, type ProductTypeId } from "@/lib/productTypes"
-
-type Category = { id: number; name: string }
 
 const INPUT =
   "w-full rounded-2xl border border-[#e0dbd3] bg-white px-4 py-2.5 text-sm text-[#171717] outline-none placeholder:text-[#b3ada3] focus:ring-2 focus:ring-[#171717]/10"
@@ -15,20 +13,11 @@ const INPUT =
 // Création rapide : on choisit le type, le nom et le prix, puis on complète la fiche
 export default function NewProductPage() {
   const router = useRouter()
-  const [categories, setCategories] = useState<Category[]>([])
   const [type, setType] = useState<ProductTypeId>("clothing")
   const [name, setName] = useState("")
   const [price, setPrice] = useState("")
-  const [categoryId, setCategoryId] = useState<string>("")
   const [gender, setGender] = useState("")
   const [saving, setSaving] = useState(false)
-
-  useEffect(() => {
-    api
-      .get<Category[]>("/api/admin/categories")
-      .then(setCategories)
-      .catch(() => setCategories([]))
-  }, [])
 
   const cfg = getProductType(type)
 
@@ -43,7 +32,6 @@ export default function NewProductPage() {
         name: name.trim(),
         price: value,
         product_type: type,
-        category_id: categoryId === "" ? null : Number(categoryId),
         gender: cfg.showGender ? gender : "",
       })
       notify.success("Produit créé, complète maintenant la fiche")
@@ -107,17 +95,6 @@ export default function NewProductPage() {
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
               />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-[#3d3a35]">Catégorie</span>
-              <select className={INPUT} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                <option value="">Sans catégorie</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
             </label>
             {cfg.showGender && (
               <label className="block sm:col-span-2">

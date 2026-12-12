@@ -180,7 +180,7 @@ export async function POST(req: Request) {
     // fiche technique (thé…) : même principe, enregistrée à part
     if (specs !== undefined) {
       const { error: specsError } = await supabaseAdmin.from("products").update({ specs: cleanSpecs(specs) }).eq("id", id);
-      if (specsError && hasSpecs(cleanSpecs(specs))) {
+      if (specsError && (hasSpecs(cleanSpecs(specs)) || cleanSpecs(specs).sections.length > 0)) {
         return NextResponse.json(
           { error: /specs/.test(specsError.message) ? `La fiche technique n'est pas encore activée. Lance cette ligne dans Supabase (SQL Editor) puis enregistre à nouveau : ${SPECS_SQL}` : specsError.message },
           { status: 500 }

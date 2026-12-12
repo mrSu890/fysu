@@ -71,6 +71,11 @@ export const PAGES = {
     title: "Kiban Collector — FYSU",
     description: "Kiban Collector is the FYSU craft program: objects made by artisans and engineers.",
   },
+  clothing: {
+    path: "/clothing",
+    title: "Clothing — FYSU",
+    description: "FYSU clothing: pieces made for comfort, at home and outside.",
+  },
   fygrances: {
     path: "/fygrances",
     title: "FY'grances — FYSU fragrances",

@@ -27,7 +27,7 @@ async function slugs(table: string, columns: string): Promise<string[]> {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date()
-  const fixed = ["", "/thewave", "/kiban-collector", "/fygrances", "/music", "/games", "/about", "/privacy", "/legal/faq"]
+  const fixed = ["", "/thewave", "/kiban-collector", "/fygrances", "/clothing", "/music", "/games", "/about", "/privacy", "/legal/faq"]
 
   // "pages" = pages de produits à la racine (/for-him, /for-her…) · "collectionPages" = /collections/<lien>
   const [products, rootPages, collections, albums] = await Promise.all([
@@ -37,7 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     slugs("music_albums", "slug, visible"),
   ])
 
-  const reserved = new Set(["thewave", "kiban-collector", "fygrances"])
+  const reserved = new Set(["thewave", "kiban-collector", "fygrances", "clothing"])
   const urls = [
     ...fixed.map((p) => ({ url: `${SITE}${p}`, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.7 })),
     ...rootPages.filter((s) => !reserved.has(s)).map((s) => ({ url: `${SITE}/${s}`, changeFrequency: "weekly" as const, priority: 0.8 })),

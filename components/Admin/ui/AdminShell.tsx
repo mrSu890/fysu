@@ -28,7 +28,6 @@ import {
   ShoppingBag,
   Tag,
   Clapperboard,
-  Droplets,
   Users,
   UserCircle,
   X,
@@ -59,7 +58,7 @@ export const ADMIN_NAV: NavGroup[] = [
     items: [
       { label: "Commandes", href: "/admin/orders", icon: ShoppingBag, tone: "green" },
       { label: "Produits", href: "/admin/catalog", icon: Shirt, tone: "blue" },
-      { label: "Univers & sélections", href: "/admin/universes", icon: Layers, tone: "pink" },
+      { label: "Rayons & rubriques", href: "/admin/rayons", icon: Layers, tone: "pink" },
       { label: "Notes olfactives", href: "/admin/notes", icon: Flower2, tone: "pink" },
       { label: "Codes promo", href: "/admin/promo-codes", icon: Tag, tone: "green" },
       { label: "Retours", href: "/admin/returns", icon: RotateCcw, tone: "orange" },
@@ -105,7 +104,6 @@ export const ADMIN_NAV: NavGroup[] = [
     folded: true,
     items: [
       { label: "Pages & rangées (ancien)", href: "/admin/pages", icon: Layers, tone: "gray" },
-      { label: "Chapitres FY'grances (ancien)", href: "/admin/fygrances", icon: Droplets, tone: "gray" },
       { label: "Images de garde", href: "/admin/heroes", icon: ImageIcon, tone: "gray" },
       { label: "Avatars", href: "/admin/avatars", icon: UserCircle, tone: "gray" },
     ],

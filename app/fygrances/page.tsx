@@ -13,12 +13,12 @@ export const dynamic = "force-dynamic"
    ==================================================================== */
 
 const loadFygrances = cache(async () =>
-  readRoute<{ page: any; products: any[]; chapters: any[] }>(() => getFygrancesRoute())
+  readRoute<{ page: any; head: any; sections: any[]; products: any[] }>(() => getFygrancesRoute())
 )
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await loadFygrances()
-  const image: string | null = data?.page?.hero_image || null
+  const image: string | null = data?.head?.image_url || data?.page?.hero_image || null
   return pageMeta({ ...PAGES.fygrances, image })
 }
 

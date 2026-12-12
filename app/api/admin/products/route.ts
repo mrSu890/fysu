@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { supabaseAdmin } from "@/lib/supabaseAdmin"
+import { loadRayons, placeProducts } from "@/lib/rayonsServer"
 
 export const runtime = "nodejs"
 
@@ -8,7 +9,7 @@ const LOW_STOCK = 3
 
 // Liste légère des produits pour le catalogue admin (réservée aux admins par le middleware)
 export async function GET() {
-  const cols = "id, name, slug, price, gender, product_type, category_id, createdAt, is_hidden, product_images(url), product_sizes(stock, is_active)"
+  const cols = "id, name, slug, price, gender, product_type, category_id, createdAt, is_hidden, specs, product_images(url), product_sizes(stock, is_active)"
   let { data, error } = await supabaseAdmin.from("products").select(`${cols}, is_archived`).order("createdAt", { ascending: false })
   // colonne is_archived pas encore créée (SQL de l'archivage) : le catalogue reste utilisable
   if (error && /is_archived/.test(error.message)) {
@@ -18,6 +19,10 @@ export async function GET() {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
+
+  // rubriques de chaque produit (Rayons & rubriques), pour le filtre du catalogue
+  const rayons = await loadRayons()
+  const placed = await placeProducts((data ?? []) as any[], rayons).catch(() => new Map<number, string[]>())
 
   const products = (data ?? []).map((p: any) => {
     const sizes = ((p.product_sizes ?? []) as { stock: number | null; is_active: boolean }[]).filter(
@@ -42,6 +47,7 @@ export async function GET() {
       gender: p.gender ?? "",
       product_type: p.product_type ?? "clothing",
       category_id: p.category_id ?? null,
+      sections: placed.get(Number(p.id)) ?? [],
       createdAt: p.createdAt,
       is_hidden: !!p.is_hidden,
       is_archived: !!p.is_archived,
@@ -52,5 +58,5 @@ export async function GET() {
     }
   })
 
-  return NextResponse.json({ products, lowStockThreshold: LOW_STOCK })
+  return NextResponse.json({ products, lowStockThreshold: LOW_STOCK, sections: rayons.sections.map((x) => ({ id: x.id, rayon: x.rayon, title: x.title })) })
 }

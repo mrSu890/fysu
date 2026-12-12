@@ -51,6 +51,8 @@ export type Specs = {
   /** prix par format, quand il diffère du prix du produit : { "100 g": 42 } (clé = nom du format en minuscules) */
   prices: Record<string, number>
   content: { origin: string; ingredients: string; texture: string; safety: string; ritual: string[] }
+  /** rubriques choisies sur la fiche (Rayons & rubriques) ; vide = automatique selon le type */
+  sections: string[]
 }
 
 export const SKINS: { id: Skin; label: Lang }[] = [
@@ -120,7 +122,7 @@ const TITLES: Record<string, Lang> = {
 }
 export const st = (k: keyof typeof TITLES, locale: string) => pick(TITLES[k], locale)
 
-export const emptySpecs = (): Specs => ({ set: { mode: "fixed", items: [], count: 0, details: {}, formats: {}, custom: [], universes: [] }, tea: {}, care: {}, burn: {}, prices: {}, content: { origin: "", ingredients: "", texture: "", safety: "", ritual: [] } })
+export const emptySpecs = (): Specs => ({ set: { mode: "fixed", items: [], count: 0, details: {}, formats: {}, custom: [], universes: [] }, tea: {}, care: {}, burn: {}, prices: {}, content: { origin: "", ingredients: "", texture: "", safety: "", ritual: [] }, sections: [] })
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "")
 const num = (v: unknown, min: number, max: number, dec = 0) => {
@@ -201,7 +203,11 @@ export function cleanSpecs(raw: unknown): Specs {
   // le même élément peut être choisi plusieurs fois : le nombre à choisir peut dépasser le nombre d'éléments proposés
   const count = mode === "pick" ? Math.max(1, Math.min(30, Math.round(Number(rs.count)) || 1)) : 0
   const universes = (Array.isArray(rs.universes) ? rs.universes : []).filter((u: unknown): u is string => typeof u === "string" && /^[a-z]{2,20}$/.test(u)).slice(0, 8)
-  out.set = { mode, items, count, details, formats, custom, universes }
+  out.set = { mode, items, count, details, formats, custom, universes: [] }
+
+  // rubriques choisies ; un ancien set réglé avec des « univers » garde sa place (Coffrets + ces univers)
+  const sections = (Array.isArray(r.sections) ? r.sections : []).filter((u: unknown): u is string => typeof u === "string" && /^[a-z0-9][a-z0-9-]{0,39}$/.test(u))
+  out.sections = Array.from(new Set(sections.length ? sections : universes.length ? ["coffrets", ...universes] : [])).slice(0, 8) as string[]
 
   if (r.prices && typeof r.prices === "object" && !Array.isArray(r.prices)) {
     for (const [k, v] of Object.entries(r.prices as Record<string, unknown>).slice(0, 30)) {

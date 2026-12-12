@@ -6,7 +6,6 @@ import { api, errorMessage, notify } from "@/lib/adminApi"
 import { uploadStoryFile } from "@/lib/storyUpload"
 import { MOMENTS, SKINS, THEINE, ZONES, type Moment, type Specs } from "@/lib/specs"
 import ProductPicker, { type PickerProduct } from "@/components/Admin/Pages/ProductPicker"
-import { UNIVERSES } from "@/lib/universes"
 
 const INPUT = "h-11 w-full rounded-xl border border-[#e0dbd3] bg-white px-3 text-[16px] outline-none focus:border-[#171717]"
 const AREA = "w-full rounded-xl border border-[#e0dbd3] bg-white p-3 text-[16px] leading-relaxed outline-none focus:border-[#171717]"
@@ -224,19 +223,6 @@ export function SetEditor({ value, onChange, products, selfId }: { value: Specs;
           {total === 0 && <span className="mt-1 block text-xs text-[#b3261e]">Ajoute au moins un élément ci-dessous.</span>}
         </label>
       )}
-
-      <div>
-        <p className="mb-1 text-sm font-medium">Où il apparaît</p>
-        <p className="mb-3 text-xs text-[#9a948a]">Toujours dans Coffrets. Coche aussi l'univers de son contenu : un set de parfums apparaît dans Parfums. Rien de coché = déduit des produits du site qu'il contient.</p>
-        <div className="flex flex-wrap gap-2">
-          {UNIVERSES.filter((u) => u.id !== "coffrets").map((u) => {
-            const on = set.universes.includes(u.id)
-            return (
-              <button key={u.id} type="button" aria-pressed={on} onClick={() => patch({ universes: on ? set.universes.filter((x) => x !== u.id) : [...set.universes, u.id] })} className={`rounded-full px-4 py-2.5 text-sm ${on ? "bg-[#171717] text-white" : "bg-white ring-1 ring-[#e0dbd3]"}`}>{u.label.fr}</button>
-            )
-          })}
-        </div>
-      </div>
 
       <div>
         <p className="mb-1 text-sm font-medium">Éléments qui ne sont pas vendus seuls ({set.custom.length})</p>

@@ -12,6 +12,7 @@ import {
 } from "@/components/Admin/ui/kit"
 import { api, errorMessage, formatDate, notify } from "@/lib/adminApi"
 import { PRODUCT_TYPE_LIST, getProductType } from "@/lib/productTypes"
+import { RAYONS, sectionName, type RayonId } from "@/lib/rayons"
 
 type Product = {
   id: number
@@ -21,6 +22,7 @@ type Product = {
   gender: string
   product_type: string
   category_id: number | null
+  sections: string[]
   createdAt: string | null
   thumbnail: string | null
   totalStock: number
@@ -30,7 +32,7 @@ type Product = {
   is_archived?: boolean
 }
 
-type Category = { id: number; name: string; slug: string }
+type SectionRef = { id: string; rayon: RayonId; title: string }
 
 const GENDERS: Record<string, string> = { him: "Homme", her: "Femme", unisex: "Unisexe" }
 
@@ -74,7 +76,7 @@ function StockBadge({ p }: { p: Product }) {
 
 export default function AdminCatalog() {
   const [products, setProducts] = useState<Product[]>([])
-  const [categories, setCategories] = useState<Category[]>([])
+  const [sectionRefs, setSectionRefs] = useState<SectionRef[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -89,19 +91,14 @@ export default function AdminCatalog() {
   const [picked, setPicked] = useState<number[]>([])
   const [acting, setActing] = useState(false)
 
-  const [showCategories, setShowCategories] = useState(false)
-  const [newCategory, setNewCategory] = useState("")
   const [busy, setBusy] = useState<number | null>(null)
   const [menuId, setMenuId] = useState<number | null>(null)
 
   const load = useCallback(async () => {
     try {
-      const [p, c] = await Promise.all([
-        api.get<{ products: Product[] }>("/api/admin/products"),
-        api.get<Category[]>("/api/admin/categories"),
-      ])
+      const p = await api.get<{ products: Product[]; sections: SectionRef[] }>("/api/admin/products")
       setProducts(p.products)
-      setCategories(c)
+      setSectionRefs(p.sections ?? [])
       setError(null)
     } catch (e) {
       setError(errorMessage(e, "Impossible de charger le catalogue"))
@@ -114,16 +111,17 @@ export default function AdminCatalog() {
     load()
   }, [load])
 
-  const categoryName = useMemo(() => {
-    const map: Record<number, string> = {}
-    categories.forEach((c) => (map[c.id] = c.name))
+  // nom affiché d'une rubrique : « Clothing › Pyjamas »
+  const sectionLabel = useMemo(() => {
+    const map: Record<string, string> = {}
+    sectionRefs.forEach((x) => (map[x.id] = `${RAYONS.find((r) => r.id === x.rayon)?.label ?? ""} › ${sectionName(x, "fr")}`))
     return map
-  }, [categories])
+  }, [sectionRefs])
 
-  const countByCategory = useMemo(() => {
-    const map: Record<number, number> = {}
+  const countBySection = useMemo(() => {
+    const map: Record<string, number> = {}
     products.forEach((p) => {
-      if (p.category_id != null) map[p.category_id] = (map[p.category_id] ?? 0) + 1
+      if (!p.is_archived) (p.sections ?? []).forEach((id) => (map[id] = (map[id] ?? 0) + 1))
     })
     return map
   }, [products])
@@ -133,13 +131,9 @@ export default function AdminCatalog() {
     let list = products.filter((p) => {
       if (!!p.is_archived !== (view === "archived")) return false
       if (q && !`${p.name} ${p.slug}`.toLowerCase().includes(q)) return false
-      if (categoryFilter === "none" && p.category_id != null) return false
-      if (
-        categoryFilter !== "all" &&
-        categoryFilter !== "none" &&
-        String(p.category_id) !== categoryFilter
-      )
-        return false
+      if (categoryFilter === "none" && (p.sections ?? []).length > 0) return false
+      if (categoryFilter.startsWith("rayon:") && !(p.sections ?? []).some((id) => sectionRefs.find((x) => x.id === id)?.rayon === categoryFilter.slice(6))) return false
+      if (categoryFilter.startsWith("s:") && !(p.sections ?? []).includes(categoryFilter.slice(2))) return false
       if (genderFilter !== "all" && p.gender !== genderFilter) return false
       if (typeFilter !== "all" && p.product_type !== typeFilter) return false
       if (stockFilter === "low" && !(p.stockState === "low" || p.stockState === "none")) return false
@@ -164,7 +158,7 @@ export default function AdminCatalog() {
       }
     })
     return list
-  }, [products, query, categoryFilter, genderFilter, typeFilter, stockFilter, sort, view])
+  }, [products, query, categoryFilter, genderFilter, typeFilter, stockFilter, sort, view, sectionRefs])
 
   const hasFilters =
     query !== "" ||
@@ -252,44 +246,14 @@ export default function AdminCatalog() {
     }
   }
 
-  async function createCategory() {
-    const name = newCategory.trim()
-    if (!name) return
-    try {
-      await api.post("/api/admin/categories/create", { name })
-      notify.success("Catégorie créée")
-      setNewCategory("")
-      await load()
-    } catch (e) {
-      notify.error(errorMessage(e, "Erreur création catégorie"))
-    }
-  }
-
-  async function deleteCategory(c: Category) {
-    const count = countByCategory[c.id] ?? 0
-    const message =
-      count > 0
-        ? `« ${c.name} » contient ${count} produit(s). Supprimer quand même la catégorie ?`
-        : `Supprimer la catégorie « ${c.name} » ?`
-    if (!confirm(message)) return
-    try {
-      await api.post("/api/admin/categories/delete", { id: c.id })
-      notify.success("Catégorie supprimée")
-      if (categoryFilter === String(c.id)) setCategoryFilter("all")
-      await load()
-    } catch (e) {
-      notify.error(errorMessage(e, "Erreur suppression catégorie"))
-    }
-  }
-
   return (
     <>
       <PageHeader
         title={loading ? "Produits" : `Produits (${products.length})`}
         actions={
           <>
-            <AdminButton icon={Tags} onClick={() => setShowCategories((v) => !v)}>
-              Catégories
+            <AdminButton href="/admin/rayons" icon={Tags}>
+              Rayons & rubriques
             </AdminButton>
             <AdminButton href="/admin/catalog/new" variant="primary" icon={Plus}>
               Nouveau produit
@@ -302,51 +266,6 @@ export default function AdminCatalog() {
         <div className="mb-6 rounded-2xl border border-[#f3c9c9] bg-[#fdeeee] px-4 py-3 text-sm text-[#7a1f1f]">
           {error}
         </div>
-      )}
-
-      {/* Catégories (repliable) */}
-      {showCategories && (
-        <Panel
-          title="Catégories"
-          description="Les catégories regroupent les produits dans le catalogue."
-          className="mb-6"
-        >
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              value={newCategory}
-              onChange={(e) => setNewCategory(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && createCategory()}
-              placeholder="Nom de la nouvelle catégorie"
-              className="h-10 flex-1 rounded-full border border-[#e0dbd3] bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-[#171717]/10"
-            />
-            <AdminButton variant="primary" icon={Plus} onClick={createCategory}>
-              Créer
-            </AdminButton>
-          </div>
-
-          <div className="mt-4 flex flex-wrap gap-2">
-            {categories.length === 0 && (
-              <p className="text-sm text-[#7a756d]">Aucune catégorie pour l&apos;instant.</p>
-            )}
-            {categories.map((c) => (
-              <span
-                key={c.id}
-                className="inline-flex items-center gap-2 rounded-full bg-[#faf8f5] py-1.5 pl-4 pr-1.5 text-sm ring-1 ring-[#e9e5df]"
-              >
-                {c.name}
-                <span className="text-xs text-[#9a948a]">{countByCategory[c.id] ?? 0}</span>
-                <button
-                  type="button"
-                  onClick={() => deleteCategory(c)}
-                  aria-label={`Supprimer ${c.name}`}
-                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#9a948a] hover:bg-[#f8d9d9] hover:text-[#7a1f1f]"
-                >
-                  <X size={13} />
-                </button>
-              </span>
-            ))}
-          </div>
-        </Panel>
       )}
 
       {/* Barre de recherche + filtres */}
@@ -374,13 +293,16 @@ export default function AdminCatalog() {
 
         <div className="flex flex-wrap items-center gap-2">
           <FilterSelect
-            label="Catégorie"
+            label="Rayon"
             value={categoryFilter}
             onChange={setCategoryFilter}
             options={[
               { id: "all", label: "Toutes" },
-              ...categories.map((c) => ({ id: String(c.id), label: `${c.name} (${countByCategory[c.id] ?? 0})` })),
-              { id: "none", label: "Sans catégorie" },
+              ...RAYONS.flatMap((r) => [
+                { id: `rayon:${r.id}`, label: `${r.label} (tout)` },
+                ...sectionRefs.filter((x) => x.rayon === r.id).map((x) => ({ id: `s:${x.id}`, label: `${sectionLabel[x.id]} (${countBySection[x.id] ?? 0})` })),
+              ]),
+              { id: "none", label: "Sans rubrique" },
             ]}
           />
           <FilterSelect label="Type" value={typeFilter} onChange={setTypeFilter} options={[{ id: "all", label: "Tous" }, ...PRODUCT_TYPE_LIST.map((t) => ({ id: t.id, label: t.label }))]} />
@@ -490,7 +412,7 @@ export default function AdminCatalog() {
                     {p.name}
                   </Link>
                   <p className="truncate text-xs text-[#9a948a]">
-                    {p.category_id != null ? categoryName[p.category_id] ?? "" : ""}
+                    {(p.sections ?? []).map((id) => sectionLabel[id] ?? id).join(" · ")}
                   </p>
                   <div className="mt-1 flex items-center justify-between gap-2">
                     <p className="text-sm font-medium">{p.price.toFixed(2)} €</p>
