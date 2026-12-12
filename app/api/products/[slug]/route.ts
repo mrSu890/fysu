@@ -170,6 +170,20 @@ export async function GET(
 
   const specs = cleanSpecs((product as any).specs)
 
+  // contenu d'un set : nom, lien et photo de chaque produit, dans l'ordre choisi dans l'admin
+  let setItems: { id: number; name: string; slug: string; image: string | null; evocation: string | null }[] = []
+  if (specs.set.items.length) {
+    const { data: rows } = await supabaseAdmin
+      .from("products")
+      .select("id, name, slug, evocation, is_hidden, product_images:product_images!product_images_productId_fkey(url)")
+      .in("id", specs.set.items)
+    const byId = new Map(((rows ?? []) as any[]).filter((r) => !r.is_hidden).map((r) => [Number(r.id), r]))
+    setItems = specs.set.items
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .map((r: any) => ({ id: Number(r.id), name: r.name, slug: r.slug, image: r.product_images?.[0]?.url ?? null, evocation: r.evocation ?? null }))
+  }
+
   /* ================= RESPONSE ================= */
 
   return NextResponse.json(
@@ -177,6 +191,7 @@ export async function GET(
       ...product,
       scent: hasScent(scent) ? scent : null,
       specs: hasSpecs(specs) ? specs : null,
+      set_items: setItems,
       brand,
       product_sizes: sizes,
       product_colors: colors,

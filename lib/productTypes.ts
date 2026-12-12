@@ -14,6 +14,7 @@ export type ProductTypeId =
   | "fragrance"
   | "tea"
   | "incense"
+  | "set"
   | "skincare"
   | "home"
   | "other"
@@ -154,6 +155,19 @@ export const PRODUCT_TYPES: Record<ProductTypeId, ProductTypeConfig> = {
     label: "Encens / bougie",
     emoji: "🪔",
     presets: ["Boîte"],
+    sizeNoun: { en: "Format", fr: "Format", nl: "Formaat", ja: "サイズ" },
+    sizeNounAdmin: "Formats",
+    sizeGuide: false,
+    showGender: false,
+    size_fit: false,
+    care: false,
+  },
+  // Set / coffret : contenu fixe, ou « N produits au choix » parmi une liste, à prix fixe
+  set: {
+    id: "set",
+    label: "Set / coffret",
+    emoji: "🎁",
+    presets: ["Set"],
     sizeNoun: { en: "Format", fr: "Format", nl: "Formaat", ja: "サイズ" },
     sizeNounAdmin: "Formats",
     sizeGuide: false,

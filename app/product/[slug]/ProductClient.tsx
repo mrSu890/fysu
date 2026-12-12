@@ -42,6 +42,7 @@ import { getColorCopy } from "@/lib/colorCopy"
 import { getFamilyCopy, isFamilyId } from "@/lib/olfactive"
 import ProductScent from "@/components/Product/ProductScent"
 import ProductSpecs from "@/components/Product/ProductSpecs"
+import SetPicker, { SetContents } from "@/components/Product/ProductSet"
 import { priceFor, priceSpan, st, unitPrice } from "@/lib/specs"
 import { getFygrancesCopy } from "@/lib/fygrancesCopy"
 import {
@@ -321,6 +322,10 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
   const sizeLabels = (product.product_sizes ?? []).filter((s) => s.is_active !== false).map((s) => s.size)
   const span = priceSpan(product, sizeLabels)
   const priced = { ...product, price: selectedSizeLabel ? priceFor(product, selectedSizeLabel) : span.min }
+  // set : contenu fixe (liste) ou « N au choix » (le client compose, avec son propre bouton d'achat)
+  const setSpec = product.product_type === "set" ? product.specs?.set : undefined
+  const setItems = product.set_items ?? []
+  const isPickSet = !!setSpec && setSpec.mode === "pick" && setItems.length > 0
   // conseiller de taille : seulement si le produit a un guide avec des mesures (haut ou bas)
   const advisorGuide = cleanSizeGuide(product.size_guide)
   const canAdvise = !!copy.sizeGuide && kindOf(advisorGuide) !== null
@@ -531,6 +536,9 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
           {/* PROFIL OLFACTIF : jauges, notes, album */}
           {product.product_type === "fragrance" && <ProductScent scent={product.scent} />}
 
+          {/* SET À CONTENU FIXE : ce qu'il contient */}
+          {setSpec && !isPickSet && <SetContents items={setItems} />}
+
           {/* THÉ : infusion, rituel, origine, ingrédients, puis profil de dégustation et arômes */}
           {product.product_type === "tea" && <ProductSpecs type="tea" specs={product.specs} />}
           {product.product_type === "tea" && <ProductScent kind="tea" scent={product.scent} />}
@@ -694,6 +702,14 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
                   colorName={hasColors ? selectedColor?.name ?? null : null}
                 />
               </div>
+            ) : canBuy && isPickSet ? (
+              <SetPicker
+                product={priced}
+                items={setItems}
+                set={setSpec!}
+                size={(() => { const sz = availableSizes[0]; return sz ? { id: sz.id, label: sz.size } : null })()}
+                preorder={mode !== "available"}
+              />
             ) : canBuy ? (
               <AddToCartButton
                 product={priced}
@@ -817,6 +833,11 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
           type="button"
           data-no-green
           onClick={() => {
+            // set à composer : on ramène au choix des produits (le set ne s'ajoute pas sans son contenu)
+            if (isPickSet) {
+              buyRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
+              return
+            }
             if (!selectedSizeId || !selectedSizeLabel) {
               sizesRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
               return
@@ -838,6 +859,8 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
         >
           {barAdded
             ? locale.startsWith("fr") ? "Ajouté" : "Added"
+            : isPickSet
+              ? locale.startsWith("fr") ? "Composer" : "Build"
             : selectedSizeId
               ? mode === "available"
                 ? locale.startsWith("fr") ? "Ajouter" : "Add"

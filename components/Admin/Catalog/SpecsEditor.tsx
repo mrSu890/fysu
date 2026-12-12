@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react"
 import { MOMENTS, SKINS, THEINE, ZONES, type Moment, type Specs } from "@/lib/specs"
+import ProductPicker, { type PickerProduct } from "@/components/Admin/Pages/ProductPicker"
 
 const INPUT = "h-11 w-full rounded-xl border border-[#e0dbd3] bg-white px-3 text-[16px] outline-none focus:border-[#171717]"
 const AREA = "w-full rounded-xl border border-[#e0dbd3] bg-white p-3 text-[16px] leading-relaxed outline-none focus:border-[#171717]"
@@ -174,6 +175,38 @@ export function FormatPrices({ sizes, base, value, onChange }: { sizes: string[]
             <input inputMode="decimal" value={(value.prices as Record<string, number | string>)[key(l)] ?? ""} onChange={(e) => setPrice(l, e.target.value)} placeholder={base} className={INPUT} />
           </label>
         ))}
+      </div>
+    </div>
+  )
+}
+
+/* Set / coffret : contenu fixe, ou « N au choix » parmi une liste. Le prix du set est le prix du produit. */
+export function SetEditor({ value, onChange, products, selfId }: { value: Specs; onChange: (s: Specs) => void; products: PickerProduct[]; selfId: number }) {
+  const set = value.set
+  const patch = (p: Partial<Specs["set"]>) => onChange({ ...value, set: { ...set, ...p } })
+  // un set ne peut pas se contenir lui-même
+  const list = products.filter((p) => p.id !== selfId)
+  return (
+    <div className="space-y-4 sm:col-span-2">
+      <div>
+        <p className="mb-1 text-sm font-medium">Contenu du set</p>
+        <p className="mb-3 text-xs text-[#9a948a]">Le prix du set est le prix indiqué plus haut. Son stock se règle dans ses formats, comme un produit normal.</p>
+        <div className="flex gap-2">
+          {([["fixed", "Contenu fixe"], ["pick", "Au choix du client"]] as const).map(([id, label]) => (
+            <button key={id} type="button" onClick={() => patch({ mode: id, count: id === "pick" ? Math.max(1, set.count || Math.min(3, set.items.length || 3)) : 0 })} aria-pressed={set.mode === id} className={`h-11 flex-1 rounded-xl text-sm ${set.mode === id ? "bg-[#171717] text-white" : "bg-white ring-1 ring-[#e0dbd3]"}`}>{label}</button>
+          ))}
+        </div>
+      </div>
+      {set.mode === "pick" && (
+        <label className="block">
+          <span className={LABEL}>Nombre de produits à choisir</span>
+          <input inputMode="numeric" value={set.count || ""} onChange={(e) => patch({ count: Math.max(0, Math.min(30, Number(e.target.value.replace(/\D/g, "")) || 0)) })} className={INPUT} />
+          {set.count > set.items.length && <span className="mt-1 block text-xs text-[#b3261e]">Il faut proposer au moins {set.count} produits dans la liste ci-dessous.</span>}
+        </label>
+      )}
+      <div>
+        <p className={LABEL}>{set.mode === "pick" ? "Produits proposés au choix" : "Produits dans le set"} ({set.items.length})</p>
+        <ProductPicker products={list} value={set.items} onChange={(ids) => patch({ items: ids.slice(0, 30) })} />
       </div>
     </div>
   )

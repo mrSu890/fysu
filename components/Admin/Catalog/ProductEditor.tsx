@@ -19,7 +19,7 @@ import { FAMILY_ADMIN_LIST } from "@/lib/olfactive"
 import ScentEditor from "@/components/Admin/Catalog/ScentEditor"
 import PlacementBox from "@/components/Admin/Catalog/PlacementBox"
 import { cleanScent, emptyScent, type Scent } from "@/lib/scent"
-import SpecsEditor, { FormatPrices } from "@/components/Admin/Catalog/SpecsEditor"
+import SpecsEditor, { FormatPrices, SetEditor } from "@/components/Admin/Catalog/SpecsEditor"
 import { cleanSpecs, emptySpecs, type Specs } from "@/lib/specs"
 
 /* ====================================================================
@@ -1017,6 +1017,9 @@ export default function ProductEditor({ id }: { id: string }) {
                   <SpecsEditor type="tea" value={specs} onChange={setSpecs} />
                   <ScentEditor kind="tea" value={scent} onChange={setScent} name={form.name} slug={slug} />
                 </>
+              )}
+              {form.product_type === "set" && (
+                <SetEditor value={specs} onChange={setSpecs} products={allProducts.map((p) => ({ id: p.id, name: p.name, thumbnail_url: p.thumbnail }))} selfId={productId} />
               )}
               {form.product_type === "skincare" && (
                 <>

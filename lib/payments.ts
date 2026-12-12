@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { isAvailabilityId, isBuyable } from "@/lib/availability";
-import { priceFor } from "@/lib/specs";
+import { cleanSpecs, priceFor, unpackChoice } from "@/lib/specs";
 
 type RawCartItem = {
   id?: number;
@@ -47,11 +47,11 @@ export async function validateCheckoutCart(cart: unknown): Promise<{
 
   const rawItems = cart as RawCartItem[];
 
-  const normalized = rawItems.map((item) => ({
-    productId: Number(item?.id),
-    quantity: Number(item?.quantity),
-    sizeId: typeof item?.selectedSizeId === "string" ? item.selectedSizeId : "",
-  }));
+  const normalized = rawItems.map((item) => {
+    // un set composé porte ses choix dans l'identifiant du format : « <format>|12-45-78 »
+    const { sizeId, ids } = unpackChoice(typeof item?.selectedSizeId === "string" ? item.selectedSizeId : "");
+    return { productId: Number(item?.id), quantity: Number(item?.quantity), sizeId, choices: ids };
+  });
 
   const hasInvalidInput = normalized.some(
     (item) =>
@@ -142,6 +142,23 @@ export async function validateCheckoutCart(cart: unknown): Promise<{
       return { ok: false, status: 400, error: `Only ${size.stock} left for ${product.name} (${size.size})` };
     }
 
+    // Set « N au choix » : les produits choisis sont revérifiés ici (bonne quantité, tous dans la liste du set, tous en vente)
+    let choiceLabel = "";
+    const set = cleanSpecs(product.specs).set;
+    if (set.mode === "pick" && set.items.length > 0) {
+      const unique = Array.from(new Set(item.choices));
+      if (unique.length !== set.count || unique.some((id) => !set.items.includes(id))) {
+        return { ok: false, status: 400, error: `Choose ${set.count} items for ${product.name}` };
+      }
+      const { data: chosen } = await supabaseAdmin.from("products").select("id, name, is_hidden").in("id", unique);
+      const names = new Map(((chosen ?? []) as { id: number; name: string; is_hidden: boolean | null }[]).filter((c) => !c.is_hidden).map((c) => [c.id, c.name]));
+      if (names.size !== unique.length) {
+        return { ok: false, status: 400, error: `An item chosen for ${product.name} is no longer available` };
+      }
+      // le choix suit la commande partout (Stripe, commande, mails) à côté du format
+      choiceLabel = ` · ${unique.map((id) => names.get(id)).join(", ")}`.slice(0, 110);
+    }
+
     // On ajoute la couleur au nom seulement si le produit en a plusieurs
     const colorName = size.color_id ? colorNames.get(size.color_id) : undefined;
     const showColor = !!colorName && (colorCount.get(product.id) ?? 0) > 1;
@@ -153,7 +170,7 @@ export async function validateCheckoutCart(cart: unknown): Promise<{
       unitAmount: Math.round(priceFor(product, size.size) * 100),
       quantity: item.quantity,
       sizeId: size.id,
-      sizeLabel: size.size,
+      sizeLabel: `${size.size}${choiceLabel}`,
     });
   }
 

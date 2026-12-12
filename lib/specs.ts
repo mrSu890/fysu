@@ -35,7 +35,10 @@ export type BurnSpecs = {
   pieces?: number // nombre de pièces dans la boîte
   moments?: Moment[]
 }
+/** Un set : "fixed" = contenu fixe ; "pick" = le client choisit « count » produits parmi « items ». Prix = prix du produit. */
+export type SetSpecs = { mode: "fixed" | "pick"; items: number[]; count: number }
 export type Specs = {
+  set: SetSpecs
   tea: TeaSpecs
   care: CareSpecs
   burn: BurnSpecs
@@ -98,13 +101,20 @@ const TITLES: Record<string, Lang> = {
   pcs: { fr: "pièces", en: "pieces", nl: "stuks", ja: "本", de: "Stück", es: "piezas", it: "pezzi", pt: "peças" },
   composition: { fr: "Composition", en: "Composition", nl: "Samenstelling", ja: "成分", de: "Zusammensetzung", es: "Composición", it: "Composizione", pt: "Composição" },
   safety: { fr: "Précautions", en: "Precautions", nl: "Voorzorgen", ja: "ご注意", de: "Hinweise", es: "Precauciones", it: "Precauzioni", pt: "Precauções" },
+  inSet: { fr: "Dans ce set", en: "In this set", nl: "In deze set", ja: "セット内容", de: "In diesem Set", es: "En este set", it: "In questo set", pt: "Neste conjunto" },
+  choose: { fr: "Compose ton set", en: "Build your set", nl: "Stel je set samen", ja: "セットを選ぶ", de: "Stelle dein Set zusammen", es: "Compón tu set", it: "Componi il tuo set", pt: "Monta o teu conjunto" },
+  chosen: { fr: "choisis", en: "chosen", nl: "gekozen", ja: "選択済み", de: "gewählt", es: "elegidos", it: "scelti", pt: "escolhidos" },
+  addSet: { fr: "Ajouter le set", en: "Add the set", nl: "Set toevoegen", ja: "セットを追加", de: "Set hinzufügen", es: "Añadir el set", it: "Aggiungi il set", pt: "Adicionar o conjunto" },
+  pickMore: { fr: "Encore", en: "Pick", nl: "Nog", ja: "あと", de: "Noch", es: "Faltan", it: "Ancora", pt: "Faltam" },
+  soldOut: { fr: "Épuisé", en: "Sold out", nl: "Uitverkocht", ja: "売り切れ", de: "Ausverkauft", es: "Agotado", it: "Esaurito", pt: "Esgotado" },
+  added: { fr: "Ajouté", en: "Added", nl: "Toegevoegd", ja: "追加しました", de: "Hinzugefügt", es: "Añadido", it: "Aggiunto", pt: "Adicionado" },
   from: { fr: "À partir de", en: "From", nl: "Vanaf", ja: "〜", de: "Ab", es: "Desde", it: "Da", pt: "A partir de" },
   perKg: { fr: "le kilo", en: "per kg", nl: "per kg", ja: "1kgあたり", de: "pro kg", es: "el kilo", it: "al kg", pt: "por kg" },
   perL: { fr: "le litre", en: "per litre", nl: "per liter", ja: "1Lあたり", de: "pro Liter", es: "el litro", it: "al litro", pt: "por litro" },
 }
 export const st = (k: keyof typeof TITLES, locale: string) => pick(TITLES[k], locale)
 
-export const emptySpecs = (): Specs => ({ tea: {}, care: {}, burn: {}, prices: {}, content: { origin: "", ingredients: "", texture: "", safety: "", ritual: [] } })
+export const emptySpecs = (): Specs => ({ set: { mode: "fixed", items: [], count: 0 }, tea: {}, care: {}, burn: {}, prices: {}, content: { origin: "", ingredients: "", texture: "", safety: "", ritual: [] } })
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "")
 const num = (v: unknown, min: number, max: number, dec = 0) => {
@@ -163,6 +173,12 @@ export function cleanSpecs(raw: unknown): Specs {
   if (pieces !== undefined) out.burn.pieces = pieces
   if (pickMoments(b.moments).length) out.burn.moments = pickMoments(b.moments)
 
+  const rs = (r.set ?? {}) as Record<string, unknown>
+  const items = Array.from(new Set((Array.isArray(rs.items) ? rs.items : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))).slice(0, 30)
+  const mode = rs.mode === "pick" ? "pick" : "fixed"
+  const count = mode === "pick" ? Math.max(1, Math.min(items.length || 1, Math.round(Number(rs.count)) || 1)) : 0
+  out.set = { mode, items, count }
+
   if (r.prices && typeof r.prices === "object" && !Array.isArray(r.prices)) {
     for (const [k, v] of Object.entries(r.prices as Record<string, unknown>).slice(0, 30)) {
       const key = sizeKey(k)
@@ -185,6 +201,7 @@ export const hasTea = (s: Specs) => Object.keys(s.tea).length > 0
 export const hasSpecs = (s: Specs | null | undefined) =>
   !!s &&
   (hasTea(s) ||
+    s.set.items.length > 0 ||
     Object.keys(s.care).length > 0 ||
     Object.keys(s.burn).length > 0 ||
     Object.keys(s.prices).length > 0 ||
@@ -226,6 +243,15 @@ export function unitPrice(sizeLabel: string | null | undefined, price: number): 
   if (u === "ml") return { value: (price / q) * 1000, unit: "l" }
   if (u === "cl") return { value: (price / q) * 100, unit: "l" }
   return { value: price / q, unit: "l" }
+}
+
+/* ---------- sets ---------- */
+/** Dans le panier, un set composé porte ses choix dans l'identifiant du format : « <format>|12-45-78 ». */
+export const packChoice = (sizeId: string, ids: number[]) => `${sizeId}|${[...ids].sort((a, b) => a - b).join("-")}`
+export function unpackChoice(raw: string): { sizeId: string; ids: number[] } {
+  const [sizeId, rest = ""] = raw.split("|")
+  const ids = rest.split("-").map(Number).filter((n) => Number.isInteger(n) && n > 0)
+  return { sizeId, ids }
 }
 
 export const SPECS_SQL = "alter table products add column if not exists specs jsonb;"

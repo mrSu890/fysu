@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { supabaseServer } from "@/lib/supabaseServer";
 import { validateCheckoutCart } from "@/lib/payments";
+import { packCart } from "@/lib/cartMeta";
 import { shippingFeeCents } from "@/lib/shipping";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { findPromo } from "@/lib/promoCodes";
@@ -123,7 +124,7 @@ async function expressCheckout(req: Request) {
     metadata: {
       source: "express",
       userId: user.id,
-      cart: JSON.stringify(cart),
+      ...packCart(cart),
       lines: JSON.stringify(lines).slice(0, 490),
       email: body.email ?? user.email ?? "",
       phone: body.phone ?? "",
@@ -254,7 +255,7 @@ export async function POST(req: Request) {
 
       metadata: {
         userId: user.id,
-        cart: JSON.stringify(simplifiedCart),
+        ...packCart(simplifiedCart),
         promo: promo?.code ?? "",
         referrer: refCoupon ? refCode ?? "" : "",
       },
