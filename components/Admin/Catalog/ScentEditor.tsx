@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import Link from "next/link"
 import { ArrowDown, ArrowUp, Check, Music, Plus, Search, Trash2, X } from "lucide-react"
 import { api, errorMessage, notify } from "@/lib/adminApi"
-import { GAUGES, MAX_GAUGES, presetOf, type Gauge, type NoteLevel, type NoteRef, type Scent } from "@/lib/scent"
+import { MAX_GAUGES, presetOf, presetsFor, type ScentKind, type Gauge, type NoteLevel, type NoteRef, type Scent } from "@/lib/scent"
 
 const FREE_COLORS = ["#7b61ff", "#e4572e", "#2a9d8f", "#f2a541", "#e56b9b", "#4cc9f0", "#8a5a44", "#3d5a80"]
 
@@ -15,7 +15,9 @@ type Album = { id: number; slug: string; title: string; tracks?: unknown[] }
 const LEVELS: [NoteLevel, string][] = [["top", "Notes de tête"], ["heart", "Notes de cœur"], ["base", "Notes de fond"]]
 
 /* Profil olfactif d'un parfum : jauges colorées, notes choisies dans la bibliothèque, album de musique. */
-export default function ScentEditor({ value, onChange, name, slug }: { value: Scent; onChange: (s: Scent) => void; name: string; slug?: string }) {
+export default function ScentEditor({ value, onChange, name, slug, kind = "fragrance" }: { value: Scent; onChange: (s: Scent) => void; name: string; slug?: string; kind?: ScentKind }) {
+  // un thé n'a pas de pyramide : un seul groupe d'arômes
+  const levels: [NoteLevel, string][] = kind === "tea" ? [["top", "Arômes"]] : LEVELS
   const [picker, setPicker] = useState<NoteLevel | null>(null)
   const [albums, setAlbums] = useState<Album[]>([])
   const [creating, setCreating] = useState(false)
@@ -34,7 +36,7 @@ export default function ScentEditor({ value, onChange, name, slug }: { value: Sc
     setGauges(next)
   }
   const full = value.gauges.length >= MAX_GAUGES
-  const unused = GAUGES.filter((g) => !value.gauges.some((x) => x.key === g.key))
+  const unused = presetsFor(kind).filter((g) => !value.gauges.some((x) => x.key === g.key))
 
   async function createAlbum() {
     if (!name.trim()) return notify.error("Donne d'abord un nom au parfum")
@@ -97,10 +99,10 @@ export default function ScentEditor({ value, onChange, name, slug }: { value: Sc
       </div>
 
       <div>
-        <p className="mb-1 text-sm font-medium">Notes</p>
+        <p className="mb-1 text-sm font-medium">{kind === "tea" ? "Arômes" : "Notes"}</p>
         <p className="mb-3 text-xs text-[#9a948a]">Choisis les images de ta bibliothèque (<Link href="/admin/notes" className="underline">Notes olfactives</Link>).</p>
         <div className="space-y-4">
-          {LEVELS.map(([lvl, label]) => (
+          {levels.map(([lvl, label]) => (
             <div key={lvl}>
               <p className="mb-2 text-xs uppercase tracking-wider text-[#9a948a]">{label}</p>
               <div className="flex flex-wrap gap-2">
@@ -123,14 +125,14 @@ export default function ScentEditor({ value, onChange, name, slug }: { value: Sc
 
       <div>
         <p className="mb-1 text-sm font-medium">Album de musique</p>
-        <p className="mb-3 text-xs text-[#9a948a]">Un album pour ce parfum, affiché sur sa fiche avec un lien pour l'écouter.</p>
+        <p className="mb-3 text-xs text-[#9a948a]">Un album pour ce produit : il se lance directement depuis sa fiche.</p>
         <select value={value.album_slug ?? ""} onChange={(e) => onChange({ ...value, album_slug: e.target.value || null })} className="h-11 w-full rounded-xl border border-[#e0dbd3] bg-white px-3 text-[16px]">
           <option value="">Aucun album</option>
           {value.album_slug && !albumKnown && <option value={value.album_slug}>{value.album_slug}</option>}
           {albums.map((a) => <option key={a.id} value={a.slug}>{a.title}</option>)}
         </select>
         <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" onClick={createAlbum} disabled={creating} className="flex items-center gap-2 rounded-full bg-[#171717] px-4 py-2.5 text-sm text-white disabled:opacity-50"><Music size={15} />{creating ? "Création…" : "Créer l'album de ce parfum"}</button>
+          <button type="button" onClick={createAlbum} disabled={creating} className="flex items-center gap-2 rounded-full bg-[#171717] px-4 py-2.5 text-sm text-white disabled:opacity-50"><Music size={15} />{creating ? "Création…" : "Créer l'album de ce produit"}</button>
           <Link href="/admin/music" className="rounded-full px-4 py-2.5 text-sm ring-1 ring-[#e0dbd3]">Ajouter les titres (Musique)</Link>
         </div>
       </div>

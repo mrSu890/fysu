@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { AnimatePresence, motion } from "framer-motion"
 import { useLocale } from "next-intl"
 import { Pause, Play, X } from "lucide-react"
-import { gaugeLabel, hasScent, pick, presetOf, t, type NoteLevel, type NoteRef, type Scent } from "@/lib/scent"
+import { gaugeLabel, hasScent, pick, presetOf, t, type NoteLevel, type NoteRef, type Scent, type ScentKind } from "@/lib/scent"
 import { loadAlbum, loadedAlbum, type LoadedAlbum } from "@/lib/albumPlay"
 import { useMusicPlayer } from "@/context/MusicPlayerContext"
 
@@ -14,7 +14,7 @@ const EASE = "cubic-bezier(0.32, 0.72, 0, 1)"
 
 /* Profil olfactif sur la fiche d'un parfum : jauges qui se remplissent à l'arrivée, notes (tête / cœur / fond)
    en images que l'on peut toucher pour en savoir plus, album qui se lance sur place. */
-export default function ProductScent({ scent }: { scent: Scent | null | undefined }) {
+export default function ProductScent({ scent, kind = "fragrance" }: { scent: Scent | null | undefined; kind?: ScentKind }) {
   const locale = useLocale()
   const player = useMusicPlayer()
   const [album, setAlbum] = useState<LoadedAlbum | null>(null)
@@ -44,6 +44,7 @@ export default function ProductScent({ scent }: { scent: Scent | null | undefine
 
   if (!scent || !hasScent(scent)) return null
   const levels = (["top", "heart", "base"] as NoteLevel[]).filter((l) => scent.notes[l].length > 0)
+  const levelTitle = (l: NoteLevel) => t(kind === "tea" ? "aromas" : l, locale)
   const mine = !!album && player.album?.slug === album.album.slug
   const playing = mine && player.playing
 
@@ -56,8 +57,8 @@ export default function ProductScent({ scent }: { scent: Scent | null | undefine
   return (
     <div className="space-y-10">
       {scent.gauges.length > 0 && (
-        <section aria-label={t("profile", locale)}>
-          <h2 className="mb-5 text-[11px] font-light uppercase tracking-[0.3em] opacity-60">{t("profile", locale)}</h2>
+        <section aria-label={t(kind === "tea" ? "tasting" : "profile", locale)}>
+          <h2 className="mb-5 text-[11px] font-light uppercase tracking-[0.3em] opacity-60">{t(kind === "tea" ? "tasting" : "profile", locale)}</h2>
           <ul ref={bars} className="space-y-4">
             {scent.gauges.map((g, i) => {
               const preset = g.name ? undefined : presetOf(g.key)
@@ -88,8 +89,8 @@ export default function ProductScent({ scent }: { scent: Scent | null | undefine
       )}
 
       {levels.map((lvl) => (
-        <section key={lvl} aria-label={t(lvl, locale)}>
-          <h2 className="mb-3 text-[11px] font-light uppercase tracking-[0.3em] opacity-60">{t(lvl, locale)}</h2>
+        <section key={lvl} aria-label={levelTitle(lvl)}>
+          <h2 className="mb-3 text-[11px] font-light uppercase tracking-[0.3em] opacity-60">{levelTitle(lvl)}</h2>
           <ul className="flex flex-wrap gap-x-4 gap-y-3">
             {scent.notes[lvl].map((n) => (
               <li key={n.id} className="w-[64px]">
@@ -118,13 +119,13 @@ export default function ProductScent({ scent }: { scent: Scent | null | undefine
         </button>
       )}
 
-      <NoteSheet open={open} onClose={() => setOpen(null)} locale={locale} />
+      <NoteSheet open={open} onClose={() => setOpen(null)} locale={locale} title={open ? levelTitle(open.level) : ""} />
     </div>
   )
 }
 
 /* Fiche d'une note : grande image, nom, niveau, et le texte écrit dans l'admin. */
-function NoteSheet({ open, onClose, locale }: { open: { note: NoteRef; level: NoteLevel } | null; onClose: () => void; locale: string }) {
+function NoteSheet({ open, onClose, locale, title }: { open: { note: NoteRef; level: NoteLevel } | null; onClose: () => void; locale: string; title: string }) {
   const [mounted, setMounted] = useState(false)
 useBackLayer(!!open, onClose)
   useEffect(() => setMounted(true), [])
@@ -160,7 +161,7 @@ useBackLayer(!!open, onClose)
             <div className="px-7 pt-7">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={open.note.image} alt="" className="mx-auto h-36 w-36 rounded-full object-cover" />
-              <p className="mt-6 text-center text-[11px] font-light uppercase tracking-[0.3em] opacity-55">{t(open.level, locale)}</p>
+              <p className="mt-6 text-center text-[11px] font-light uppercase tracking-[0.3em] opacity-55">{title}</p>
               <h3 className="mt-1.5 text-center text-2xl font-light tracking-tight">{open.note.name}</h3>
               {open.note.description && (
                 <p className="font-info mx-auto mt-5 max-h-[38svh] max-w-sm overflow-y-auto whitespace-pre-line text-center text-[13px] font-light leading-[1.85] opacity-75">{open.note.description}</p>

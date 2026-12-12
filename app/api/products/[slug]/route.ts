@@ -1,5 +1,6 @@
 import { localize } from "@/lib/translate"
 import { cleanScent, hasScent } from "@/lib/scent"
+import { cleanSpecs, hasSpecs } from "@/lib/specs"
 import { supabaseAdmin } from "@/lib/supabaseAdmin"
 import { NextResponse } from "next/server"
 
@@ -167,12 +168,15 @@ export async function GET(
     }
   }
 
+  const specs = cleanSpecs((product as any).specs)
+
   /* ================= RESPONSE ================= */
 
   return NextResponse.json(
     await localize({
       ...product,
       scent: hasScent(scent) ? scent : null,
+      specs: hasSpecs(specs) ? specs : null,
       brand,
       product_sizes: sizes,
       product_colors: colors,
