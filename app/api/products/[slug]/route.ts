@@ -171,14 +171,41 @@ export async function GET(
   const specs = cleanSpecs((product as any).specs)
 
   // contenu d'un set, dans l'ordre : les produits du site (avec leur format dans le set), puis les éléments hors catalogue
-  type SetItem = { id: number; name: string; slug: string | null; image: string | null; evocation: string | null; detail: string | null }
+  // chaque élément porte aussi ce qu'il faut pour sa petite fiche (sans quitter la page du set)
+  type SetItem = {
+    id: number
+    name: string
+    slug: string | null
+    image: string | null
+    evocation: string | null
+    detail: string | null
+    description?: string | null
+    product_type?: string | null
+    olfactive_family?: string | null
+    notes?: { top: { name: string; image: string }[]; heart: { name: string; image: string }[]; base: { name: string; image: string }[] } | null
+  }
   let setItems: SetItem[] = []
   if (specs.set.items.length) {
     const { data: rows } = await supabaseAdmin
       .from("products")
-      .select("id, name, slug, evocation, is_hidden, product_images:product_images!product_images_productId_fkey(url, color), product_colors!product_colors_product_id_fkey(id, name, hex)")
+      .select("id, name, slug, evocation, description, product_type, olfactive_family, scent, is_hidden, product_images:product_images!product_images_productId_fkey(url, color), product_colors!product_colors_product_id_fkey(id, name, hex)")
       .in("id", specs.set.items)
     const byId = new Map(((rows ?? []) as any[]).filter((r) => !r.is_hidden).map((r) => [Number(r.id), r]))
+    // notes des parfums du set, relues dans la bibliothèque (nom et image à jour)
+    const itemScents = new Map(Array.from(byId.values()).map((r: any) => [Number(r.id), cleanScent(r.scent)]))
+    const itemNoteIds = Array.from(new Set(Array.from(itemScents.values()).flatMap((sc) => [...sc.notes.top, ...sc.notes.heart, ...sc.notes.base].map((n) => n.id))))
+    const noteLib = new Map<string, any>()
+    if (itemNoteIds.length) {
+      const { data: libRows } = await supabaseAdmin.from("scent_notes").select("id, name, image_url").in("id", itemNoteIds)
+      for (const n of (libRows ?? []) as any[]) noteLib.set(String(n.id), n)
+    }
+    const notesOf = (id: number) => {
+      const sc = itemScents.get(id)
+      if (!sc) return null
+      const map = (list: { id: string; name: string; image: string }[]) => list.map((n) => ({ name: noteLib.get(n.id)?.name || n.name, image: noteLib.get(n.id)?.image_url || n.image }))
+      const out = { top: map(sc.notes.top), heart: map(sc.notes.heart), base: map(sc.notes.base) }
+      return out.top.length + out.heart.length + out.base.length ? out : null
+    }
     setItems = specs.set.items
       .map((id) => byId.get(id))
       .filter(Boolean)
@@ -193,6 +220,10 @@ export async function GET(
           image: own?.url ?? r.product_images?.[0]?.url ?? null,
           evocation: r.evocation ?? null,
           detail: specs.set.details[String(r.id)] ?? format?.name ?? null,
+          description: r.description ?? null,
+          product_type: r.product_type ?? null,
+          olfactive_family: r.olfactive_family ?? null,
+          notes: notesOf(Number(r.id)),
         }
       })
   }
