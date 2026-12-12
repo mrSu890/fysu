@@ -196,9 +196,9 @@ export function cleanSpecs(raw: unknown): Specs {
     const f = str(rs.formats?.[id], 64)
     if (f) formats[String(id)] = f
   }
-  const total = items.length + custom.length
   const mode = rs.mode === "pick" ? "pick" : "fixed"
-  const count = mode === "pick" ? Math.max(1, Math.min(total || 1, Math.round(Number(rs.count)) || 1)) : 0
+  // le même élément peut être choisi plusieurs fois : le nombre à choisir peut dépasser le nombre d'éléments proposés
+  const count = mode === "pick" ? Math.max(1, Math.min(30, Math.round(Number(rs.count)) || 1)) : 0
   out.set = { mode, items, count, details, formats, custom }
 
   if (r.prices && typeof r.prices === "object" && !Array.isArray(r.prices)) {

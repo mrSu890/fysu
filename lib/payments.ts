@@ -146,9 +146,10 @@ export async function validateCheckoutCart(cart: unknown): Promise<{
     let choiceLabel = "";
     const set = cleanSpecs(product.specs).set;
     if (set.mode === "pick" && set.items.length + set.custom.length > 0) {
+      // le même élément peut être pris plusieurs fois : on compte les exemplaires
       const unique = Array.from(new Set(item.choices));
       const allowed = new Set<number>([...set.items, ...set.custom.map((c) => c.key)]);
-      if (unique.length !== set.count || unique.some((id) => !allowed.has(id))) {
+      if (item.choices.length !== set.count || unique.some((id) => !allowed.has(id))) {
         return { ok: false, status: 400, error: `Choose ${set.count} items for ${product.name}` };
       }
       // produits du site : ils doivent toujours exister et être en vente ; éléments hors catalogue : leur nom vient du set
@@ -166,7 +167,8 @@ export async function validateCheckoutCart(cart: unknown): Promise<{
         return { ok: false, status: 400, error: `An item chosen for ${product.name} is no longer available` };
       }
       // le choix suit la commande partout (Stripe, commande, mails) à côté du format
-      choiceLabel = ` · ${unique.map((id) => names.get(id)).join(", ")}`.slice(0, 110);
+      const times = (id: number) => item.choices.filter((x) => x === id).length;
+      choiceLabel = ` · ${unique.map((id) => (times(id) > 1 ? `${names.get(id)} × ${times(id)}` : names.get(id))).join(", ")}`.slice(0, 110);
     }
 
     // On ajoute la couleur au nom seulement si le produit en a plusieurs

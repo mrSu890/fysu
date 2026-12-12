@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { Check } from "lucide-react"
+import { Check, Minus } from "lucide-react"
 import { useLocale } from "next-intl"
 import { useCart } from "@/context/CartContext"
 import { packChoice, st, type SetSpecs } from "@/lib/specs"
@@ -51,19 +51,25 @@ export function SetContents({ items }: { items: Item[] }) {
 export default function SetPicker({ product, items, set, size, preorder }: { product: ProductType; items: Item[]; set: SetSpecs; size: { id: string; label: string } | null; preorder: boolean }) {
   const locale = useLocale()
   const { addToCartWithFeedback, setIsCartOpen } = useCart()
+  // le même élément peut être pris plusieurs fois (trois fois le même parfum dans un travel set)
   const [chosen, setChosen] = useState<number[]>([])
   const [added, setAdded] = useState(false)
-  // on ne peut pas choisir plus que ce qui est proposé
-  const need = Math.min(set.count, items.length)
+  const need = Math.max(1, set.count)
   const left = need - chosen.length
-  const ready = left === 0 && need > 0 && !!size
+  const ready = left === 0 && !!size
+  const countOf = (id: number) => chosen.filter((x) => x === id).length
 
-  const toggle = (id: number) =>
-    setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length < need ? [...c, id] : c))
+  const addOne = (id: number) => setChosen((c) => (c.length < need ? [...c, id] : c))
+  const removeOne = (id: number) =>
+    setChosen((c) => {
+      const i = c.lastIndexOf(id)
+      return i < 0 ? c : [...c.slice(0, i), ...c.slice(i + 1)]
+    })
 
   function add() {
     if (!ready || !size) return
-    const names = items.filter((it) => chosen.includes(it.id)).map((it) => it.name)
+    // « Saudade × 2, Brume » : le choix suit le set dans le panier
+    const names = items.filter((it) => countOf(it.id) > 0).map((it) => (countOf(it.id) > 1 ? `${it.name} × ${countOf(it.id)}` : it.name))
     addToCartWithFeedback(product, packChoice(size.id, chosen), `${size.label} · ${names.join(", ")}`)
     setIsCartOpen(true)
     setAdded(true)
@@ -79,18 +85,25 @@ export default function SetPicker({ product, items, set, size, preorder }: { pro
       </div>
       <ul className="grid grid-cols-3 gap-x-3 gap-y-5">
         {items.map((it) => {
-          const on = chosen.includes(it.id)
-          const blocked = !on && left === 0
+          const n = countOf(it.id)
+          const on = n > 0
+          const blocked = left === 0
           return (
-            <li key={it.id}>
-              <button type="button" onClick={() => toggle(it.id)} aria-pressed={on} disabled={blocked} style={{ color: "inherit" }} className={`block w-full cursor-pointer text-left transition active:scale-[0.97] ${blocked ? "opacity-35" : ""}`}>
+            <li key={it.id} className="relative">
+              <button type="button" onClick={() => addOne(it.id)} aria-label={`${it.name}${n ? ` (${n})` : ""}`} disabled={blocked} style={{ color: "inherit" }} className={`block w-full cursor-pointer text-left transition active:scale-[0.97] ${blocked && !on ? "opacity-35" : ""}`}>
                 <span className="relative block aspect-[3/4] w-full overflow-hidden bg-foreground/10" style={on ? { outline: "1.5px solid currentColor", outlineOffset: 3 } : undefined}>
                   {it.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={it.image} alt="" loading="lazy" className="h-full w-full object-cover" />}
-                  {on && <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-background text-foreground"><Check size={13} strokeWidth={1.6} /></span>}
+                  {on && <span className="font-info absolute right-1.5 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-background px-1.5 text-[11px] text-foreground">{n > 1 ? `× ${n}` : <Check size={13} strokeWidth={1.6} />}</span>}
                 </span>
                 <span className="mt-2 block text-[11px] font-light uppercase leading-tight tracking-[0.1em]">{it.name}</span>
                 {it.detail && <span className="font-info mt-0.5 block text-[10px] font-light opacity-55">{it.detail}</span>}
               </button>
+              {/* retirer un exemplaire */}
+              {on && (
+                <button type="button" onClick={() => removeOne(it.id)} aria-label={`Retirer un ${it.name}`} style={{ color: "inherit" }} className="absolute left-0 top-0 flex h-11 w-11 cursor-pointer items-start justify-start p-1.5">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-background text-foreground"><Minus size={13} strokeWidth={1.6} /></span>
+                </button>
+              )}
             </li>
           )
         })}
