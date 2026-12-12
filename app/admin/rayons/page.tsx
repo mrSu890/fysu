@@ -78,14 +78,15 @@ export default function RayonsPage() {
     return out
   }, [data, rayons])
 
-  async function save() {
-    if (!rayons) return
+  async function save(next?: RayonsSettings, message = "Rayons enregistrés") {
+    const value = next ?? rayons
+    if (!value) return
     setBusy("save")
     try {
-      const r = await api.post<{ rayons: RayonsSettings }>("/api/admin/rayons", { op: "save", rayons })
+      const r = await api.post<{ rayons: RayonsSettings }>("/api/admin/rayons", { op: "save", rayons: value })
       setRayons(r.rayons)
       setSaved(JSON.stringify(r.rayons))
-      notify.success("Rayons enregistrés")
+      notify.success(message)
     } catch (e) {
       notify.error(errorMessage(e))
     } finally {
@@ -124,11 +125,19 @@ export default function RayonsPage() {
     setOpen(id)
   }
 
+  // suppression en deux temps (pas de fenêtre du navigateur), enregistrée tout de suite
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   function removeSection(s: Section) {
     if (!rayons) return
-    const n = placement.get(s.id)?.length ?? 0
-    if (!confirm(`Supprimer la rubrique « ${sectionName(s, "fr")} » ?${n ? ` Ses ${n} produit${n > 1 ? "s" : ""} iront dans une autre rubrique du rayon (automatiquement).` : ""}`)) return
-    setRayons({ ...rayons, sections: rayons.sections.filter((x) => x.id !== s.id) })
+    if (confirmDelete !== s.id) {
+      setConfirmDelete(s.id)
+      return
+    }
+    setConfirmDelete(null)
+    setOpen(null)
+    const next = { ...rayons, sections: rayons.sections.filter((x) => x.id !== s.id) }
+    setRayons(next)
+    save(next, `Rubrique « ${sectionName(s, "fr")} » supprimée`)
   }
 
   function moveSection(rayon: RayonId, id: string, d: -1 | 1) {
@@ -280,7 +289,20 @@ export default function RayonsPage() {
                         ) : (
                           <a href={`/univers/${s.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm text-[#7a756d] underline"><ExternalLink size={14} />Voir sa page</a>
                         )}
-                        <button type="button" onClick={() => removeSection(s)} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm text-[#b3261e] ring-1 ring-[#f0d5d2]"><Trash2 size={14} />Supprimer la rubrique</button>
+                        <div className="flex flex-col items-end gap-1">
+                          <div className="flex gap-2">
+                            {confirmDelete === s.id && (
+                              <button type="button" onClick={() => setConfirmDelete(null)} className="rounded-full px-3 py-2 text-sm ring-1 ring-[#e0dbd3]">Annuler</button>
+                            )}
+                            <button type="button" onClick={() => removeSection(s)} disabled={busy === "save"} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm disabled:opacity-50 ${confirmDelete === s.id ? "bg-[#b3261e] text-white" : "text-[#b3261e] ring-1 ring-[#f0d5d2]"}`}>
+                              <Trash2 size={14} />
+                              {confirmDelete === s.id ? "Oui, supprimer" : "Supprimer la rubrique"}
+                            </button>
+                          </div>
+                          {confirmDelete === s.id && all.length > 0 && (
+                            <p className="text-right text-xs text-[#7a756d]">Ses {all.length} produit{all.length > 1 ? "s" : ""} iront dans une autre rubrique du rayon.</p>
+                          )}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -297,7 +319,7 @@ export default function RayonsPage() {
 
             {dirty && (
               <div className="fixed inset-x-0 bottom-0 z-20 flex justify-center border-t border-[#e9e5df] bg-white/95 p-3 backdrop-blur" style={{ paddingBottom: "max(env(safe-area-inset-bottom), 12px)" }}>
-                <AdminButton variant="primary" onClick={save} disabled={busy === "save"}>{busy === "save" ? "Enregistrement…" : "Enregistrer"}</AdminButton>
+                <AdminButton variant="primary" onClick={() => save()} disabled={busy === "save"}>{busy === "save" ? "Enregistrement…" : "Enregistrer"}</AdminButton>
               </div>
             )}
           </div>
