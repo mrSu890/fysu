@@ -18,7 +18,7 @@ import WaveColorField from "@/components/Admin/WaveColorField"
 import { FAMILY_ADMIN_LIST } from "@/lib/olfactive"
 import ScentEditor from "@/components/Admin/Catalog/ScentEditor"
 import { cleanScent, emptyScent, type Scent } from "@/lib/scent"
-import SpecsEditor from "@/components/Admin/Catalog/SpecsEditor"
+import SpecsEditor, { FormatPrices } from "@/components/Admin/Catalog/SpecsEditor"
 import { cleanSpecs, emptySpecs, type Specs } from "@/lib/specs"
 
 /* ====================================================================
@@ -164,6 +164,9 @@ function FileButton({
     </label>
   )
 }
+
+// types qui ont un profil olfactif (jauges, notes, album)
+const SCENTED = ["fragrance", "tea", "skincare", "incense"]
 
 export default function ProductEditor({ id }: { id: string }) {
   const router = useRouter()
@@ -740,8 +743,9 @@ export default function ProductEditor({ id }: { id: string }) {
         wave_bg: form.wave_bg || null,
         olfactive_family: form.product_type === "fragrance" ? form.olfactive_family || null : null,
         evocation: form.evocation,
-        ...(form.product_type === "fragrance" || form.product_type === "tea" ? { scent } : {}),
-        ...(form.product_type === "tea" ? { specs } : {}),
+        ...(SCENTED.includes(form.product_type) ? { scent } : {}),
+        // fiche technique : contient aussi les prix par format, utiles à tous les types
+        specs,
         size_guide_image_url: sizeGuide,
         size_guide: sizeChart,
         // lampes seulement (la colonne lit_url de product_images doit exister dans Supabase)
@@ -1008,8 +1012,25 @@ export default function ProductEditor({ id }: { id: string }) {
                       <input className={INPUT} value={form.evocation} onChange={(e) => setField("evocation", e.target.value)} />
                     </Field>
                   </div>
-                  <SpecsEditor value={specs} onChange={setSpecs} />
+                  <SpecsEditor type="tea" value={specs} onChange={setSpecs} />
                   <ScentEditor kind="tea" value={scent} onChange={setScent} name={form.name} slug={slug} />
+                </>
+              )}
+              {form.product_type === "skincare" && (
+                <>
+                  <SpecsEditor type="skincare" value={specs} onChange={setSpecs} />
+                  <ScentEditor value={scent} onChange={setScent} name={form.name} slug={slug} />
+                </>
+              )}
+              {form.product_type === "incense" && (
+                <>
+                  <div className="sm:col-span-2">
+                    <Field label="Phrase d'évocation" hint="Une ligne sous le nom, comme une sensation.">
+                      <input className={INPUT} value={form.evocation} onChange={(e) => setField("evocation", e.target.value)} />
+                    </Field>
+                  </div>
+                  <SpecsEditor type="incense" value={specs} onChange={setSpecs} />
+                  <ScentEditor kind="simple" value={scent} onChange={setScent} name={form.name} slug={slug} />
                 </>
               )}
               <Field label="Prix (€)">
@@ -1020,6 +1041,7 @@ export default function ProductEditor({ id }: { id: string }) {
                   onChange={(e) => setField("price", e.target.value)}
                 />
               </Field>
+              <FormatPrices sizes={colors.flatMap((c) => c.sizes.map((x) => x.size))} base={form.price} value={specs} onChange={setSpecs} />
               {typeCfg.showGender && (
                 <Field label="Genre">
                   <select

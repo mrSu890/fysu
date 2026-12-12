@@ -44,7 +44,7 @@ export default function ProductScent({ scent, kind = "fragrance" }: { scent: Sce
 
   if (!scent || !hasScent(scent)) return null
   const levels = (["top", "heart", "base"] as NoteLevel[]).filter((l) => scent.notes[l].length > 0)
-  const levelTitle = (l: NoteLevel) => t(kind === "tea" ? "aromas" : l, locale)
+  const levelTitle = (l: NoteLevel) => t(kind === "tea" ? "aromas" : kind === "simple" ? "notes" : l, locale)
   const mine = !!album && player.album?.slug === album.album.slug
   const playing = mine && player.playing
 

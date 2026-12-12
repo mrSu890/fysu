@@ -17,7 +17,7 @@ const LEVELS: [NoteLevel, string][] = [["top", "Notes de tête"], ["heart", "Not
 /* Profil olfactif d'un parfum : jauges colorées, notes choisies dans la bibliothèque, album de musique. */
 export default function ScentEditor({ value, onChange, name, slug, kind = "fragrance" }: { value: Scent; onChange: (s: Scent) => void; name: string; slug?: string; kind?: ScentKind }) {
   // un thé n'a pas de pyramide : un seul groupe d'arômes
-  const levels: [NoteLevel, string][] = kind === "tea" ? [["top", "Arômes"]] : LEVELS
+  const levels: [NoteLevel, string][] = kind === "tea" ? [["top", "Arômes"]] : kind === "simple" ? [["top", "Notes"]] : LEVELS
   const [picker, setPicker] = useState<NoteLevel | null>(null)
   const [albums, setAlbums] = useState<Album[]>([])
   const [creating, setCreating] = useState(false)

@@ -1,5 +1,6 @@
 "use client";
 
+import { priceFor } from "@/lib/specs";
 import {
   createContext,
   useContext,
@@ -178,6 +179,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         ...prev,
         {
           ...product,
+          // prix du format choisi (le paiement recalcule le même côté serveur)
+          price: priceFor(product, sizeLabel),
           selectedSizeId: sizeId,
           selectedSizeLabel: sizeLabel,
           selectedColorName: color?.name ?? null,

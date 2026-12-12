@@ -16,7 +16,8 @@ export type Scent = {
 type Lang = Record<string, string>
 /** kind absent = parfum ; "tea" = modèle proposé pour un thé */
 export type GaugeDef = { key: string; color: string; label: Lang; low: Lang; high: Lang; kind?: "tea" }
-export type ScentKind = "fragrance" | "tea"
+/** "simple" = un seul groupe de notes, sans pyramide (encens, bougie) */
+export type ScentKind = "fragrance" | "tea" | "simple"
 
 // couleurs franches, comme les jauges d'une carte de cocktails
 export const GAUGES: GaugeDef[] = [
@@ -44,6 +45,7 @@ const TITLES: Record<string, Lang> = {
   base: { fr: "Notes de fond", en: "Base notes", nl: "Basisnoten", ja: "ベースノート", de: "Basisnoten", es: "Notas de fondo", it: "Note di fondo", pt: "Notas de fundo" },
   tasting: { fr: "Profil de dégustation", en: "Tasting profile", nl: "Smaakprofiel", ja: "味わいのプロフィール", de: "Geschmacksprofil", es: "Perfil de cata", it: "Profilo di degustazione", pt: "Perfil de degustação" },
   aromas: { fr: "Arômes", en: "Aromas", nl: "Aroma's", ja: "香り", de: "Aromen", es: "Aromas", it: "Aromi", pt: "Aromas" },
+  notes: { fr: "Notes", en: "Notes", nl: "Noten", ja: "ノート", de: "Noten", es: "Notas", it: "Note", pt: "Notas" },
   album: { fr: "Écouter l'album", en: "Listen to the album", nl: "Luister naar het album", ja: "アルバムを聴く", de: "Album anhören", es: "Escuchar el álbum", it: "Ascolta l'album", pt: "Ouvir o álbum" },
   play: { fr: "Écouter", en: "Play", nl: "Afspelen", ja: "再生", de: "Abspielen", es: "Escuchar", it: "Ascolta", pt: "Ouvir" },
   pause: { fr: "Pause", en: "Pause", ja: "一時停止" },

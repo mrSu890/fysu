@@ -42,7 +42,7 @@ import { getColorCopy } from "@/lib/colorCopy"
 import { getFamilyCopy, isFamilyId } from "@/lib/olfactive"
 import ProductScent from "@/components/Product/ProductScent"
 import ProductSpecs from "@/components/Product/ProductSpecs"
-import { st, unitPrice } from "@/lib/specs"
+import { priceFor, priceSpan, st, unitPrice } from "@/lib/specs"
 import { getFygrancesCopy } from "@/lib/fygrancesCopy"
 import {
   formatReleaseDate,
@@ -317,6 +317,10 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
   }
 
   const copy = getTypeCopy(product.product_type, locale)
+  // prix par format : le prix suit le format choisi, sur la fiche, dans le panier et au paiement express
+  const sizeLabels = (product.product_sizes ?? []).filter((s) => s.is_active !== false).map((s) => s.size)
+  const span = priceSpan(product, sizeLabels)
+  const priced = { ...product, price: selectedSizeLabel ? priceFor(product, selectedSizeLabel) : span.min }
   // conseiller de taille : seulement si le produit a un guide avec des mesures (haut ou bas)
   const advisorGuide = cleanSizeGuide(product.size_guide)
   const canAdvise = !!copy.sizeGuide && kindOf(advisorGuide) !== null
@@ -468,17 +472,19 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
             )}
 
             <p className="font-info pt-2 text-base font-light">
-              {format.number(product.price, {
+              {/* prix du format choisi ; avant le choix, « à partir de » si les formats n'ont pas le même prix */}
+              {!selectedSizeLabel && span.varies ? `${st("from", locale)} ` : ""}
+              {format.number(selectedSizeLabel ? priced.price : span.min, {
                 style: "currency",
                 currency: "EUR",
               })}
             </p>
             {/* prix au kilo ou au litre, calculé sur le format choisi (obligatoire pour le thé et les soins) */}
             {(() => {
-              if (product.product_type !== "tea" && product.product_type !== "skincare") return null
+              if (!["tea", "skincare", "fragrance"].includes(product.product_type ?? "")) return null
               const sizes = product.product_sizes ?? []
               const label = selectedSizeLabel ?? (sizes.length === 1 ? sizes[0].size : null)
-              const u = unitPrice(label, product.price)
+              const u = unitPrice(label, priceFor(product, label))
               return u ? (
                 <p className="font-info text-[11px] font-light opacity-55">
                   {format.number(u.value, { style: "currency", currency: "EUR" })} {st(u.unit === "kg" ? "perKg" : "perL", locale)}
@@ -526,8 +532,16 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
           {product.product_type === "fragrance" && <ProductScent scent={product.scent} />}
 
           {/* THÉ : infusion, rituel, origine, ingrédients, puis profil de dégustation et arômes */}
-          {product.product_type === "tea" && <ProductSpecs specs={product.specs} />}
+          {product.product_type === "tea" && <ProductSpecs type="tea" specs={product.specs} />}
           {product.product_type === "tea" && <ProductScent kind="tea" scent={product.scent} />}
+
+          {/* SOIN : pour qui, pour où, pour quand ; puis son parfum */}
+          {product.product_type === "skincare" && <ProductSpecs type="skincare" specs={product.specs} />}
+          {product.product_type === "skincare" && <ProductScent scent={product.scent} />}
+
+          {/* ENCENS / BOUGIE : combustion, rituel, composition, précautions ; puis ses notes */}
+          {product.product_type === "incense" && <ProductSpecs type="incense" specs={product.specs} />}
+          {product.product_type === "incense" && <ProductScent kind="simple" scent={product.scent} />}
   
           {/* COLORS */}
           {hasColors && (
@@ -682,7 +696,7 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
               </div>
             ) : canBuy ? (
               <AddToCartButton
-                product={product}
+                product={priced}
                 selectedSizeId={selectedSizeId}
                 selectedSizeLabel={selectedSizeLabel}
                 mode={mode === "available" ? "available" : "preorder"}
@@ -795,7 +809,7 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-xs font-medium">{product.name}</p>
           <p className="font-info text-[11px] font-light opacity-70">
-            {format.number(product.price, { style: "currency", currency: "EUR" })}
+            {format.number(priced.price, { style: "currency", currency: "EUR" })}
             {selectedSizeLabel ? ` · ${selectedSizeLabel}` : ""}
           </p>
         </div>
