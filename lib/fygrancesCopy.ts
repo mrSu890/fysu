@@ -14,7 +14,7 @@ export type FygrancesCopy = {
   otherFamily: string
   familyLabel: string
   moreTitle: string
-  chapters: Record<"parfums" | "thes" | "soins" | "maison", { title: string; body: string }>
+  chapters: Record<"parfums" | "thes" | "soins" | "maison" | "coffrets", { title: string; body: string }>
 }
 
 const COPY: Record<string, FygrancesCopy> = {
@@ -48,6 +48,10 @@ const COPY: Record<string, FygrancesCopy> = {
         title: "Home",
         body: "Home diffusion and everyday objects: the scent becomes an invisible setting that accompanies reading, work or rest.",
       },
+      coffrets: {
+        title: "Sets",
+        body: "Several scents gathered in one box: to discover, to travel, to offer.",
+      },
     },
   },
   fr: {
@@ -79,6 +83,10 @@ const COPY: Record<string, FygrancesCopy> = {
       maison: {
         title: "Maison",
         body: "Diffusion d'intérieur et objets du quotidien : l'odeur devient un décor invisible, qui accompagne la lecture, le travail ou le repos.",
+      },
+      coffrets: {
+        title: "Coffrets",
+        body: "Plusieurs odeurs réunies dans une boîte : pour découvrir, voyager, offrir.",
       },
     },
   },
@@ -112,6 +120,10 @@ const COPY: Record<string, FygrancesCopy> = {
         title: "Huis",
         body: "Geurverspreiding voor thuis en alledaagse objecten: de geur wordt een onzichtbaar decor bij lezen, werken of rusten.",
       },
+      coffrets: {
+        title: "Sets",
+        body: "Meerdere geuren samen in één doos: om te ontdekken, mee te reizen, te geven.",
+      },
     },
   },
   ja: {
@@ -143,6 +155,10 @@ const COPY: Record<string, FygrancesCopy> = {
       maison: {
         title: "ホーム",
         body: "ルームディフュージョンと日用品。香りは、読書や仕事、休息に寄り添う見えない背景になります。",
+      },
+      coffrets: {
+        title: "セット",
+        body: "いくつもの香りをひとつの箱に。見つけるため、旅のため、贈るために。",
       },
     },
   },

@@ -30,7 +30,7 @@ import { cleanSpecs, emptySpecs, type Specs } from "@/lib/specs"
    ==================================================================== */
 
 type Category = { id: number; name: string }
-type ListProduct = { id: number; name: string; thumbnail: string | null }
+type ListProduct = { id: number; name: string; thumbnail: string | null; is_hidden?: boolean; is_archived?: boolean }
 
 type SizeState = { id?: string; size: string; stock: number; is_active: boolean }
 type ColorState = {
@@ -868,13 +868,15 @@ export default function ProductEditor({ id }: { id: string }) {
     )
   }
 
-  const relatedCandidates = allProducts.filter(
+  // produits proposés : jamais ceux qui sont masqués ou archivés
+  const live = allProducts.filter((p) => !p.is_hidden && !p.is_archived)
+  const relatedCandidates = live.filter(
     (p) =>
       p.id !== productId &&
       !related.includes(p.id) &&
       p.name.toLowerCase().includes(relatedQuery.trim().toLowerCase())
   )
-  const lookCandidates = allProducts.filter(
+  const lookCandidates = live.filter(
     (p) =>
       p.id !== productId &&
       !look.includes(p.id) &&
@@ -1055,7 +1057,7 @@ export default function ProductEditor({ id }: { id: string }) {
                 </>
               )}
               {form.product_type === "set" && (
-                <SetEditor value={specs} onChange={setSpecs} products={allProducts.map((p) => ({ id: p.id, name: p.name, thumbnail_url: p.thumbnail }))} selfId={productId} />
+                <SetEditor value={specs} onChange={setSpecs} products={allProducts.filter((p) => (!p.is_hidden && !p.is_archived) || specs.set.items.includes(p.id)).map((p) => ({ id: p.id, name: p.name, thumbnail_url: p.thumbnail, hidden: !!(p.is_hidden || p.is_archived) }))} selfId={productId} />
               )}
               {form.product_type === "skincare" && (
                 <>

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server"
+import { cleanUniverses, setUniverses, sortByOrder } from "@/lib/universes"
+import { cleanSpecs } from "@/lib/specs"
 import { localize } from "@/lib/translate"
 import { supabaseAdmin } from "@/lib/supabaseAdmin"
 
@@ -8,8 +10,8 @@ export const dynamic = "force-dynamic"
 /* ====================================================================
    PAGE FY'GRANCES (public)
    - la page « fygrances » (image du haut)
-   - tous les produits placés dans ses rangées (Admin > Collections & pages)
-   - les chapitres (Admin > FY'grances) : image, titre, texte
+   - tous les produits des univers d'odeurs (parfums, thés, soins, maison, coffrets), automatiquement
+   - les chapitres (Admin > Univers & sélections) : image, titre, texte
    ==================================================================== */
 
 export async function GET() {
@@ -20,73 +22,63 @@ export async function GET() {
     .eq("visible", true)
     .maybeSingle()
 
-  let products: any[] = []
-
-  if (page) {
-    const { data: links, error } = await supabaseAdmin
-      .from("section_pages")
-      .select(`
-        section:sections (
-          id,
-          is_active,
-          display_order,
-          section_products (
-            display_order,
-            product:products (
-              id,
-              is_hidden,
-              name,
-              slug,
-              price,
-              gender,
-              createdAt,
-              product_type,
-              olfactive_family,
-              evocation,
-              availability,
-              release_date,
-              product_images:product_images!product_images_productId_fkey (
-                id,
-                url,
-                color
-              ),
-              product_sizes (
-                stock,
-                is_active
-              )
-            )
-          )
-        )
-      `)
-      .eq("page_id", page.id)
-
-    if (error) console.error("fygrances:", error.message)
-
-    const sections = (links ?? [])
-      .map((l: any) => l.section)
-      .filter((s: any) => s?.is_active)
-      .sort((a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0))
-
-    const seen = new Set<number>()
-    for (const section of sections) {
-      const rows = [...(section.section_products ?? [])].sort(
-        (a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0)
+  // Tous les produits des univers d'odeurs (parfums, thés, soins, maison, coffrets), automatiquement selon leur type :
+  // plus besoin de les ranger à la main dans des rangées. Ordre : celui réglé dans Univers & sélections.
+  const SCENT_TYPES = ["fragrance", "tea", "skincare", "incense", "home", "set"]
+  const { data: rows, error } = await supabaseAdmin
+    .from("products")
+    .select(`
+      id,
+      is_hidden,
+      name,
+      slug,
+      price,
+      gender,
+      createdAt,
+      product_type,
+      olfactive_family,
+      evocation,
+      availability,
+      release_date,
+      specs,
+      product_images:product_images!product_images_productId_fkey (
+        id,
+        url,
+        color
+      ),
+      product_sizes (
+        stock,
+        is_active
       )
-      for (const row of rows) {
-        const p = row.product
-        if (!p || p.is_hidden || seen.has(p.id)) continue
-        seen.add(p.id)
-        products.push(p)
-      }
-    }
+    `)
+    .in("product_type", SCENT_TYPES)
+    .eq("is_hidden", false)
+  if (error) console.error("fygrances:", error.message)
+
+  const { data: setting } = await supabaseAdmin.from("site_settings").select("value").eq("key", "universes").maybeSingle()
+  const order = Object.values(cleanUniverses(setting?.value)).flatMap((u) => u.order)
+  const typeOf = new Map(((rows ?? []) as any[]).map((r) => [Number(r.id), r.product_type]))
+  // pour un set, il faut aussi le type des produits qu'il contient (un coffret de parfums va dans Parfums)
+  const missing = Array.from(new Set(((rows ?? []) as any[]).filter((r) => r.product_type === "set").flatMap((r) => cleanSpecs(r.specs).set.items))).filter((id) => !typeOf.has(id))
+  if (missing.length) {
+    const { data: extra } = await supabaseAdmin.from("products").select("id, product_type").in("id", missing)
+    for (const r of (extra ?? []) as any[]) typeOf.set(Number(r.id), r.product_type)
   }
+  const products: any[] = sortByOrder((rows ?? []) as any[], order).map(({ specs, ...p }: any) => ({
+    ...p,
+    universes: p.product_type === "set" ? setUniverses(cleanSpecs(specs).set, (id) => typeOf.get(id)) : [],
+  }))
 
   const { data: chapters } = await supabaseAdmin
     .from("fygrances_chapters")
     .select("*")
     .order("display_order", { ascending: true })
 
+  // chapitre Coffrets : son titre, son texte et son image viennent de Univers & sélections
+  const coffrets = cleanUniverses(setting?.value).coffrets
+  const allChapters = [...(chapters ?? []), { id: "coffrets", title: coffrets.title, body: coffrets.body, image_url: coffrets.image_url }]
+
   return NextResponse.json(
-    await localize({ page: page ?? null, products, chapters: chapters ?? [] })
+    await localize({ page: page ?? null, products, chapters: allChapters })
   )
 }

@@ -884,3 +884,6 @@ html.fysu-cursor [contenteditable="true"] {
 /* pile d'accueil : l'image qui fait le tour glisse depuis la gauche */
 @keyframes pile-wrap0 { from { transform: translateX(-70%); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pile-wrap1 { from { transform: translateX(-70%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Garde-fou : un élément trop large ne doit jamais élargir la page (effet « dézoomé » sur mobile). */
+html, body { overflow-x: clip; max-width: 100%; }
