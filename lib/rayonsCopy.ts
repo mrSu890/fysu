@@ -5,7 +5,7 @@ import { sectionName } from "@/lib/rayons"
 /* Textes par défaut des rubriques de départ, quand le titre ou le texte est laissé vide dans l'admin. */
 
 const FY = ["parfums", "thes", "soins", "maison", "coffrets"] as const
-const KIBAN: Record<string, KibanCategoryId> = { kiban: "kiban", objets: "collector", lampes: "lamps", "kiban-vetements": "clothing", "kiban-accessoires": "accessories" }
+const KIBAN: Record<string, KibanCategoryId> = { kiban: "kiban", objets: "collector", "kiban-vetements": "clothing", "kiban-accessoires": "accessories" }
 
 export function sectionTexts(s: { id: string; title?: string | null; body?: string | null }, locale: string): { title: string; body: string } {
   const body = s.body?.trim() ?? ""
