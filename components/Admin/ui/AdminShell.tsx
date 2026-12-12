@@ -24,6 +24,7 @@ import {
   Scale,
   Shirt,
   Flower2,
+  ChevronDown,
   ShoppingBag,
   Tag,
   Clapperboard,
@@ -42,7 +43,7 @@ import CommandPalette from "@/components/Admin/ui/CommandPalette"
    ==================================================================== */
 
 type NavItem = { label: string; href: string; icon: LucideIcon; tone: TileTone }
-type NavGroup = { label: string | null; items: NavItem[] }
+type NavGroup = { label: string | null; items: NavItem[]; folded?: boolean }
 
 export const ADMIN_NAV: NavGroup[] = [
   {
@@ -54,10 +55,11 @@ export const ADMIN_NAV: NavGroup[] = [
     ],
   },
   {
-    label: "Vendre",
+    label: "Boutique",
     items: [
       { label: "Commandes", href: "/admin/orders", icon: ShoppingBag, tone: "green" },
       { label: "Produits", href: "/admin/catalog", icon: Shirt, tone: "blue" },
+      { label: "Univers & sélections", href: "/admin/universes", icon: Layers, tone: "pink" },
       { label: "Notes olfactives", href: "/admin/notes", icon: Flower2, tone: "pink" },
       { label: "Codes promo", href: "/admin/promo-codes", icon: Tag, tone: "green" },
       { label: "Retours", href: "/admin/returns", icon: RotateCcw, tone: "orange" },
@@ -67,10 +69,7 @@ export const ADMIN_NAV: NavGroup[] = [
   },
   {
     label: "Clients",
-    items: [
-      { label: "Clients", href: "/admin/users", icon: Users, tone: "blue" },
-      { label: "Avatars", href: "/admin/avatars", icon: UserCircle, tone: "blue" },
-    ],
+    items: [{ label: "Clients", href: "/admin/users", icon: Users, tone: "blue" }],
   },
   {
     label: "Marketing",
@@ -85,8 +84,6 @@ export const ADMIN_NAV: NavGroup[] = [
     label: "Site",
     items: [
       { label: "Accueil (hero)", href: "/admin/home-images", icon: Images, tone: "pink" },
-      { label: "Images de garde", href: "/admin/heroes", icon: ImageIcon, tone: "pink" },
-      { label: "Collections & pages", href: "/admin/pages", icon: Layers, tone: "pink" },
       { label: "Musique", href: "/admin/music", icon: Music, tone: "purple" },
       { label: "FY'grances", href: "/admin/fygrances", icon: Droplets, tone: "purple" },
       { label: "About", href: "/admin/about", icon: ScrollText, tone: "purple" },
@@ -101,6 +98,16 @@ export const ADMIN_NAV: NavGroup[] = [
     items: [
       { label: "Confidentialité", href: "/admin/legal", icon: Scale, tone: "gray" },
       { label: "Pages légales", href: "/admin/legal-pages", icon: FileText, tone: "gray" },
+    ],
+  },
+  // Mis de côté avec la nouvelle direction (bien-être, odeurs) : toujours là, replié par défaut
+  {
+    label: "Archives",
+    folded: true,
+    items: [
+      { label: "Pages & rangées (ancien)", href: "/admin/pages", icon: Layers, tone: "gray" },
+      { label: "Images de garde", href: "/admin/heroes", icon: ImageIcon, tone: "gray" },
+      { label: "Avatars", href: "/admin/avatars", icon: UserCircle, tone: "gray" },
     ],
   },
 ]
@@ -132,6 +139,8 @@ function SidebarContent({
   onNavigate?: () => void
 }) {
   const active = findActive(pathname)
+  // groupes repliés (Archives) : ouverts si on est sur une de leurs pages
+  const [unfolded, setUnfolded] = useState<Record<number, boolean>>({})
 
   return (
     <div className="flex h-full flex-col">
@@ -143,13 +152,22 @@ function SidebarContent({
 
       {/* Liens */}
       <nav className="flex-1 overflow-y-auto px-3 pb-6">
-        {ADMIN_NAV.map((group, gi) => (
+        {ADMIN_NAV.map((group, gi) => {
+          const shown = !group.folded || unfolded[gi] === true || (unfolded[gi] === undefined && group.items.some((i) => i.href === active?.href))
+          return (
           <div key={gi} className="mb-5">
-            {group.label && (
+            {group.label && !group.folded && (
               <p className="mb-1.5 px-3 text-[10px] font-medium uppercase tracking-[0.2em] text-[#9a948a]">
                 {group.label}
               </p>
             )}
+            {group.folded && (
+              <button type="button" onClick={() => setUnfolded((u) => ({ ...u, [gi]: !shown }))} aria-expanded={shown} className="mb-1.5 flex w-full items-center justify-between rounded-xl px-3 py-2 text-[10px] font-medium uppercase tracking-[0.2em] text-[#9a948a] hover:bg-[#171717]/[0.05]">
+                {group.label}
+                <ChevronDown size={14} className={`transition ${shown ? "rotate-180" : ""}`} />
+              </button>
+            )}
+            {shown && (
             <ul className="space-y-0.5">
               {group.items.map((item) => {
                 const isActive = active?.href === item.href
@@ -174,8 +192,10 @@ function SidebarContent({
                 )
               })}
             </ul>
+            )}
           </div>
-        ))}
+          )
+        })}
       </nav>
 
       {/* Bas du menu */}

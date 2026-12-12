@@ -19,10 +19,13 @@ export default function CollectionClient({
   slug,
   initialPage,
   initialProducts,
+  trail,
 }: {
   slug: string
   initialPage: any
   initialProducts: any[]
+  /** chemin affiché dans la bande (par défaut : Collections / titre) ; utilisé par les univers */
+  trail?: { label: string }[]
 }) {
   const t = useTranslations("Pages")
   const tn = useTranslations("Navigation")
@@ -131,7 +134,7 @@ export default function CollectionClient({
           {/* BANDE BLANCHE : chemin / interrupteur / filtres */}
           {hasHero && (
             <PageBar
-              trail={[{ label: tn("collections") }, { label: page.title }]}
+              trail={trail ?? [{ label: tn("collections") }, { label: page.title }]}
               filters={products.length > 0 ? filters : undefined}
               setFilters={products.length > 0 ? setFilters : undefined}
             />
