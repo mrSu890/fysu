@@ -14,7 +14,7 @@ export type FygrancesCopy = {
   otherFamily: string
   familyLabel: string
   moreTitle: string
-  chapters: Record<"parfums" | "soins" | "maison", { title: string; body: string }>
+  chapters: Record<"parfums" | "thes" | "soins" | "maison", { title: string; body: string }>
 }
 
 const COPY: Record<string, FygrancesCopy> = {
@@ -35,6 +35,10 @@ const COPY: Record<string, FygrancesCopy> = {
       parfums: {
         title: "Fragrances",
         body: "Each fragrance carries the name of a state: Fatigue, Saudade… A scent designed as a personal environment, worn for yourself more than for others. Choose by olfactive family, from the freshest to the deepest.",
+      },
+      thes: {
+        title: "Teas",
+        body: "Teas and infusions to drink slowly: a temperature, a few minutes, a cup that warms the hands. The scent before the taste.",
       },
       soins: {
         title: "Care",
@@ -64,6 +68,10 @@ const COPY: Record<string, FygrancesCopy> = {
         title: "Parfums",
         body: "Chaque parfum porte le nom d'un état : Fatigue, Saudade… Une odeur pensée comme un environnement personnel, à porter pour soi plus que pour les autres. Choisissez par famille olfactive, des plus fraîches aux plus profondes.",
       },
+      thes: {
+        title: "Thés",
+        body: "Des thés et des infusions à boire lentement : une température, quelques minutes, une tasse qui réchauffe les mains. L'odeur avant le goût.",
+      },
       soins: {
         title: "Soins",
         body: "Le soin prolonge le même geste : un rituel court, une matière simple, une odeur qui reste proche de la peau. Pour les moments qui n'appartiennent qu'à vous.",
@@ -92,6 +100,10 @@ const COPY: Record<string, FygrancesCopy> = {
         title: "Parfums",
         body: "Elk parfum draagt de naam van een toestand: Fatigue, Saudade… Een geur als persoonlijke omgeving, om voor jezelf te dragen. Kies per geurfamilie, van het frisst tot het diepst.",
       },
+      thes: {
+        title: "Thee",
+        body: "Thee en infusies om langzaam te drinken: een temperatuur, een paar minuten, een kop die de handen verwarmt. Eerst de geur, dan de smaak.",
+      },
       soins: {
         title: "Verzorging",
         body: "Verzorging zet hetzelfde gebaar voort: een kort ritueel, een eenvoudig materiaal, een geur dicht bij de huid. Voor de momenten die alleen van jou zijn.",
@@ -119,6 +131,10 @@ const COPY: Record<string, FygrancesCopy> = {
       parfums: {
         title: "パルファン",
         body: "それぞれの香りは、ひとつの状態の名前を持ちます。Fatigue、Saudade…。他人のためではなく自分のための、パーソナルな環境としての香り。ファミリーごとに、最も爽やかなものから深いものまで選べます。",
+      },
+      thes: {
+        title: "お茶",
+        body: "ゆっくり味わうお茶とハーブティー。温度、数分の待ち時間、手を温める一杯。味わいの前に、まず香りを。",
       },
       soins: {
         title: "ケア",

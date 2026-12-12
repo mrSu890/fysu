@@ -219,8 +219,9 @@ export default function ProductEditor({ id }: { id: string }) {
   // Instantané des données enregistrées : sert à savoir s'il y a des modifications
   const [saved, setSaved] = useState("")
   const snapshot = useMemo(
-    () => JSON.stringify({ form, colors, infoBlocks, sizeGuide, sizeChart, litMap, hoverSet, wornFor, related, look }),
-    [form, colors, infoBlocks, sizeGuide, sizeChart, litMap, hoverSet, wornFor, related, look]
+    // le profil olfactif et la fiche technique comptent aussi : sans eux, les modifier ne permettait pas d'enregistrer
+    () => JSON.stringify({ form, colors, infoBlocks, sizeGuide, sizeChart, litMap, hoverSet, wornFor, related, look, scent, specs }),
+    [form, colors, infoBlocks, sizeGuide, sizeChart, litMap, hoverSet, wornFor, related, look, scent, specs]
   )
   const dirty = !loading && saved !== "" && snapshot !== saved
 
@@ -325,8 +326,10 @@ export default function ProductEditor({ id }: { id: string }) {
         .map((s) => s.id)
 
       setSlug(p.slug ?? "")
-      setScent(cleanScent(p.scent))
-      setSpecs(cleanSpecs(p.specs))
+      const nextScent = cleanScent(p.scent)
+      const nextSpecs = cleanSpecs(p.specs)
+      setScent(nextScent)
+      setSpecs(nextSpecs)
       setForm(nextForm)
       setColors(nextColors)
       setInfoBlocks(nextInfo)
@@ -351,6 +354,8 @@ export default function ProductEditor({ id }: { id: string }) {
           wornFor: nextWorn,
           related: nextRelated,
           look: nextLook,
+          scent: nextScent,
+          specs: nextSpecs,
         })
       )
       setLoadError(null)

@@ -14,7 +14,7 @@ import { getFygrancesCopy } from "@/lib/fygrancesCopy"
    ==================================================================== */
 
 type Chapter = {
-  id: "parfums" | "soins" | "maison"
+  id: "parfums" | "thes" | "soins" | "maison"
   title: string
   body: string
   image_url: string | null
