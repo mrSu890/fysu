@@ -899,6 +899,11 @@ useBackLayer(activePanel === "menu", () => setActivePanel(null));
       const kIdx = pageLinks.findIndex((l) => l.href === "/kiban-collector");
       if (kIdx >= 0) pageLinks[kIdx] = rayonLink(pageLinks[kIdx], "kiban", "/kiban-collector", (id) => `/kiban-collector#r-${id}`);
 
+      // ordre voulu : FY'GRANCES en premier, CLOTHING à sa place (on échange les deux)
+      const fyAt = pageLinks.findIndex((l) => /fy.?grances/i.test(l.href + l.label));
+      const clAt = pageLinks.findIndex((l) => l.label === "CLOTHING" || l.href === "/clothing" || l.href === "#clothing");
+      if (fyAt >= 0 && clAt >= 0 && clAt < fyAt) [pageLinks[fyAt], pageLinks[clAt]] = [pageLinks[clAt], pageLinks[fyAt]];
+
       setLinks([
         ...pageLinks,
         { label: t("collections").toUpperCase(), href: "#" },
