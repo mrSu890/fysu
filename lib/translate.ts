@@ -202,6 +202,8 @@ async function translateMany(texts: string[], locale: string) {
 function keepsName(obj: Record<string, unknown>, key: string) {
   // titres génériques (New in, For her, For him…) : toujours traduits (voir lib/fixedTitles.ts)
   const v = obj[key]
+  // une quantité (100 ml, 50 g, 20 pièces) ne se traduit jamais : sinon « one hundred millilitres »
+  if (typeof v === "string" && /^\s*[\d.,]+\s*(ml|cl|l|g|gr|kg|mg|oz|fl\.?\s?oz|pcs?|pi[eè]ces?|x)\.?\s*$/i.test(v)) return true
   if (typeof v === "string" && (key === "title" || (key === "name" && !("price" in obj))) && isFixedTitle(v)) return false
   if (!("slug" in obj)) return false
   if (key === "name") return "price" in obj

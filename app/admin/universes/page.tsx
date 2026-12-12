@@ -11,7 +11,7 @@ import { sortByOrder, type UniversesSettings } from "@/lib/universes"
 import { getProductType } from "@/lib/productTypes"
 
 type Def = { id: string; label: string; types: string[] }
-type P = { id: number; name: string; slug: string; product_type: string; is_hidden: boolean; createdAt: string; thumbnail_url: string | null; universe: string | null }
+type P = { id: number; name: string; slug: string; product_type: string; is_hidden: boolean; createdAt: string; thumbnail_url: string | null; universe: string | null; universes: string[] }
 type Data = { universes: UniversesSettings; defs: Def[]; products: P[] }
 
 const INPUT = "h-11 w-full rounded-xl border border-[#e0dbd3] bg-white px-3 text-[16px] outline-none focus:border-[#171717]"
@@ -82,7 +82,7 @@ export default function UniversesPage() {
           <input ref={file} type="file" accept="image/*" hidden onChange={(e) => pickImage(e.target.files?.[0])} />
           {data.defs.map((u) => {
             const s = data.universes[u.id]
-            const mine = data.products.filter((p) => p.universe === u.id)
+            const mine = data.products.filter((p) => (p.universes ?? [p.universe]).includes(u.id))
             const shown = sortByOrder(mine.filter((p) => !p.is_hidden), s.order)
             const hidden = mine.filter((p) => p.is_hidden).length
             const isOpen = open === u.id

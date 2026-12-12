@@ -1,5 +1,6 @@
 "use client";
 
+import { getKibanCategories } from "@/lib/kibanCategories";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   motion,
@@ -27,7 +28,8 @@ import RowMemory from "./RowMemory";
 
 import { useBackLayer } from "@/lib/nav"
 // Un lien du menu ; « image » = l'aperçu qui s'ouvre quand la souris passe dessus
-type MenuLink = { label: string; href: string; image?: string | null };
+/** children : un sous-menu (FY'grances, Vêtements, Kiban) qui demande ce qu'on veut voir, avec « Tout voir » en dernier */
+type MenuLink = { label: string; href: string; image?: string | null; children?: MenuLink[] };
 
 // Images de secours (si la page n'a pas de photo dans l'admin)
 const FALLBACK_PREVIEW: Record<string, string> = {
@@ -678,13 +680,13 @@ useBackLayer(isCartOpen, () => setIsCartOpen(false));
                   {links.map((link) => {
                     const isProjects = link.href === "#projects";
                     const isClothing = link.href === "#clothing";
-                    const isAccordion = link.href === "#" || isProjects || isClothing;
-                    const items = isProjects ? projects : isClothing ? clothing : collections;
+                    const isAccordion = link.href === "#" || isProjects || isClothing || !!link.children;
+                    const items = link.children ?? (isProjects ? projects : isClothing ? clothing : collections);
                     return isAccordion ? (
                       <li key={link.href}>
                         <button
                           onPointerEnter={(e) => hoverLink(e, link)}
-                          onClick={() => openLayer(link.label, items, isClothing)}
+                          onClick={() => openLayer(link.label, items, isClothing && !link.children)}
                           className="flex items-center justify-between w-full py-2 border-b border-current/20"
                           type="button"
                         >
@@ -861,22 +863,60 @@ useBackLayer(activePanel === "menu", () => setActivePanel(null));
       if (fyIndex === -1) pageLinks.push(...brandLinks);
       else pageLinks.splice(fyIndex, 0, ...brandLinks);
 
-      // univers (Parfums, Thés, Soins…) : en tête du menu, seulement ceux qui ont des produits
-      let universeLinks: MenuLink[] = [];
+      // univers (Parfums, Thés, Soins…) : ils ne sont plus en tête du menu, ils deviennent les choix de FY'grances
+      let universes: { id: string; title: string; label: Record<string, string>; image: string | null }[] = [];
       try {
         const u = await fetch("/api/universes");
-        if (u.ok) {
-          const { universes } = await u.json();
-          universeLinks = (universes ?? []).map((x: any) => ({
-            label: String(x.title || x.label?.[locale] || x.label?.en || x.id).toUpperCase(),
-            href: `/univers/${x.id}`,
-            image: x.image ?? null,
-          }));
-        }
+        if (u.ok) universes = (await u.json()).universes ?? [];
       } catch {}
+      const uLink = (x: (typeof universes)[number]): MenuLink => ({
+        label: String(x.title || x.label?.[locale] || x.label?.en || x.id).toUpperCase(),
+        href: `/univers/${x.id}`,
+        image: x.image ?? null,
+      });
+      const all = t("viewAll").toUpperCase();
+
+      // FY'GRANCES : parfums, thés, soins, maison, coffrets… puis « Tout voir » (la page FY'grances)
+      const scents = universes.filter((x) => x.id !== "vestiaire").map(uLink);
+      const fy = pageLinks.findIndex((l) => /fy.?grances/i.test(l.href + l.label));
+      const fyLink: MenuLink = {
+        label: fy >= 0 ? pageLinks[fy].label : "FY'GRANCES",
+        href: "#fygrances",
+        image: fy >= 0 ? pageLinks[fy].image : null,
+        children: [...scents, { label: all, href: "/fygrances" }],
+      };
+      if (fy >= 0) pageLinks[fy] = scents.length ? fyLink : pageLinks[fy];
+      else if (scents.length) pageLinks.unshift(fyLink);
+
+      // VÊTEMENTS : homme, femme, puis tout le vestiaire
+      const wardrobe = universes.find((x) => x.id === "vestiaire");
+      const clothingIdx = pageLinks.findIndex((l) => l.href === "#clothing");
+      if (clothingIdx >= 0) {
+        pageLinks[clothingIdx] = { ...pageLinks[clothingIdx], children: [...group, ...(wardrobe ? [{ label: all, href: "/univers/vestiaire" }] : [])] };
+      } else if (wardrobe) {
+        pageLinks.push({ ...uLink(wardrobe), label: "CLOTHING" });
+      }
+
+      // KIBAN : ses chapitres (objets, lampes…) qui ont des produits, puis « Tout voir »
+      const kIdx = pageLinks.findIndex((l) => l.href === "/kiban-collector");
+      if (kIdx >= 0) {
+        try {
+          const k = await fetch("/api/collections/kiban-collector");
+          if (k.ok) {
+            const kp: { product_type?: string | null }[] = (await k.json()).products ?? [];
+            const cats = getKibanCategories(locale).filter((c) => kp.some((p) => c.types.includes(p.product_type ?? "clothing")));
+            if (cats.length > 1) {
+              pageLinks[kIdx] = {
+                ...pageLinks[kIdx],
+                href: "#kiban",
+                children: [...cats.map((c) => ({ label: c.title.toUpperCase(), href: `/kiban-collector#kiban-${c.id}` })), { label: all, href: "/kiban-collector" }],
+              };
+            }
+          }
+        } catch {}
+      }
 
       setLinks([
-        ...universeLinks,
         ...pageLinks,
         { label: t("collections").toUpperCase(), href: "#" },
         { label: musicCopy.projects.toUpperCase(), href: "#projects" },

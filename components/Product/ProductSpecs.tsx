@@ -74,7 +74,7 @@ export default function ProductSpecs({ specs, type }: { specs: Specs | null | un
           <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
             {cells.map((c) => (
               <div key={c.label} className="border-t border-foreground/15 pt-3">
-                <dt className="font-info text-[10px] font-light uppercase tracking-[0.16em] opacity-55">{c.label}</dt>
+                <dt className="text-[10px] font-light uppercase tracking-[0.16em] opacity-55">{c.label}</dt>
                 <dd className="mt-1.5 text-[15px] font-light tracking-tight">{c.value}</dd>
               </div>
             ))}
@@ -88,7 +88,7 @@ export default function ProductSpecs({ specs, type }: { specs: Specs | null | un
           <ol className="space-y-4">
             {ritual.map((s, i) => (
               <li key={i} className="flex gap-4">
-                <span className="font-info w-5 shrink-0 pt-0.5 text-[11px] font-light opacity-45">{String(i + 1).padStart(2, "0")}</span>
+                <span className="w-5 shrink-0 pt-0.5 text-[11px] font-light tabular-nums opacity-40">{String(i + 1).padStart(2, "0")}</span>
                 <span className={BODY}>{s}</span>
               </li>
             ))}

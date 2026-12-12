@@ -85,7 +85,6 @@ export const ADMIN_NAV: NavGroup[] = [
     items: [
       { label: "Accueil (hero)", href: "/admin/home-images", icon: Images, tone: "pink" },
       { label: "Musique", href: "/admin/music", icon: Music, tone: "purple" },
-      { label: "FY'grances", href: "/admin/fygrances", icon: Droplets, tone: "purple" },
       { label: "About", href: "/admin/about", icon: ScrollText, tone: "purple" },
     ],
   },
@@ -106,6 +105,7 @@ export const ADMIN_NAV: NavGroup[] = [
     folded: true,
     items: [
       { label: "Pages & rangées (ancien)", href: "/admin/pages", icon: Layers, tone: "gray" },
+      { label: "Chapitres FY'grances (ancien)", href: "/admin/fygrances", icon: Droplets, tone: "gray" },
       { label: "Images de garde", href: "/admin/heroes", icon: ImageIcon, tone: "gray" },
       { label: "Avatars", href: "/admin/avatars", icon: UserCircle, tone: "gray" },
     ],
