@@ -18,6 +18,8 @@ import WaveColorField from "@/components/Admin/WaveColorField"
 import { FAMILY_ADMIN_LIST } from "@/lib/olfactive"
 import ScentEditor from "@/components/Admin/Catalog/ScentEditor"
 import { cleanScent, emptyScent, type Scent } from "@/lib/scent"
+import SpecsEditor from "@/components/Admin/Catalog/SpecsEditor"
+import { cleanSpecs, emptySpecs, type Specs } from "@/lib/specs"
 
 /* ====================================================================
    FICHE PRODUIT EN PLEINE PAGE
@@ -175,6 +177,7 @@ export default function ProductEditor({ id }: { id: string }) {
 
   const [slug, setSlug] = useState("")
   const [scent, setScent] = useState<Scent>(emptyScent())
+  const [specs, setSpecs] = useState<Specs>(emptySpecs())
   const [categories, setCategories] = useState<Category[]>([])
   const [allProducts, setAllProducts] = useState<ListProduct[]>([])
 
@@ -323,6 +326,7 @@ export default function ProductEditor({ id }: { id: string }) {
 
       setSlug(p.slug ?? "")
       setScent(cleanScent(p.scent))
+      setSpecs(cleanSpecs(p.specs))
       setForm(nextForm)
       setColors(nextColors)
       setInfoBlocks(nextInfo)
@@ -731,7 +735,8 @@ export default function ProductEditor({ id }: { id: string }) {
         wave_bg: form.wave_bg || null,
         olfactive_family: form.product_type === "fragrance" ? form.olfactive_family || null : null,
         evocation: form.evocation,
-        ...(form.product_type === "fragrance" ? { scent } : {}),
+        ...(form.product_type === "fragrance" || form.product_type === "tea" ? { scent } : {}),
+        ...(form.product_type === "tea" ? { specs } : {}),
         size_guide_image_url: sizeGuide,
         size_guide: sizeChart,
         // lampes seulement (la colonne lit_url de product_images doit exister dans Supabase)
@@ -989,6 +994,17 @@ export default function ProductEditor({ id }: { id: string }) {
                     </Field>
                   </div>
                   <ScentEditor value={scent} onChange={setScent} name={form.name} slug={slug} />
+                </>
+              )}
+              {form.product_type === "tea" && (
+                <>
+                  <div className="sm:col-span-2">
+                    <Field label="Phrase d'évocation" hint="Une ligne sous le nom du thé, comme une sensation.">
+                      <input className={INPUT} value={form.evocation} onChange={(e) => setField("evocation", e.target.value)} />
+                    </Field>
+                  </div>
+                  <SpecsEditor value={specs} onChange={setSpecs} />
+                  <ScentEditor kind="tea" value={scent} onChange={setScent} name={form.name} slug={slug} />
                 </>
               )}
               <Field label="Prix (€)">

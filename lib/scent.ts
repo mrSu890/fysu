@@ -14,7 +14,9 @@ export type Scent = {
 }
 
 type Lang = Record<string, string>
-export type GaugeDef = { key: string; color: string; label: Lang; low: Lang; high: Lang }
+/** kind absent = parfum ; "tea" = modèle proposé pour un thé */
+export type GaugeDef = { key: string; color: string; label: Lang; low: Lang; high: Lang; kind?: "tea" }
+export type ScentKind = "fragrance" | "tea"
 
 // couleurs franches, comme les jauges d'une carte de cocktails
 export const GAUGES: GaugeDef[] = [
@@ -25,6 +27,12 @@ export const GAUGES: GaugeDef[] = [
   { key: "freshness", color: "#4cc9f0", label: { fr: "Fraîcheur", en: "Freshness", nl: "Frisheid", ja: "爽やかさ", de: "Frische", es: "Frescura", it: "Freschezza", pt: "Frescor" }, low: { fr: "Chaud", en: "Warm" }, high: { fr: "Vif", en: "Crisp" } },
   { key: "sweetness", color: "#e56b9b", label: { fr: "Douceur", en: "Sweetness", nl: "Zoetheid", ja: "甘さ", de: "Süße", es: "Dulzor", it: "Dolcezza", pt: "Doçura" }, low: { fr: "Sec", en: "Dry" }, high: { fr: "Gourmand", en: "Sweet" } },
   { key: "woody", color: "#8a5a44", label: { fr: "Boisé", en: "Woodiness", nl: "Houtig", ja: "ウッディ", de: "Holzig", es: "Amaderado", it: "Legnoso", pt: "Amadeirado" }, low: { fr: "Aérien", en: "Airy" }, high: { fr: "Profond", en: "Deep" } },
+  // modèles pour le thé
+  { key: "body", kind: "tea", color: "#b5651d", label: { fr: "Corps", en: "Body", nl: "Body", ja: "コク", de: "Körper", es: "Cuerpo", it: "Corpo", pt: "Corpo" }, low: { fr: "Léger", en: "Light" }, high: { fr: "Rond", en: "Full" } },
+  { key: "bitterness", kind: "tea", color: "#6b8e23", label: { fr: "Amertume", en: "Bitterness", nl: "Bitterheid", ja: "苦み", de: "Bitterkeit", es: "Amargor", it: "Amarezza", pt: "Amargor" }, low: { fr: "Aucune", en: "None" }, high: { fr: "Marquée", en: "Pronounced" } },
+  { key: "astringency", kind: "tea", color: "#9c6644", label: { fr: "Astringence", en: "Astringency", nl: "Wrangheid", ja: "渋み", de: "Adstringenz", es: "Astringencia", it: "Astringenza", pt: "Adstringência" }, low: { fr: "Souple", en: "Smooth" }, high: { fr: "Vive", en: "Brisk" } },
+  { key: "umami", kind: "tea", color: "#2a9d8f", label: { fr: "Umami", en: "Umami", ja: "旨み" }, low: { fr: "Discret", en: "Subtle" }, high: { fr: "Intense", en: "Rich" } },
+  { key: "roast", kind: "tea", color: "#5c4033", label: { fr: "Torréfié", en: "Roast", nl: "Geroosterd", ja: "焙煎", de: "Röstung", es: "Tostado", it: "Tostato", pt: "Torrado" }, low: { fr: "Vert", en: "Green" }, high: { fr: "Grillé", en: "Toasted" } },
 ]
 
 export const pick = (l: Lang, locale: string) => l[locale] ?? l[locale.split("-")[0]] ?? l.en ?? Object.values(l)[0] ?? ""
@@ -34,6 +42,8 @@ const TITLES: Record<string, Lang> = {
   top: { fr: "Notes de tête", en: "Top notes", nl: "Topnoten", ja: "トップノート", de: "Kopfnoten", es: "Notas de salida", it: "Note di testa", pt: "Notas de topo" },
   heart: { fr: "Notes de cœur", en: "Heart notes", nl: "Hartnoten", ja: "ハートノート", de: "Herznoten", es: "Notas de corazón", it: "Note di cuore", pt: "Notas de coração" },
   base: { fr: "Notes de fond", en: "Base notes", nl: "Basisnoten", ja: "ベースノート", de: "Basisnoten", es: "Notas de fondo", it: "Note di fondo", pt: "Notas de fundo" },
+  tasting: { fr: "Profil de dégustation", en: "Tasting profile", nl: "Smaakprofiel", ja: "味わいのプロフィール", de: "Geschmacksprofil", es: "Perfil de cata", it: "Profilo di degustazione", pt: "Perfil de degustação" },
+  aromas: { fr: "Arômes", en: "Aromas", nl: "Aroma's", ja: "香り", de: "Aromen", es: "Aromas", it: "Aromi", pt: "Aromas" },
   album: { fr: "Écouter l'album", en: "Listen to the album", nl: "Luister naar het album", ja: "アルバムを聴く", de: "Album anhören", es: "Escuchar el álbum", it: "Ascolta l'album", pt: "Ouvir o álbum" },
   play: { fr: "Écouter", en: "Play", nl: "Afspelen", ja: "再生", de: "Abspielen", es: "Escuchar", it: "Ascolta", pt: "Ouvir" },
   pause: { fr: "Pause", en: "Pause", ja: "一時停止" },
@@ -87,6 +97,9 @@ export function cleanScent(raw: unknown): Scent {
 
 export const hasScent = (s: Scent | null | undefined) =>
   !!s && (s.gauges.length > 0 || s.notes.top.length + s.notes.heart.length + s.notes.base.length > 0 || !!s.album_slug)
+
+/** Les modèles de jauges proposés dans l'admin selon le type de produit. */
+export const presetsFor = (kind: ScentKind) => GAUGES.filter((g) => (kind === "tea" ? g.kind === "tea" || g.key === "sweetness" || g.key === "freshness" : !g.kind))
 
 /** Nom lisible à partir d'un nom de fichier : « bergamote_sicile-2.png » -> « Bergamote sicile » */
 export function noteNameFromFile(file: string) {

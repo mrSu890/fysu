@@ -1,4 +1,5 @@
 import { cleanScent, hasScent } from "@/lib/scent";
+import { cleanSpecs, hasSpecs, SPECS_SQL } from "@/lib/specs";
 import { notifyRestock } from "@/lib/restock";
 import { NextResponse } from "next/server";
 import { cleanSizeGuide } from "@/lib/sizeGuide";
@@ -46,6 +47,7 @@ type ProductUpdatePayload = {
   olfactive_family?: string | null;
   evocation?: string;
   scent?: unknown;
+  specs?: unknown;
   care_instructions?: string;
   shipping?: string;
   size_guide_image_url?: string | null;
@@ -82,6 +84,7 @@ export async function POST(req: Request) {
       olfactive_family,
       evocation,
       scent,
+      specs,
       care_instructions,
       shipping,
       size_guide_image_url,
@@ -169,6 +172,17 @@ export async function POST(req: Request) {
       if (scentError && hasScent(cleanScent(scent))) {
         return NextResponse.json(
           { error: /scent/.test(scentError.message) ? "Le profil olfactif n'est pas encore activé : lance le SQL « notes olfactives » dans Supabase (colle-le depuis la page Admin > Notes olfactives)." : scentError.message },
+          { status: 500 }
+        );
+      }
+    }
+
+    // fiche technique (thé…) : même principe, enregistrée à part
+    if (specs !== undefined) {
+      const { error: specsError } = await supabaseAdmin.from("products").update({ specs: cleanSpecs(specs) }).eq("id", id);
+      if (specsError && hasSpecs(cleanSpecs(specs))) {
+        return NextResponse.json(
+          { error: /specs/.test(specsError.message) ? `La fiche technique n'est pas encore activée. Lance cette ligne dans Supabase (SQL Editor) puis enregistre à nouveau : ${SPECS_SQL}` : specsError.message },
           { status: 500 }
         );
       }

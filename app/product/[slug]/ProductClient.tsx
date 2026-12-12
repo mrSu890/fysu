@@ -41,6 +41,8 @@ import AutoContrast from "@/components/AutoContrast"
 import { getColorCopy } from "@/lib/colorCopy"
 import { getFamilyCopy, isFamilyId } from "@/lib/olfactive"
 import ProductScent from "@/components/Product/ProductScent"
+import ProductSpecs from "@/components/Product/ProductSpecs"
+import { st, unitPrice } from "@/lib/specs"
 import { getFygrancesCopy } from "@/lib/fygrancesCopy"
 import {
   formatReleaseDate,
@@ -471,6 +473,18 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
                 currency: "EUR",
               })}
             </p>
+            {/* prix au kilo ou au litre, calculé sur le format choisi (obligatoire pour le thé et les soins) */}
+            {(() => {
+              if (product.product_type !== "tea" && product.product_type !== "skincare") return null
+              const sizes = product.product_sizes ?? []
+              const label = selectedSizeLabel ?? (sizes.length === 1 ? sizes[0].size : null)
+              const u = unitPrice(label, product.price)
+              return u ? (
+                <p className="font-info text-[11px] font-light opacity-55">
+                  {format.number(u.value, { style: "currency", currency: "EUR" })} {st(u.unit === "kg" ? "perKg" : "perL", locale)}
+                </p>
+              ) : null
+            })()}
             {(() => {
               const n = mode === "available" ? lowStockCount(product) : null
               return n ? (
@@ -510,6 +524,10 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
 
           {/* PROFIL OLFACTIF : jauges, notes, album */}
           {product.product_type === "fragrance" && <ProductScent scent={product.scent} />}
+
+          {/* THÉ : infusion, rituel, origine, ingrédients, puis profil de dégustation et arômes */}
+          {product.product_type === "tea" && <ProductSpecs specs={product.specs} />}
+          {product.product_type === "tea" && <ProductScent kind="tea" scent={product.scent} />}
   
           {/* COLORS */}
           {hasColors && (

@@ -12,6 +12,7 @@ export type ProductTypeId =
   | "kiban"
   | "lamp"
   | "fragrance"
+  | "tea"
   | "skincare"
   | "home"
   | "other"
@@ -119,6 +120,20 @@ export const PRODUCT_TYPES: Record<ProductTypeId, ProductTypeConfig> = {
     details: { en: "Olfactive notes", fr: "Notes olfactives", nl: "Geurnoten", ja: "香りのノート" },
     size_fit: { en: "Ingredients", fr: "Ingrédients", nl: "Ingrediënten", ja: "成分" },
     care: { en: "Usage", fr: "Conseils d'utilisation", nl: "Gebruik", ja: "使用方法" },
+  },
+  // Thé et infusions : la fiche montre l'infusion (température, temps, dose), l'origine, les ingrédients et un rituel
+  tea: {
+    id: "tea",
+    label: "Thé / infusion",
+    emoji: "🍵",
+    presets: ["50 g", "100 g"],
+    sizeNoun: { en: "Weight", fr: "Poids", nl: "Gewicht", ja: "内容量" },
+    sizeNounAdmin: "Formats",
+    sizeGuide: false,
+    showGender: false,
+    details: { en: "Tasting", fr: "Dégustation", nl: "Proeven", ja: "味わい" },
+    size_fit: false,
+    care: { en: "Storage", fr: "Conservation", nl: "Bewaren", ja: "保存方法" },
   },
   skincare: {
     id: "skincare",
