@@ -14,6 +14,9 @@ export type PickerProduct = {
   name: string
   thumbnail_url?: string | null
   gender?: string | null
+  /** masqué ou archivé : jamais proposé, seulement affiché s'il est déjà choisi */
+  hidden?: boolean
+  is_hidden?: boolean
 }
 
 function Thumb({ url, name }: { url?: string | null; name: string }) {
@@ -44,6 +47,7 @@ export default function ProductPicker({
     const q = query.trim().toLowerCase()
     return products
       .filter((p) => !value.includes(p.id))
+      .filter((p) => !p.hidden && !p.is_hidden)
       .filter((p) => !q || p.name.toLowerCase().includes(q))
   }, [products, value, query])
 
@@ -81,7 +85,7 @@ export default function ProductPicker({
                 className="flex items-center gap-3 rounded-2xl border border-[#e9e5df] bg-white p-2"
               >
                 <Thumb url={p.thumbnail_url} name={p.name} />
-                <p className="min-w-0 flex-1 truncate text-sm">{p.name}</p>
+                <p className="min-w-0 flex-1 truncate text-sm">{p.name}{(p.hidden || p.is_hidden) && <span className="ml-1.5 text-xs text-[#b3261e]">(masqué)</span>}</p>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"

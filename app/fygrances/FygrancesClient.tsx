@@ -19,12 +19,16 @@ import SectionTitle from "@/components/SectionTitle"
 const LINE = "color-mix(in srgb, currentColor 22%, transparent)"
 
 // quel type de produit va dans quel chapitre
-const CHAPTER_TYPES: { id: "parfums" | "thes" | "soins" | "maison"; types: string[] }[] = [
+// un set apparaît dans Coffrets ET dans le chapitre de son contenu (champ « universes » envoyé par l'API)
+const CHAPTER_TYPES: { id: "parfums" | "thes" | "soins" | "maison" | "coffrets"; types: string[] }[] = [
   { id: "parfums", types: ["fragrance"] },
   { id: "thes", types: ["tea"] },
   { id: "soins", types: ["skincare"] },
-  { id: "maison", types: ["incense", "home", "set", "other"] },
+  { id: "maison", types: ["incense", "home", "other"] },
+  { id: "coffrets", types: ["set"] },
 ]
+const inChapter = (p: { product_type?: string | null; universes?: string[] }, ch: { id: string; types: string[] }) =>
+  ch.types.includes(p.product_type ?? "clothing") || !!p.universes?.includes(ch.id)
 
 type Chapter = { id: string; title: string; body: string; image_url: string | null }
 
@@ -134,7 +138,7 @@ export default function FygrancesClient({ initialData }: { initialData: Fygrance
   const chapterData = (id: string) => data?.chapters?.find((c) => c.id === id)
 
   // parfums par famille
-  const fragrances = filtered.filter((p) => p.product_type === "fragrance")
+  const fragrances = filtered.filter((p) => inChapter(p, CHAPTER_TYPES[0]))
   const familiesPresent = FAMILY_ORDER.filter((f) => fragrances.some((p) => p.olfactive_family === f))
   const withoutFamily = fragrances.filter((p) => !isFamilyId(p.olfactive_family))
 
@@ -211,7 +215,7 @@ export default function FygrancesClient({ initialData }: { initialData: Fygrance
 
       {/* ================= CHAPITRES ================= */}
       {CHAPTER_TYPES.map((ch) => {
-        const products = filtered.filter((p) => ch.types.includes(p.product_type ?? "clothing"))
+        const products = filtered.filter((p) => inChapter(p, ch))
         if (products.length === 0) return null
 
         const row = chapterData(ch.id)
