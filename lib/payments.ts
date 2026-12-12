@@ -153,10 +153,14 @@ export async function validateCheckoutCart(cart: unknown): Promise<{
       }
       // produits du site : ils doivent toujours exister et être en vente ; éléments hors catalogue : leur nom vient du set
       const productIds = unique.filter((id) => id > 0);
-      const names = new Map<number, string>(set.custom.map((c) => [c.key, c.name]));
+      const names = new Map<number, string>(set.custom.map((c) => [c.key, c.detail ? `${c.name} ${c.detail}` : c.name]));
       if (productIds.length) {
         const { data: chosen } = await supabaseAdmin.from("products").select("id, name, is_hidden").in("id", productIds);
-        for (const c of (chosen ?? []) as { id: number; name: string; is_hidden: boolean | null }[]) if (!c.is_hidden) names.set(Number(c.id), c.name);
+        // le format du produit dans le set (ex. « 10 ml ») suit son nom dans la commande
+        for (const c of (chosen ?? []) as { id: number; name: string; is_hidden: boolean | null }[]) {
+          const detail = set.details[String(c.id)];
+          if (!c.is_hidden) names.set(Number(c.id), detail ? `${c.name} ${detail}` : c.name);
+        }
       }
       if (unique.some((id) => !names.has(id))) {
         return { ok: false, status: 400, error: `An item chosen for ${product.name} is no longer available` };
@@ -167,7 +171,8 @@ export async function validateCheckoutCart(cart: unknown): Promise<{
 
     // On ajoute la couleur au nom seulement si le produit en a plusieurs
     const colorName = size.color_id ? colorNames.get(size.color_id) : undefined;
-    const showColor = !!colorName && (colorCount.get(product.id) ?? 0) > 1;
+    // un format (parfum 10 ml…) porte le même nom que sa ligne de stock : on ne l'écrit pas deux fois
+    const showColor = !!colorName && (colorCount.get(product.id) ?? 0) > 1 && colorName.trim().toLowerCase() !== size.size.trim().toLowerCase();
 
     validatedItems.push({
       productId: product.id,

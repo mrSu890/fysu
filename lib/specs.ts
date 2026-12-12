@@ -40,7 +40,8 @@ export type BurnSpecs = {
     - items : des produits du site (details = leur format DANS le set, par ex. « 10 ml », quand il diffère de celui vendu) ;
     - custom : des éléments qui ne sont pas vendus seuls sur le site (un format voyage, un accessoire…). Leur « key » est négative. */
 export type SetCustom = { key: number; name: string; detail: string; image: string | null }
-export type SetSpecs = { mode: "fixed" | "pick"; items: number[]; count: number; details: Record<string, string>; custom: SetCustom[] }
+/** formats : pour un produit du site, le format précis mis dans le set (identifiant du format), avec ses propres photos */
+export type SetSpecs = { mode: "fixed" | "pick"; items: number[]; count: number; details: Record<string, string>; formats: Record<string, string>; custom: SetCustom[] }
 export type Specs = {
   set: SetSpecs
   tea: TeaSpecs
@@ -118,7 +119,7 @@ const TITLES: Record<string, Lang> = {
 }
 export const st = (k: keyof typeof TITLES, locale: string) => pick(TITLES[k], locale)
 
-export const emptySpecs = (): Specs => ({ set: { mode: "fixed", items: [], count: 0, details: {}, custom: [] }, tea: {}, care: {}, burn: {}, prices: {}, content: { origin: "", ingredients: "", texture: "", safety: "", ritual: [] } })
+export const emptySpecs = (): Specs => ({ set: { mode: "fixed", items: [], count: 0, details: {}, formats: {}, custom: [] }, tea: {}, care: {}, burn: {}, prices: {}, content: { origin: "", ingredients: "", texture: "", safety: "", ritual: [] } })
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "")
 const num = (v: unknown, min: number, max: number, dec = 0) => {
@@ -190,10 +191,15 @@ export function cleanSpecs(raw: unknown): Specs {
     const d = str(rs.details?.[id], 60)
     if (d) details[String(id)] = d
   }
+  const formats: Record<string, string> = {}
+  for (const id of items) {
+    const f = str(rs.formats?.[id], 64)
+    if (f) formats[String(id)] = f
+  }
   const total = items.length + custom.length
   const mode = rs.mode === "pick" ? "pick" : "fixed"
   const count = mode === "pick" ? Math.max(1, Math.min(total || 1, Math.round(Number(rs.count)) || 1)) : 0
-  out.set = { mode, items, count, details, custom }
+  out.set = { mode, items, count, details, formats, custom }
 
   if (r.prices && typeof r.prices === "object" && !Array.isArray(r.prices)) {
     for (const [k, v] of Object.entries(r.prices as Record<string, unknown>).slice(0, 30)) {

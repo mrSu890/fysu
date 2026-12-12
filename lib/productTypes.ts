@@ -238,3 +238,9 @@ export function getAdminLabels(type: string | null | undefined) {
     care: cfg.care === false ? null : cfg.care ? cfg.care.fr : "Entretien (care instructions)",
   }
 }
+
+/* Types vendus par FORMAT (100 ml, 10 ml, 50 g…) et non par couleur + taille.
+   Chaque format a ses propres photos, son stock et son prix. Techniquement un format est rangé comme une
+   « couleur » qui n'a qu'une seule taille du même nom : rien ne change dans la base ni au paiement. */
+export const FORMAT_TYPES: string[] = ["fragrance", "tea", "skincare", "incense", "home", "set"]
+export const isFormatType = (type: string | null | undefined) => FORMAT_TYPES.includes(type ?? "")
