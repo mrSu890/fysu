@@ -1,6 +1,6 @@
 "use client";
 
-import { getKibanCategories } from "@/lib/kibanCategories";
+import { sectionTexts } from "@/lib/rayonsCopy";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   motion,
@@ -863,58 +863,41 @@ useBackLayer(activePanel === "menu", () => setActivePanel(null));
       if (fyIndex === -1) pageLinks.push(...brandLinks);
       else pageLinks.splice(fyIndex, 0, ...brandLinks);
 
-      // univers (Parfums, Thés, Soins…) : ils ne sont plus en tête du menu, ils deviennent les choix de FY'grances
-      let universes: { id: string; title: string; label: Record<string, string>; image: string | null }[] = [];
+      // RAYONS : FY'GRANCES, CLOTHING, KIBAN COLLECTOR. Chacun propose ses rubriques (Admin > Rayons & rubriques)
+      // puis « Tout voir » ; un rayon avec une seule rubrique mène directement à sa page.
+      let menu: Record<string, { id: string; title: string }[]> = {};
       try {
-        const u = await fetch("/api/universes");
-        if (u.ok) universes = (await u.json()).universes ?? [];
+        const r = await fetch("/api/rayons");
+        if (r.ok) menu = (await r.json()).menu ?? {};
       } catch {}
-      const uLink = (x: (typeof universes)[number]): MenuLink => ({
-        label: String(x.title || x.label?.[locale] || x.label?.en || x.id).toUpperCase(),
-        href: `/univers/${x.id}`,
-        image: x.image ?? null,
-      });
       const all = t("viewAll").toUpperCase();
-
-      // FY'GRANCES : parfums, thés, soins, maison, coffrets… puis « Tout voir » (la page FY'grances)
-      const scents = universes.filter((x) => x.id !== "vestiaire").map(uLink);
-      const fy = pageLinks.findIndex((l) => /fy.?grances/i.test(l.href + l.label));
-      const fyLink: MenuLink = {
-        label: fy >= 0 ? pageLinks[fy].label : "FY'GRANCES",
-        href: "#fygrances",
-        image: fy >= 0 ? pageLinks[fy].image : null,
-        children: [...scents, { label: all, href: "/fygrances" }],
+      const rayonLink = (base: MenuLink, rayon: string, path: string, href: (id: string) => string): MenuLink => {
+        const list = menu[rayon] ?? [];
+        if (list.length < 2) return { ...base, href: path };
+        return {
+          ...base,
+          href: `#${rayon}`,
+          children: [...list.map((x) => ({ label: sectionTexts(x, locale).title.toUpperCase(), href: href(x.id) })), { label: all, href: path }],
+        };
       };
-      if (fy >= 0) pageLinks[fy] = scents.length ? fyLink : pageLinks[fy];
-      else if (scents.length) pageLinks.unshift(fyLink);
 
-      // VÊTEMENTS : homme, femme, puis tout le vestiaire
-      const wardrobe = universes.find((x) => x.id === "vestiaire");
+      const fy = pageLinks.findIndex((l) => /fy.?grances/i.test(l.href + l.label));
+      const fyBase: MenuLink = fy >= 0 ? pageLinks[fy] : { label: "FY'GRANCES", href: "/fygrances" };
+      if (fy >= 0) pageLinks[fy] = rayonLink(fyBase, "fygrances", "/fygrances", (id) => `/univers/${id}`);
+      else if ((menu.fygrances ?? []).length) pageLinks.unshift(rayonLink(fyBase, "fygrances", "/fygrances", (id) => `/univers/${id}`));
+
       const clothingIdx = pageLinks.findIndex((l) => l.href === "#clothing");
-      if (clothingIdx >= 0) {
-        pageLinks[clothingIdx] = { ...pageLinks[clothingIdx], children: [...group, ...(wardrobe ? [{ label: all, href: "/univers/vestiaire" }] : [])] };
-      } else if (wardrobe) {
-        pageLinks.push({ ...uLink(wardrobe), label: "CLOTHING" });
+      const clothingBase: MenuLink = { label: "CLOTHING", href: "/clothing" };
+      if ((menu.clothing ?? []).length) {
+        const link = rayonLink(clothingBase, "clothing", "/clothing", (id) => `/univers/${id}`);
+        if (clothingIdx >= 0) pageLinks[clothingIdx] = link;
+        else pageLinks.splice(Math.max(fy, 0) + 1, 0, link);
+      } else if (clothingIdx >= 0) {
+        pageLinks[clothingIdx] = { ...pageLinks[clothingIdx], children: group };
       }
 
-      // KIBAN : ses chapitres (objets, lampes…) qui ont des produits, puis « Tout voir »
       const kIdx = pageLinks.findIndex((l) => l.href === "/kiban-collector");
-      if (kIdx >= 0) {
-        try {
-          const k = await fetch("/api/collections/kiban-collector");
-          if (k.ok) {
-            const kp: { product_type?: string | null }[] = (await k.json()).products ?? [];
-            const cats = getKibanCategories(locale).filter((c) => kp.some((p) => c.types.includes(p.product_type ?? "clothing")));
-            if (cats.length > 1) {
-              pageLinks[kIdx] = {
-                ...pageLinks[kIdx],
-                href: "#kiban",
-                children: [...cats.map((c) => ({ label: c.title.toUpperCase(), href: `/kiban-collector#kiban-${c.id}` })), { label: all, href: "/kiban-collector" }],
-              };
-            }
-          }
-        } catch {}
-      }
+      if (kIdx >= 0) pageLinks[kIdx] = rayonLink(pageLinks[kIdx], "kiban", "/kiban-collector", (id) => `/kiban-collector#r-${id}`);
 
       setLinks([
         ...pageLinks,

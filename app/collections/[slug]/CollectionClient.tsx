@@ -25,7 +25,7 @@ export default function CollectionClient({
   initialPage: any
   initialProducts: any[]
   /** chemin affiché dans la bande (par défaut : Collections / titre) ; utilisé par les univers */
-  trail?: { label: string }[]
+  trail?: { label: string; href?: string }[]
 }) {
   const t = useTranslations("Pages")
   const tn = useTranslations("Navigation")

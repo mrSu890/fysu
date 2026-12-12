@@ -29,7 +29,6 @@ import { cleanSpecs, emptySpecs, type Specs } from "@/lib/specs"
    Chaque couleur a son nom, ses images et son stock par taille.
    ==================================================================== */
 
-type Category = { id: number; name: string }
 type ListProduct = { id: number; name: string; thumbnail: string | null; is_hidden?: boolean; is_archived?: boolean }
 
 type SizeState = { id?: string; size: string; stock: number; is_active: boolean }
@@ -183,7 +182,6 @@ export default function ProductEditor({ id }: { id: string }) {
   const [slug, setSlug] = useState("")
   const [scent, setScent] = useState<Scent>(emptyScent())
   const [specs, setSpecs] = useState<Specs>(emptySpecs())
-  const [categories, setCategories] = useState<Category[]>([])
   const [allProducts, setAllProducts] = useState<ListProduct[]>([])
 
   const [form, setForm] = useState<FormState>({
@@ -232,9 +230,8 @@ export default function ProductEditor({ id }: { id: string }) {
 
   const load = useCallback(async () => {
     try {
-      const [p, cats, list] = await Promise.all([
+      const [p, list] = await Promise.all([
         api.get<any>(`/api/admin/products/${id}`),
-        api.get<Category[]>("/api/admin/categories"),
         api.get<{ products: ListProduct[] }>("/api/admin/products"),
       ])
 
@@ -348,7 +345,6 @@ export default function ProductEditor({ id }: { id: string }) {
       setWornFor(nextWorn)
       setRelated(nextRelated)
       setLook(nextLook)
-      setCategories(cats)
       setAllProducts(list.products)
       setSaved(
         JSON.stringify({
@@ -972,7 +968,7 @@ export default function ProductEditor({ id }: { id: string }) {
                   </select>
                 </Field>
               </div>
-              <PlacementBox productId={productId} type={form.product_type} />
+              <PlacementBox productId={productId} type={form.product_type} specs={specs} onChange={setSpecs} />
               <div className="sm:col-span-2">
                 <Field
                   label="Marque (style de la fiche)"
@@ -1099,24 +1095,6 @@ export default function ProductEditor({ id }: { id: string }) {
                   </select>
                 </Field>
               )}
-              <div className="sm:col-span-2">
-                <Field label="Catégorie">
-                  <select
-                    className={INPUT}
-                    value={form.category_id ?? ""}
-                    onChange={(e) =>
-                      setField("category_id", e.target.value === "" ? null : Number(e.target.value))
-                    }
-                  >
-                    <option value="">Sans catégorie</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              </div>
             </div>
           </Panel>
 

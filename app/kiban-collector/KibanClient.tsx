@@ -1,16 +1,14 @@
 "use client"
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useLayoutEffect, useState } from "react"
 import { applyMood, currentMood } from "@/lib/mood"
-import { useLocale } from "next-intl"
 import Navbar from "@/components/Navbar"
 import Footer from "@/components/Footer"
-import Product from "@/components/Product"
+import RayonSections, { Row, type RayonSection } from "@/components/Rayon/RayonSections"
 import ProductFilters from "@/components/ProductFilters"
 import KibanLogo from "@/components/KibanLogo"
 import LampSwitch from "@/components/LampSwitch"
 import { useSiteCopy } from "@/lib/siteCopy"
-import { getKibanCategories } from "@/lib/kibanCategories"
 
 /* ====== À MODIFIER FACILEMENT ====== */
 
@@ -21,31 +19,13 @@ const TITLE = "KIBAN COLLECTOR"
 
 /* =================================== */
 
-/* Une rangée de produits qui défile (même comportement que les autres pages) */
-function Row({ products }: { products: any[] }) {
-  const rowRef = useRef<HTMLDivElement | null>(null)
-  return (
-    <div
-      ref={rowRef}
-      className="no-scrollbar flex touch-pan-x snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth overscroll-x-contain pb-2"
-    >
-      {products.map((product) => (
-        <div
-          key={product.id}
-          className="w-[220px] flex-shrink-0 snap-start sm:w-[260px] md:w-[300px]"
-        >
-          <Product showArrows product={product} scrollRef={rowRef} />
-        </div>
-      ))}
-    </div>
-  )
-}
+type KibanData = { head: { title: string; body: string; image_url: string | null } | null; sections: RayonSection[]; products: any[] } | null
 
-// Le serveur envoie déjà les produits (ils sont dans le HTML) ; ce composant gère filtres et animations.
-export default function KibanCollectorClient({ initialProducts }: { initialProducts: any[] }) {
+// Le serveur envoie déjà les rubriques et les produits (ils sont dans le HTML) ; ce composant gère filtres et animations.
+// Les rubriques (Kibans, objets, lampes…) se règlent dans Admin > Rayons & rubriques, comme FY'grances et Clothing.
+export default function KibanCollectorClient({ initialData }: { initialData: KibanData }) {
   const copy = useSiteCopy()
-  const locale = useLocale()
-  const products = initialProducts ?? []
+  const products = initialData?.products ?? []
   const [filters, setFilters] = useState({
     gender: "all",
     sort: "default",
@@ -60,33 +40,27 @@ export default function KibanCollectorClient({ initialProducts }: { initialProdu
     }
   }, [])
 
-  const filteredProducts = products
-    .filter((p) => {
-      if (filters.gender !== "all" && p.gender !== filters.gender) return false
-      return true
-    })
-    .sort((a, b) => {
-      if (filters.sort === "price-asc") return a.price - b.price
-      if (filters.sort === "price-desc") return b.price - a.price
-      if (filters.sort === "newest") {
-        return (
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        )
-      }
-      return 0
-    })
+  const keep = (p: any) => filters.gender === "all" || p.gender === filters.gender
+  const sort = (list: any[]) => {
+    const out = list.slice()
+    if (filters.sort === "price-asc") out.sort((a, b) => a.price - b.price)
+    if (filters.sort === "price-desc") out.sort((a, b) => b.price - a.price)
+    if (filters.sort === "newest") out.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    return out
+  }
 
-  // produits rangés par catégorie (objets collector, vêtements, accessoires…)
-  const categories = useMemo(() => {
-    const defs = getKibanCategories(locale)
-    return defs
-      .map((cat) => ({
-        ...cat,
-        products: filteredProducts.filter((p) => cat.types.includes(p.product_type ?? "clothing")),
-      }))
-      .filter((cat) => cat.products.length > 0)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale, products, filters])
+  // rubrique de lampes : un interrupteur pour toutes les allumer / éteindre
+  const lamps = (_s: RayonSection, list: any[]) =>
+    list.length > 0 && list.every((p) => p.product_type === "lamp") ? (
+      <div>
+        <div className="mb-6 flex justify-end">
+          <LampSwitch />
+        </div>
+        <Row products={list} />
+      </div>
+    ) : null
+
+  const heroImage = initialData?.head?.image_url || HERO_IMAGE
 
   return (
     <>
@@ -98,7 +72,7 @@ export default function KibanCollectorClient({ initialProducts }: { initialProdu
         <div className="mx-auto w-[52%] max-w-[240px] sm:max-w-[300px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={HERO_IMAGE}
+            src={heroImage}
             alt={TITLE}
             width={1000}
             height={1415}
@@ -115,41 +89,20 @@ export default function KibanCollectorClient({ initialProducts }: { initialProdu
           </div>
 
           <p className="mt-8 text-sm sm:text-base leading-relaxed text-foreground/80">
-            {copy.kibanText}
+            {initialData?.head?.body || copy.kibanText}
           </p>
         </div>
       </section>
 
-      {/* ================= PRODUITS PAR CATÉGORIE ================= */}
-      <div className="relative px-6 pt-16 pb-44">
-        {products.length > 0 && (
-          <>
-            <ProductFilters filters={filters} setFilters={setFilters} />
+      {/* ================= RUBRIQUES (Admin > Rayons & rubriques) ================= */}
+      {products.length > 0 && (
+        <div className="px-6 pt-16">
+          <ProductFilters filters={filters} setFilters={setFilters} />
+        </div>
+      )}
+      <RayonSections sections={initialData?.sections ?? []} products={products} keep={keep} sort={sort} special={lamps} />
 
-            {categories.map((cat, index) => (
-              <section
-                key={cat.id}
-                id={`kiban-${cat.id}`}
-                className="mx-auto w-full max-w-6xl scroll-mt-28 pt-16 sm:pt-24"
-              >
-                <p className="text-[11px] uppercase tracking-[0.3em] opacity-60">
-                  {String(index + 1).padStart(2, "0")}
-                </p>
-                <div className="mt-3 flex items-center justify-between gap-4">
-                  <h2 className="text-3xl font-light tracking-tight sm:text-5xl">{cat.title}</h2>
-                  {/* rangée des lampes : un interrupteur pour toutes les allumer / éteindre */}
-                  {cat.id === "lamps" && <LampSwitch />}
-                </div>
-                <p className="mb-10 mt-4 max-w-md text-sm leading-relaxed opacity-75 sm:text-base">
-                  {cat.body}
-                </p>
-                <Row products={cat.products} />
-              </section>
-            ))}
-          </>
-        )}
-      </div>
-
+      <div className="pb-44" />
       <Footer />
     </>
   )
