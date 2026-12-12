@@ -419,7 +419,7 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
     {brandId === "thewave" && <AutoContrast bg={wc.bg} />}
 
     <div className="max-w-6xl mx-auto py-12 relative top-0 sm:mt-24">
-      <div className="grid md:grid-cols-2 gap-12 lg:gap-24 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-24 items-start">
   
         {/* ================= IMAGES ================= */}
         {/* téléphone : défilement horizontal, la photo suivante dépasse sur le bord ; ordinateur : photos en colonne */}

@@ -47,7 +47,7 @@ export function ChapterBlock({
   const flip = index % 2 === 1
   return (
     <section id={id} className="scroll-mt-24 py-14 sm:py-24">
-      <div className={`mx-auto grid w-11/12 max-w-6xl gap-8 md:items-center md:gap-14 ${image ? "md:grid-cols-2" : ""}`}>
+      <div className={`mx-auto grid w-11/12 max-w-6xl grid-cols-1 gap-8 md:items-center md:gap-14 ${image ? "md:grid-cols-2" : ""}`}>
         {image && (
           <div className={`relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-neutral-200/60 ${flip ? "md:order-2" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
