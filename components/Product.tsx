@@ -1,5 +1,6 @@
 "use client"
 
+import { isFormatType } from "@/lib/productTypes"
 import { useState, useEffect, useMemo, useRef } from "react"
 import WishlistHeart from "@/components/WishlistHeart"
 import Image from "next/image"
@@ -121,6 +122,8 @@ const Product = ({
 
   // Extraire les couleurs uniques depuis les images
   const uniqueColors = useMemo(() => {
+    // produit vendu par format (parfum, thé…) : ses « couleurs » sont des formats, pas de pastilles sur la carte
+    if (isFormatType(product.product_type)) return []
     // toutes les couleurs du produit (celles déclarées sur la fiche d'abord, sinon celles des photos)
     const declared = [...(product.product_colors ?? [])]
       .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
@@ -132,7 +135,7 @@ const Product = ({
     const all = Array.from(new Set([...declared, ...fromImages].map((c) => c.toLowerCase())))
     if (product.variant_color && !all.includes(product.variant_color.toLowerCase())) all.unshift(product.variant_color.toLowerCase())
     return all
-  }, [product.product_colors, product.product_images, product.variant_color])
+  }, [product.product_colors, product.product_images, product.variant_color, product.product_type])
 
   const displayedColors = uniqueColors.slice(0, 4)
   const extraCount = uniqueColors.length - displayedColors.length

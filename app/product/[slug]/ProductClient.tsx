@@ -40,6 +40,7 @@ import { kindOf } from "@/lib/sizeAdvisor"
 import AutoContrast from "@/components/AutoContrast"
 import { getColorCopy } from "@/lib/colorCopy"
 import { getFamilyCopy, isFamilyId } from "@/lib/olfactive"
+import { isFormatType } from "@/lib/productTypes"
 import ProductScent from "@/components/Product/ProductScent"
 import ProductSpecs from "@/components/Product/ProductSpecs"
 import SetPicker, { SetContents } from "@/components/Product/ProductSet"
@@ -159,10 +160,15 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
 
   /* ================= DERIVED DATA ================= */
 
-  const colorList: ProductColor[] = useMemo(
-    () => [...(product?.product_colors ?? [])].sort((a, b) => a.display_order - b.display_order),
-    [product]
-  )
+  // produit vendu par format (parfum, thé, soin…) : chaque « couleur » est un format avec ses propres photos
+  const fmt = isFormatType(product?.product_type)
+  const colorList: ProductColor[] = useMemo(() => {
+    const all = [...(product?.product_colors ?? [])].sort((a, b) => a.display_order - b.display_order)
+    if (!isFormatType(product?.product_type)) return all
+    // un format « pas vendu seul » (réservé aux coffrets) n'apparaît pas sur la fiche
+    const sellable = all.filter((c) => (product?.product_sizes ?? []).some((s) => s.color_id === c.id && s.is_active))
+    return sellable.length ? sellable : all
+  }, [product])
 
   // stock total de chaque couleur (tailles actives)
   const stockByColor = useMemo(() => {
@@ -555,9 +561,29 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
           {hasColors && (
             <div className="grid grid-cols-[6rem_1fr] items-start gap-x-4 border-t border-foreground/15 py-5 sm:grid-cols-[7rem_1fr]">
               <p className="font-info pt-1 text-[11px] font-light uppercase tracking-[0.12em] text-foreground/55">
-                {colorCopy.color}
+                {fmt ? copy.sizeTitle : colorCopy.color}
               </p>
 
+              {fmt ? (
+                // formats : des noms à toucher (100 ml, 10 ml…) ; les photos et le prix suivent le format choisi
+                <div className="flex flex-wrap gap-2">
+                  {colorList.map((c) => {
+                    const isSelected = selectedColor?.id === c.id
+                    const isOut = (stockByColor[c.id] ?? 0) <= 0
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => handleColorClick(c)}
+                        className={`font-info h-10 min-w-[3.5rem] cursor-pointer border px-3 text-xs font-light transition ${isSelected ? "border-foreground bg-foreground text-background" : "border-foreground/25"} ${isOut ? "line-through opacity-50" : ""}`}
+                      >
+                        {c.name}
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : (
               <div>
                 <div className="flex flex-wrap gap-3">
                   {colorList.map((c) => {
@@ -594,11 +620,13 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
                 </div>
                 <p className="font-info mt-2 text-xs font-light text-foreground/60">{selectedColor?.name}</p>
               </div>
+              )}
             </div>
           )}
   
           {/* SIZES */}
-          {canBuy && sizesForColor.length > 0 && (
+          {/* en mode format, le choix se fait au-dessus : la ligne de taille unique serait un doublon */}
+          {canBuy && sizesForColor.length > 0 && !(fmt && hasColors && sizesForColor.length === 1) && (
             <div ref={sizesRef} className="grid scroll-mt-28 grid-cols-[6rem_1fr] items-start gap-x-4 border-t border-foreground/15 py-5 sm:grid-cols-[7rem_1fr]">
               <p className="font-info pt-2 text-[11px] font-light uppercase tracking-[0.12em] text-foreground/55">{copy.sizeTitle ?? t("size")}</p>
 
@@ -719,8 +747,8 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
                 color={
                   hasColors && selectedColor
                     ? {
-                        name: selectedColor.name,
-                        hex: selectedColor.hex,
+                        name: fmt ? "" : selectedColor.name,
+                        hex: fmt ? "" : selectedColor.hex,
                         imageUrl: filteredImages[0]?.url ?? null,
                       }
                     : null
@@ -848,7 +876,7 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
               selectedSizeLabel,
               1500,
               hasColors && selectedColor
-                ? { name: selectedColor.name, hex: selectedColor.hex, imageUrl: filteredImages[0]?.url ?? null }
+                ? { name: fmt ? "" : selectedColor.name, hex: fmt ? "" : selectedColor.hex, imageUrl: filteredImages[0]?.url ?? null }
                 : null
             )
             setBarAdded(true)

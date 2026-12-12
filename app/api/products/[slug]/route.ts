@@ -176,13 +176,25 @@ export async function GET(
   if (specs.set.items.length) {
     const { data: rows } = await supabaseAdmin
       .from("products")
-      .select("id, name, slug, evocation, is_hidden, product_images:product_images!product_images_productId_fkey(url)")
+      .select("id, name, slug, evocation, is_hidden, product_images:product_images!product_images_productId_fkey(url, color), product_colors!product_colors_product_id_fkey(id, name, hex)")
       .in("id", specs.set.items)
     const byId = new Map(((rows ?? []) as any[]).filter((r) => !r.is_hidden).map((r) => [Number(r.id), r]))
     setItems = specs.set.items
       .map((id) => byId.get(id))
       .filter(Boolean)
-      .map((r: any) => ({ id: Number(r.id), name: r.name, slug: r.slug, image: r.product_images?.[0]?.url ?? null, evocation: r.evocation ?? null, detail: specs.set.details[String(r.id)] ?? null }))
+      .map((r: any) => {
+        // le format précis mis dans le set (ex. le 10 ml) : sa photo et son nom, pas ceux du format vendu seul
+        const format = (r.product_colors ?? []).find((c: any) => String(c.id) === specs.set.formats[String(r.id)])
+        const own = format ? (r.product_images ?? []).find((img: any) => img.color && String(img.color).toLowerCase() === String(format.hex).toLowerCase()) : null
+        return {
+          id: Number(r.id),
+          name: r.name,
+          slug: r.slug,
+          image: own?.url ?? r.product_images?.[0]?.url ?? null,
+          evocation: r.evocation ?? null,
+          detail: specs.set.details[String(r.id)] ?? format?.name ?? null,
+        }
+      })
   }
   setItems.push(...specs.set.custom.map((c) => ({ id: c.key, name: c.name, slug: null, image: c.image, evocation: null, detail: c.detail || null })))
 

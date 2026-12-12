@@ -18,6 +18,7 @@ import WaveColorField from "@/components/Admin/WaveColorField"
 import { FAMILY_ADMIN_LIST } from "@/lib/olfactive"
 import ScentEditor from "@/components/Admin/Catalog/ScentEditor"
 import PlacementBox from "@/components/Admin/Catalog/PlacementBox"
+import { isFormatType } from "@/lib/productTypes"
 import { cleanScent, emptyScent, type Scent } from "@/lib/scent"
 import SpecsEditor, { FormatPrices, SetEditor } from "@/components/Admin/Catalog/SpecsEditor"
 import { cleanSpecs, emptySpecs, type Specs } from "@/lib/specs"
@@ -335,6 +336,9 @@ export default function ProductEditor({ id }: { id: string }) {
       setScent(nextScent)
       setSpecs(nextSpecs)
       setForm(nextForm)
+      if (isFormatType(p.product_type)) {
+        for (const c of nextColors) if (c.sizes.length === 1 && c.sizes[0].size.trim()) c.name = c.sizes[0].size
+      }
       setColors(nextColors)
       setInfoBlocks(nextInfo)
       setSizeGuide(p.size_guide_image_url ?? null)
@@ -557,6 +561,31 @@ export default function ProductEditor({ id }: { id: string }) {
     }
   }
 
+  // produit vendu par format (parfum, thé, soin…) : l'onglet « Couleurs & stock » devient « Formats & stock »
+  const fmt = isFormatType(form.product_type)
+
+  /* ---------- Formats (un format = ses photos, son stock, son prix) ---------- */
+  const formatKey = (l: string) => l.trim().toLowerCase().replace(/\s+/g, " ")
+  // le nom du format est aussi le nom de sa ligne de stock
+  const setFormatName = (ci: number, name: string) =>
+    setColors((cur) => cur.map((c, i) => (i === ci ? { ...c, name, sizes: c.sizes.length <= 1 ? [{ ...(c.sizes[0] ?? { stock: 0, is_active: true }), size: name }] : c.sizes } : c)))
+  const setFormatStock = (ci: number, patch: Partial<SizeState>) =>
+    setColors((cur) => cur.map((c, i) => (i === ci ? { ...c, sizes: [{ ...(c.sizes[0] ?? { size: c.name, stock: 0, is_active: true }), ...patch }] } : c)))
+  const setFormatPrice = (name: string, v: string) => {
+    const prices = { ...(specs.prices as Record<string, number | string>) }
+    if (v.trim() === "") delete prices[formatKey(name)]
+    else prices[formatKey(name)] = v
+    setSpecs({ ...specs, prices: prices as Record<string, number> })
+  }
+  const addFormat = () =>
+    setColors((cur) => {
+      const used = new Set(cur.map((c) => c.hex.toLowerCase()))
+      let hex = ""
+      do hex = "#" + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0")
+      while (used.has(hex))
+      return [...cur, { name: "", hex, images: [], sizes: [{ size: "", stock: 0, is_active: true }] }]
+    })
+
   /* ---------- Modifications des couleurs ---------- */
 
   const updateColor = (ci: number, patch: Partial<ColorState>) =>
@@ -580,7 +609,7 @@ export default function ProductEditor({ id }: { id: string }) {
 
   const removeColor = (ci: number) => {
     if (colors.length <= 1) return
-    if (!confirm(`Supprimer la couleur « ${colors[ci].name} », ses images et son stock ?`)) return
+    if (!confirm(`Supprimer ${fmt ? "le format" : "la couleur"} « ${colors[ci].name} », ses images et son stock ?`)) return
     setColors((cur) => cur.filter((_, i) => i !== ci))
   }
 
@@ -693,11 +722,18 @@ export default function ProductEditor({ id }: { id: string }) {
       return notify.error("Prix invalide")
     }
 
+    if (fmt) {
+      const labels = colors.flatMap((c) => c.sizes.map((x) => formatKey(x.size)))
+      if (new Set(labels).size !== labels.length) {
+        setTab("colors")
+        return notify.error("Deux formats portent le même nom")
+      }
+    }
     const hexes = new Set<string>()
     for (const c of colors) {
       if (!c.name.trim()) {
         setTab("colors")
-        return notify.error("Une couleur n'a pas de nom")
+        return notify.error(fmt ? "Un format n'a pas de nom (ex : 100 ml)" : "Une couleur n'a pas de nom")
       }
       if (!HEX_RE.test(c.hex.trim())) {
         setTab("colors")
@@ -894,7 +930,7 @@ export default function ProductEditor({ id }: { id: string }) {
       {/* Onglets */}
       <div className="-mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <div className="inline-flex gap-1 rounded-full bg-[#171717]/[0.05] p-1">
-          {TABS.map((t) => (
+          {TABS.filter((t) => !(fmt && t.id === "look")).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -905,7 +941,7 @@ export default function ProductEditor({ id }: { id: string }) {
                   : "text-[#7a756d] hover:text-[#171717]"
               }`}
             >
-              {t.label}
+              {fmt && t.id === "colors" ? "Formats & stock" : t.label}
             </button>
           ))}
         </div>
@@ -1046,7 +1082,7 @@ export default function ProductEditor({ id }: { id: string }) {
                   onChange={(e) => setField("price", e.target.value)}
                 />
               </Field>
-              <FormatPrices sizes={colors.flatMap((c) => c.sizes.map((x) => x.size))} base={form.price} value={specs} onChange={setSpecs} />
+              {(!fmt || colors.some((c) => c.sizes.length > 1)) && <FormatPrices sizes={colors.flatMap((c) => c.sizes.map((x) => x.size))} base={form.price} value={specs} onChange={setSpecs} />}
               {typeCfg.showGender && (
                 <Field label="Genre">
                   <select
@@ -1234,8 +1270,9 @@ export default function ProductEditor({ id }: { id: string }) {
       {tab === "colors" && (
         <div className="space-y-4">
           <p className="text-sm text-[#7a756d]">
-            Chaque couleur a ses images et son propre stock par {typeCfg.sizeNounAdmin.toLowerCase().replace(/s$/, "")}.
-            Si le produit n'a qu'une couleur, le client ne voit pas de choix de couleur.
+            {fmt
+              ? "Chaque format (100 ml, 10 ml, 50 g…) a ses propres photos, son stock et son prix. Un format « pas vendu seul » n'apparaît pas sur la fiche, mais tu peux le mettre dans un coffret."
+              : `Chaque couleur a ses images et son propre stock par ${typeCfg.sizeNounAdmin.toLowerCase().replace(/s$/, "")}. Si le produit n'a qu'une couleur, le client ne voit pas de choix de couleur.`}
           </p>
 
           {colors.map((c, ci) => {
@@ -1246,7 +1283,39 @@ export default function ProductEditor({ id }: { id: string }) {
             return (
               <Panel key={c.id ?? `new-${ci}`}>
                 {/* En-tête de la couleur */}
-                <div className="flex flex-wrap items-center gap-3">
+                {fmt && (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-end gap-3">
+                      <label className="min-w-[8rem] flex-1">
+                        <span className="mb-1 block text-xs text-[#7a756d]">Format</span>
+                        <input className={INPUT} placeholder="100 ml" value={c.name} onChange={(e) => setFormatName(ci, e.target.value)} />
+                      </label>
+                      {c.sizes.length <= 1 && (
+                        <>
+                          <label className="w-24">
+                            <span className="mb-1 block text-xs text-[#7a756d]">Prix (€)</span>
+                            <input className={INPUT} inputMode="decimal" placeholder={form.price} value={(specs.prices as Record<string, number | string>)[formatKey(c.name)] ?? ""} onChange={(e) => setFormatPrice(c.name, e.target.value)} disabled={!c.name.trim()} />
+                          </label>
+                          <label className="w-20">
+                            <span className="mb-1 block text-xs text-[#7a756d]">Stock</span>
+                            <input className={INPUT} type="number" min={0} inputMode="numeric" value={c.sizes[0]?.stock ?? 0} onChange={(e) => setFormatStock(ci, { stock: Number(e.target.value) })} />
+                          </label>
+                        </>
+                      )}
+                      <AdminButton variant="danger" icon={Trash2} disabled={colors.length <= 1} onClick={() => removeColor(ci)}>
+                        Format
+                      </AdminButton>
+                    </div>
+                    {c.sizes.length <= 1 && (
+                      <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
+                        <input type="checkbox" className="h-4 w-4" checked={c.sizes[0]?.is_active ?? true} onChange={(e) => setFormatStock(ci, { is_active: e.target.checked })} />
+                        Vendu seul sur le site
+                        <span className="text-xs text-[#9a948a]">(décoché : seulement dans un coffret)</span>
+                      </label>
+                    )}
+                  </div>
+                )}
+                <div className={`flex-wrap items-center gap-3 ${fmt ? "hidden" : "flex"}`}>
                   <input
                     type="color"
                     value={pickerValue(c.hex)}
@@ -1397,7 +1466,7 @@ export default function ProductEditor({ id }: { id: string }) {
                           </button>
                         </div>
                         {/* photo à plat ou portée sur mannequin (pour lui / pour elle / pour tous) ; plusieurs photos possibles */}
-                        <div className="mt-2 flex items-center gap-1">
+                        <div className={`mt-2 items-center gap-1 ${fmt ? "hidden" : "flex"}`}>
                           {([
                             ["flat", "À plat"],
                             ["men", "Homme"],
@@ -1431,7 +1500,7 @@ export default function ProductEditor({ id }: { id: string }) {
                             )
                           })}
                         </div>
-                        {wornFor[url] && (
+                        {!fmt && wornFor[url] && (
                           <button
                             type="button"
                             aria-pressed={hoverSet.includes(url)}
@@ -1502,7 +1571,7 @@ export default function ProductEditor({ id }: { id: string }) {
                             >
                               {colors.map((cs, k) => (
                                 <option key={k} value={k}>
-                                  {k === ci ? `Couleur ${cs.name}` : `→ ${cs.name}`}
+                                  {k === ci ? `${fmt ? "Format" : "Couleur"} ${cs.name}` : `→ ${cs.name}`}
                                 </option>
                               ))}
                             </select>
@@ -1522,9 +1591,10 @@ export default function ProductEditor({ id }: { id: string }) {
                   </div>
                 )}
 
-                {/* Tailles et stock de la couleur */}
+                {/* Tailles et stock de la couleur (en mode format : seulement pour un ancien produit à plusieurs lignes) */}
+                <div className={fmt && c.sizes.length <= 1 ? "hidden" : ""}>
                 <p className="mb-2 mt-6 text-xs font-medium text-[#3d3a35]">
-                  {typeCfg.sizeNounAdmin} et stock de cette couleur
+                  {fmt ? "Ces formats partagent les mêmes photos. Pour des photos différentes, crée un format à part." : `${typeCfg.sizeNounAdmin} et stock de cette couleur`}
                 </p>
 
                 <div className="space-y-2">
@@ -1606,18 +1676,19 @@ export default function ProductEditor({ id }: { id: string }) {
                       {typeCfg.presets.length > 3 ? "…" : ""}
                     </AdminButton>
                   )}
-                  {colors.length > 1 && c.sizes.length > 0 && (
+                  {!fmt && colors.length > 1 && c.sizes.length > 0 && (
                     <AdminButton icon={Copy} onClick={() => copySizesToOthers(ci)}>
                       Copier ces tailles vers les autres couleurs
                     </AdminButton>
                   )}
                 </div>
+                </div>
               </Panel>
             )
           })}
 
-          <AdminButton icon={Plus} onClick={addColor}>
-            Ajouter une couleur
+          <AdminButton icon={Plus} onClick={fmt ? addFormat : addColor}>
+            {fmt ? "Ajouter un format" : "Ajouter une couleur"}
           </AdminButton>
         </div>
       )}

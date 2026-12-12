@@ -1,8 +1,8 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react"
-import { errorMessage, notify } from "@/lib/adminApi"
+import { api, errorMessage, notify } from "@/lib/adminApi"
 import { uploadStoryFile } from "@/lib/storyUpload"
 import { MOMENTS, SKINS, THEINE, ZONES, type Moment, type Specs } from "@/lib/specs"
 import ProductPicker, { type PickerProduct } from "@/components/Admin/Pages/ProductPicker"
@@ -254,19 +254,54 @@ export function SetEditor({ value, onChange, products, selfId }: { value: Specs;
         <ProductPicker products={list} value={set.items} onChange={(ids) => patch({ items: ids.slice(0, 30) })} />
         {set.items.length > 0 && (
           <div className="mt-3 space-y-2">
-            <p className={LABEL}>Format de chaque produit dans le set (vide = rien d'affiché)</p>
+            <p className={LABEL}>Quel format de chaque produit est dans le set ? Sa photo et son nom s'affichent sur le coffret.</p>
             {set.items.map((id) => {
               const p = products.find((x) => x.id === id)
               return (
-                <label key={id} className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-sm">{p?.name ?? `Produit ${id}`}</span>
-                  <input value={set.details[String(id)] ?? ""} onChange={(e) => patch({ details: { ...set.details, [String(id)]: e.target.value } })} maxLength={60} placeholder="10 ml" aria-label={`Format de ${p?.name ?? "ce produit"} dans le set`} className="h-11 w-28 shrink-0 rounded-lg border border-[#e0dbd3] bg-white px-3 text-[16px] outline-none" />
-                </label>
+                <div key={id} className="rounded-2xl border border-[#e9e5df] bg-white p-2.5">
+                  <p className="mb-2 truncate text-sm font-medium">{p?.name ?? `Produit ${id}`}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <FormatSelect
+                      productId={id}
+                      value={set.formats[String(id)] ?? ""}
+                      onChange={(formatId, formatName) => {
+                        const formats = { ...set.formats }
+                        if (formatId) formats[String(id)] = formatId
+                        else delete formats[String(id)]
+                        // le nom du format choisi devient le texte affiché (modifiable à droite)
+                        patch({ formats, details: { ...set.details, [String(id)]: formatName || set.details[String(id)] || "" } })
+                      }}
+                    />
+                    <input value={set.details[String(id)] ?? ""} onChange={(e) => patch({ details: { ...set.details, [String(id)]: e.target.value } })} maxLength={60} placeholder="Texte affiché (10 ml)" aria-label={`Format affiché de ${p?.name ?? "ce produit"} dans le set`} className="h-11 min-w-0 flex-1 rounded-lg border border-[#e0dbd3] bg-white px-3 text-[16px] outline-none" />
+                  </div>
+                </div>
               )
             })}
           </div>
         )}
       </div>
     </div>
+  )
+}
+
+/* Les formats d'un produit (100 ml, 10 ml…), y compris ceux qui ne sont pas vendus seuls. */
+function FormatSelect({ productId, value, onChange }: { productId: number; value: string; onChange: (formatId: string, formatName: string) => void }) {
+  const [formats, setFormats] = useState<{ id: string; name: string }[] | null>(null)
+  useEffect(() => {
+    let off = false
+    api
+      .get<{ product_colors?: { id: string; name: string; display_order?: number }[] }>(`/api/admin/products/${productId}`)
+      .then((p) => { if (!off) setFormats([...(p.product_colors ?? [])].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0)).map((c) => ({ id: String(c.id), name: c.name }))) })
+      .catch(() => { if (!off) setFormats([]) })
+    return () => { off = true }
+  }, [productId])
+  if (!formats) return <span className="text-xs text-[#9a948a]">Formats…</span>
+  // un seul format : rien à choisir
+  if (formats.length < 2) return null
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value, formats.find((f) => f.id === e.target.value)?.name ?? "")} aria-label="Format dans le set" className="h-11 rounded-lg border border-[#e0dbd3] bg-white px-2 text-[16px]">
+      <option value="">Format principal</option>
+      {formats.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+    </select>
   )
 }
