@@ -35,8 +35,12 @@ export type BurnSpecs = {
   pieces?: number // nombre de pièces dans la boîte
   moments?: Moment[]
 }
-/** Un set : "fixed" = contenu fixe ; "pick" = le client choisit « count » produits parmi « items ». Prix = prix du produit. */
-export type SetSpecs = { mode: "fixed" | "pick"; items: number[]; count: number }
+/** Un set : "fixed" = contenu fixe ; "pick" = le client choisit « count » éléments. Prix = prix du produit.
+    Le contenu mélange deux sortes d'éléments :
+    - items : des produits du site (details = leur format DANS le set, par ex. « 10 ml », quand il diffère de celui vendu) ;
+    - custom : des éléments qui ne sont pas vendus seuls sur le site (un format voyage, un accessoire…). Leur « key » est négative. */
+export type SetCustom = { key: number; name: string; detail: string; image: string | null }
+export type SetSpecs = { mode: "fixed" | "pick"; items: number[]; count: number; details: Record<string, string>; custom: SetCustom[] }
 export type Specs = {
   set: SetSpecs
   tea: TeaSpecs
@@ -114,7 +118,7 @@ const TITLES: Record<string, Lang> = {
 }
 export const st = (k: keyof typeof TITLES, locale: string) => pick(TITLES[k], locale)
 
-export const emptySpecs = (): Specs => ({ set: { mode: "fixed", items: [], count: 0 }, tea: {}, care: {}, burn: {}, prices: {}, content: { origin: "", ingredients: "", texture: "", safety: "", ritual: [] } })
+export const emptySpecs = (): Specs => ({ set: { mode: "fixed", items: [], count: 0, details: {}, custom: [] }, tea: {}, care: {}, burn: {}, prices: {}, content: { origin: "", ingredients: "", texture: "", safety: "", ritual: [] } })
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "")
 const num = (v: unknown, min: number, max: number, dec = 0) => {
@@ -173,11 +177,23 @@ export function cleanSpecs(raw: unknown): Specs {
   if (pieces !== undefined) out.burn.pieces = pieces
   if (pickMoments(b.moments).length) out.burn.moments = pickMoments(b.moments)
 
-  const rs = (r.set ?? {}) as Record<string, unknown>
-  const items = Array.from(new Set((Array.isArray(rs.items) ? rs.items : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))).slice(0, 30)
+  const rs = (r.set ?? {}) as Record<string, any>
+  const items = Array.from(new Set((Array.isArray(rs.items) ? rs.items : []).map(Number).filter((n: number) => Number.isInteger(n) && n > 0))).slice(0, 30) as number[]
+  const custom: SetCustom[] = (Array.isArray(rs.custom) ? rs.custom : [])
+    .map((c: any) => ({ name: str(c?.name, 80), detail: str(c?.detail, 60), image: /^https?:\/\//.test(str(c?.image, 600)) ? str(c?.image, 600) : null }))
+    .filter((c: { name: string }) => c.name)
+    .slice(0, 30)
+    // clé négative, stable d'un enregistrement à l'autre tant que l'ordre ne change pas
+    .map((c: Omit<SetCustom, "key">, i: number) => ({ key: -(i + 1), ...c }))
+  const details: Record<string, string> = {}
+  for (const id of items) {
+    const d = str(rs.details?.[id], 60)
+    if (d) details[String(id)] = d
+  }
+  const total = items.length + custom.length
   const mode = rs.mode === "pick" ? "pick" : "fixed"
-  const count = mode === "pick" ? Math.max(1, Math.min(items.length || 1, Math.round(Number(rs.count)) || 1)) : 0
-  out.set = { mode, items, count }
+  const count = mode === "pick" ? Math.max(1, Math.min(total || 1, Math.round(Number(rs.count)) || 1)) : 0
+  out.set = { mode, items, count, details, custom }
 
   if (r.prices && typeof r.prices === "object" && !Array.isArray(r.prices)) {
     for (const [k, v] of Object.entries(r.prices as Record<string, unknown>).slice(0, 30)) {
@@ -201,7 +217,7 @@ export const hasTea = (s: Specs) => Object.keys(s.tea).length > 0
 export const hasSpecs = (s: Specs | null | undefined) =>
   !!s &&
   (hasTea(s) ||
-    s.set.items.length > 0 ||
+    s.set.items.length + s.set.custom.length > 0 ||
     Object.keys(s.care).length > 0 ||
     Object.keys(s.burn).length > 0 ||
     Object.keys(s.prices).length > 0 ||
@@ -246,11 +262,14 @@ export function unitPrice(sizeLabel: string | null | undefined, price: number): 
 }
 
 /* ---------- sets ---------- */
-/** Dans le panier, un set composé porte ses choix dans l'identifiant du format : « <format>|12-45-78 ». */
-export const packChoice = (sizeId: string, ids: number[]) => `${sizeId}|${[...ids].sort((a, b) => a - b).join("-")}`
+/** Dans le panier, un set composé porte ses choix dans l'identifiant du format : « <format>|12.45.-1 »
+    (nombre positif = produit du site, négatif = élément hors catalogue du set). */
+export const packChoice = (sizeId: string, ids: number[]) => `${sizeId}|${[...ids].sort((a, b) => a - b).join(".")}`
 export function unpackChoice(raw: string): { sizeId: string; ids: number[] } {
   const [sizeId, rest = ""] = raw.split("|")
-  const ids = rest.split("-").map(Number).filter((n) => Number.isInteger(n) && n > 0)
+  // ancien format des tout premiers paniers : « 12-45-78 »
+  const parts = rest.includes(".") || /^-?\d+$/.test(rest) ? rest.split(".") : rest.split("-")
+  const ids = parts.map(Number).filter((n) => Number.isInteger(n) && n !== 0)
   return { sizeId, ids }
 }
 

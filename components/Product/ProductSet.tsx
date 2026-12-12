@@ -8,7 +8,7 @@ import { useCart } from "@/context/CartContext"
 import { packChoice, st, type SetSpecs } from "@/lib/specs"
 import type { ProductType } from "@/types/product"
 
-type Item = { id: number; name: string; slug: string; image: string | null; evocation: string | null }
+type Item = { id: number; name: string; slug: string | null; image: string | null; evocation: string | null; detail?: string | null }
 const H2 = "mb-4 text-[11px] font-light uppercase tracking-[0.3em] opacity-60"
 
 /* Contenu d'un set à contenu fixe : la liste de ce qu'il contient, avec un lien vers chaque produit. */
@@ -21,13 +21,24 @@ export function SetContents({ items }: { items: Item[] }) {
       <ul className="space-y-3">
         {items.map((it) => (
           <li key={it.id}>
-            <Link href={`/product/${it.slug}`} style={{ color: "inherit" }} className="flex items-center gap-4 transition hover:opacity-70">
-              {it.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={it.image} alt="" loading="lazy" className="h-16 w-12 shrink-0 object-cover" /> : <span className="h-16 w-12 shrink-0 bg-foreground/10" />}
-              <span className="min-w-0">
-                <span className="block truncate text-[13px] font-light uppercase tracking-[0.12em]">{it.name}</span>
-                {it.evocation && <span className="mt-0.5 block truncate text-xs font-light italic opacity-60">{it.evocation}</span>}
-              </span>
-            </Link>
+            {(() => {
+              const row = (
+                <>
+                  {it.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={it.image} alt="" loading="lazy" className="h-16 w-12 shrink-0 object-cover" /> : <span className="h-16 w-12 shrink-0 bg-foreground/10" />}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-light uppercase tracking-[0.12em]">{it.name}</span>
+                    {it.evocation && <span className="mt-0.5 block truncate text-xs font-light italic opacity-60">{it.evocation}</span>}
+                  </span>
+                  {it.detail && <span className="font-info shrink-0 text-[11px] font-light opacity-60">{it.detail}</span>}
+                </>
+              )
+              // un élément qui n'est pas vendu seul n'a pas de page : pas de lien
+              return it.slug ? (
+                <Link href={`/product/${it.slug}`} style={{ color: "inherit" }} className="flex items-center gap-4 transition hover:opacity-70">{row}</Link>
+              ) : (
+                <div className="flex items-center gap-4">{row}</div>
+              )
+            })()}
           </li>
         ))}
       </ul>
@@ -78,6 +89,7 @@ export default function SetPicker({ product, items, set, size, preorder }: { pro
                   {on && <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-background text-foreground"><Check size={13} strokeWidth={1.6} /></span>}
                 </span>
                 <span className="mt-2 block text-[11px] font-light uppercase leading-tight tracking-[0.1em]">{it.name}</span>
+                {it.detail && <span className="font-info mt-0.5 block text-[10px] font-light opacity-55">{it.detail}</span>}
               </button>
             </li>
           )

@@ -170,8 +170,9 @@ export async function GET(
 
   const specs = cleanSpecs((product as any).specs)
 
-  // contenu d'un set : nom, lien et photo de chaque produit, dans l'ordre choisi dans l'admin
-  let setItems: { id: number; name: string; slug: string; image: string | null; evocation: string | null }[] = []
+  // contenu d'un set, dans l'ordre : les produits du site (avec leur format dans le set), puis les éléments hors catalogue
+  type SetItem = { id: number; name: string; slug: string | null; image: string | null; evocation: string | null; detail: string | null }
+  let setItems: SetItem[] = []
   if (specs.set.items.length) {
     const { data: rows } = await supabaseAdmin
       .from("products")
@@ -181,8 +182,9 @@ export async function GET(
     setItems = specs.set.items
       .map((id) => byId.get(id))
       .filter(Boolean)
-      .map((r: any) => ({ id: Number(r.id), name: r.name, slug: r.slug, image: r.product_images?.[0]?.url ?? null, evocation: r.evocation ?? null }))
+      .map((r: any) => ({ id: Number(r.id), name: r.name, slug: r.slug, image: r.product_images?.[0]?.url ?? null, evocation: r.evocation ?? null, detail: specs.set.details[String(r.id)] ?? null }))
   }
+  setItems.push(...specs.set.custom.map((c) => ({ id: c.key, name: c.name, slug: null, image: c.image, evocation: null, detail: c.detail || null })))
 
   /* ================= RESPONSE ================= */
 

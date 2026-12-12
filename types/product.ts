@@ -60,7 +60,7 @@ export type ProductType = {
   evocation?: string | null;
   scent?: import("@/lib/scent").Scent | null;
   specs?: import("@/lib/specs").Specs | null;
-  set_items?: { id: number; name: string; slug: string; image: string | null; evocation: string | null }[];
+  set_items?: { id: number; name: string; slug: string | null; image: string | null; evocation: string | null; detail: string | null }[];
   release_date?: string | null;
   category: string;
   colors: number;

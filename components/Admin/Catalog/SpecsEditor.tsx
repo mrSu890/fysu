@@ -1,6 +1,9 @@
 "use client"
 
+import { useRef, useState } from "react"
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react"
+import { errorMessage, notify } from "@/lib/adminApi"
+import { uploadStoryFile } from "@/lib/storyUpload"
 import { MOMENTS, SKINS, THEINE, ZONES, type Moment, type Specs } from "@/lib/specs"
 import ProductPicker, { type PickerProduct } from "@/components/Admin/Pages/ProductPicker"
 
@@ -180,33 +183,89 @@ export function FormatPrices({ sizes, base, value, onChange }: { sizes: string[]
   )
 }
 
-/* Set / coffret : contenu fixe, ou « N au choix » parmi une liste. Le prix du set est le prix du produit. */
+/* Set / coffret : contenu fixe, ou « N au choix ». Le prix du set est le prix du produit.
+   Le contenu peut mélanger des produits du site (avec leur format dans le set, par ex. « 10 ml »)
+   et des éléments qui ne sont pas vendus seuls (formats voyage, accessoires…). */
 export function SetEditor({ value, onChange, products, selfId }: { value: Specs; onChange: (s: Specs) => void; products: PickerProduct[]; selfId: number }) {
   const set = value.set
   const patch = (p: Partial<Specs["set"]>) => onChange({ ...value, set: { ...set, ...p } })
   // un set ne peut pas se contenir lui-même
   const list = products.filter((p) => p.id !== selfId)
+  const total = set.items.length + set.custom.length
+  const [busy, setBusy] = useState<number | null>(null)
+  const file = useRef<HTMLInputElement>(null)
+  const target = useRef(-1)
+  const setCustom = (i: number, p: Partial<Specs["set"]["custom"][number]>) => patch({ custom: set.custom.map((c, j) => (j === i ? { ...c, ...p } : c)) })
+
+  async function pickImage(f: File | undefined) {
+    const i = target.current
+    if (!f || i < 0) return
+    setBusy(i)
+    try { setCustom(i, { image: await uploadStoryFile(f, "story-media") }) } catch (e) { notify.error(errorMessage(e)) } finally { setBusy(null); if (file.current) file.current.value = "" }
+  }
+
   return (
-    <div className="space-y-4 sm:col-span-2">
+    <div className="space-y-5 sm:col-span-2">
       <div>
         <p className="mb-1 text-sm font-medium">Contenu du set</p>
         <p className="mb-3 text-xs text-[#9a948a]">Le prix du set est le prix indiqué plus haut. Son stock se règle dans ses formats, comme un produit normal.</p>
         <div className="flex gap-2">
           {([["fixed", "Contenu fixe"], ["pick", "Au choix du client"]] as const).map(([id, label]) => (
-            <button key={id} type="button" onClick={() => patch({ mode: id, count: id === "pick" ? Math.max(1, set.count || Math.min(3, set.items.length || 3)) : 0 })} aria-pressed={set.mode === id} className={`h-11 flex-1 rounded-xl text-sm ${set.mode === id ? "bg-[#171717] text-white" : "bg-white ring-1 ring-[#e0dbd3]"}`}>{label}</button>
+            <button key={id} type="button" onClick={() => patch({ mode: id, count: id === "pick" ? Math.max(1, set.count || Math.min(3, total || 3)) : 0 })} aria-pressed={set.mode === id} className={`h-11 flex-1 rounded-xl text-sm ${set.mode === id ? "bg-[#171717] text-white" : "bg-white ring-1 ring-[#e0dbd3]"}`}>{label}</button>
           ))}
         </div>
       </div>
       {set.mode === "pick" && (
         <label className="block">
-          <span className={LABEL}>Nombre de produits à choisir</span>
+          <span className={LABEL}>Nombre d'éléments à choisir</span>
           <input inputMode="numeric" value={set.count || ""} onChange={(e) => patch({ count: Math.max(0, Math.min(30, Number(e.target.value.replace(/\D/g, "")) || 0)) })} className={INPUT} />
-          {set.count > set.items.length && <span className="mt-1 block text-xs text-[#b3261e]">Il faut proposer au moins {set.count} produits dans la liste ci-dessous.</span>}
+          {set.count > total && <span className="mt-1 block text-xs text-[#b3261e]">Il faut proposer au moins {set.count} éléments ci-dessous.</span>}
         </label>
       )}
+
       <div>
-        <p className={LABEL}>{set.mode === "pick" ? "Produits proposés au choix" : "Produits dans le set"} ({set.items.length})</p>
+        <p className="mb-1 text-sm font-medium">Éléments qui ne sont pas vendus seuls ({set.custom.length})</p>
+        <p className="mb-3 text-xs text-[#9a948a]">Par exemple les flacons d'un travel set : un nom, un format, une photo. Ils n'ont pas de page sur le site.</p>
+        <input ref={file} type="file" accept="image/*" hidden onChange={(e) => pickImage(e.target.files?.[0])} />
+        <div className="space-y-2">
+          {set.custom.map((c, i) => (
+            <div key={i} className="flex items-center gap-2 rounded-2xl border border-[#e9e5df] bg-white p-2">
+              <button type="button" onClick={() => { target.current = i; file.current?.click() }} disabled={busy !== null} aria-label={c.image ? "Changer la photo" : "Ajouter une photo"} className="relative flex h-14 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#f0ece5] text-[#9a948a]">
+                {c.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={c.image} alt="" className="h-full w-full object-cover" /> : <Plus size={16} />}
+                {busy === i && <span className="absolute inset-0 flex items-center justify-center bg-white/70 text-[10px] text-[#171717]">…</span>}
+              </button>
+              <div className="grid min-w-0 flex-1 grid-cols-[1fr_5.5rem] gap-2">
+                <input value={c.name} onChange={(e) => setCustom(i, { name: e.target.value })} maxLength={80} placeholder="Saudade" aria-label="Nom" className="h-11 min-w-0 rounded-lg bg-[#f5f2ec] px-3 text-[16px] outline-none" />
+                <input value={c.detail} onChange={(e) => setCustom(i, { detail: e.target.value })} maxLength={60} placeholder="10 ml" aria-label="Format" className="h-11 min-w-0 rounded-lg bg-[#f5f2ec] px-3 text-[16px] outline-none" />
+              </div>
+              <button type="button" aria-label={`Retirer ${c.name || "cet élément"}`} onClick={() => patch({ custom: set.custom.filter((_, j) => j !== i) })} className="shrink-0 rounded-full p-2 text-[#b3261e]"><Trash2 size={14} /></button>
+            </div>
+          ))}
+        </div>
+        {set.custom.length < 30 && (
+          <button type="button" onClick={() => patch({ custom: [...set.custom, { key: -(set.custom.length + 1), name: "", detail: "", image: null }] })} className="mt-3 flex items-center gap-1.5 rounded-full bg-[#171717] px-4 py-2.5 text-sm text-white"><Plus size={15} />Ajouter un élément</button>
+        )}
+        {set.custom.some((c) => !c.name.trim()) && <p className="mt-2 text-xs text-[#b3261e]">Un élément sans nom ne sera pas enregistré.</p>}
+      </div>
+
+      <div>
+        <p className="mb-1 text-sm font-medium">Produits du site dans le set ({set.items.length})</p>
+        <p className="mb-3 text-xs text-[#9a948a]">Facultatif. La fiche du set renvoie vers leur page.</p>
         <ProductPicker products={list} value={set.items} onChange={(ids) => patch({ items: ids.slice(0, 30) })} />
+        {set.items.length > 0 && (
+          <div className="mt-3 space-y-2">
+            <p className={LABEL}>Format de chaque produit dans le set (vide = rien d'affiché)</p>
+            {set.items.map((id) => {
+              const p = products.find((x) => x.id === id)
+              return (
+                <label key={id} className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate text-sm">{p?.name ?? `Produit ${id}`}</span>
+                  <input value={set.details[String(id)] ?? ""} onChange={(e) => patch({ details: { ...set.details, [String(id)]: e.target.value } })} maxLength={60} placeholder="10 ml" aria-label={`Format de ${p?.name ?? "ce produit"} dans le set`} className="h-11 w-28 shrink-0 rounded-lg border border-[#e0dbd3] bg-white px-3 text-[16px] outline-none" />
+                </label>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )
