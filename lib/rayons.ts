@@ -46,7 +46,6 @@ export const BUILTIN_LABELS: Record<string, Lang> = {
   vestiaire: { fr: "Vêtements", en: "Clothing", nl: "Kleding", ja: "ウェア", de: "Kleidung", es: "Ropa", it: "Abbigliamento", pt: "Roupa" },
   kiban: { fr: "Kibans", en: "Kibans", nl: "Kibans", ja: "Kiban", de: "Kibans", es: "Kibans", it: "Kiban", pt: "Kibans" },
   objets: { fr: "Objets de design", en: "Design objects", nl: "Designobjecten", ja: "デザインオブジェ", de: "Designobjekte", es: "Objetos de diseño", it: "Oggetti di design", pt: "Objetos de design" },
-  lampes: { fr: "Lampes", en: "Lamps", nl: "Lampen", ja: "ランプ", de: "Lampen", es: "Lámparas", it: "Lampade", pt: "Candeeiros" },
   "kiban-vetements": { fr: "Vêtements", en: "Clothing", nl: "Kleding", ja: "ウェア", de: "Kleidung", es: "Ropa", it: "Abbigliamento", pt: "Roupa" },
   "kiban-accessoires": { fr: "Accessoires", en: "Accessories", nl: "Accessoires", ja: "アクセサリー", de: "Accessoires", es: "Accesorios", it: "Accessori", pt: "Acessórios" },
 }
@@ -72,8 +71,7 @@ export function defaultRayons(): RayonsSettings {
       sec("coffrets", "fygrances", ["set"]),
       sec("vestiaire", "clothing", ["clothing", "shoes", "accessory"]),
       sec("kiban", "kiban", ["kiban"]),
-      sec("objets", "kiban", ["collector"]),
-      sec("lampes", "kiban", ["lamp"]),
+      sec("objets", "kiban", ["collector", "lamp"]),
       sec("kiban-vetements", "kiban", ["clothing", "shoes"]),
       sec("kiban-accessoires", "kiban", ["accessory"]),
     ],
@@ -113,6 +111,14 @@ export function cleanRayons(raw: unknown): RayonsSettings {
       types: (Array.isArray(x?.types) ? x.types : []).filter((t: unknown): t is string => typeof t === "string" && /^[a-z]{2,20}$/.test(t)).slice(0, 15),
       order: (Array.isArray(x?.order) ? x.order : []).map(Number).filter((n: number) => Number.isInteger(n) && n > 0).slice(0, 500),
     })
+  }
+  // les lampes font partie des objets de design : l'ancienne rubrique « Lampes » de départ rejoint « Objets de design »
+  const lampes = sections.find((s) => s.id === "lampes" && !s.title)
+  const objets = sections.find((s) => s.id === "objets")
+  if (lampes && objets) {
+    objets.types = Array.from(new Set([...objets.types, ...lampes.types]))
+    objets.order = [...objets.order, ...lampes.order.filter((id) => !objets.order.includes(id))]
+    sections.splice(sections.indexOf(lampes), 1)
   }
   const h = (r.heads ?? {}) as Record<string, unknown>
   return { heads: { fygrances: head(h.fygrances), clothing: head(h.clothing), kiban: head(h.kiban) }, sections }

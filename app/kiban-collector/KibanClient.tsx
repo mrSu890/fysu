@@ -49,9 +49,9 @@ export default function KibanCollectorClient({ initialData }: { initialData: Kib
     return out
   }
 
-  // rubrique de lampes : un interrupteur pour toutes les allumer / éteindre
+  // rubrique qui contient des lampes (Objets de design) : un interrupteur pour toutes les allumer / éteindre
   const lamps = (_s: RayonSection, list: any[]) =>
-    list.length > 0 && list.every((p) => p.product_type === "lamp") ? (
+    list.some((p) => p.product_type === "lamp") ? (
       <div>
         <div className="mb-6 flex justify-end">
           <LampSwitch />
