@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic"
 
 /* Chapitres de la page FY'grances (la protection admin est faite par le middleware) */
 
-const IDS = ["parfums", "soins", "maison"] as const
+const IDS = ["parfums", "thes", "soins", "maison"] as const
 
 export async function GET() {
   const { data, error } = await supabaseAdmin

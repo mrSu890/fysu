@@ -19,8 +19,9 @@ import SectionTitle from "@/components/SectionTitle"
 const LINE = "color-mix(in srgb, currentColor 22%, transparent)"
 
 // quel type de produit va dans quel chapitre
-const CHAPTER_TYPES: { id: "parfums" | "soins" | "maison"; types: string[] }[] = [
+const CHAPTER_TYPES: { id: "parfums" | "thes" | "soins" | "maison"; types: string[] }[] = [
   { id: "parfums", types: ["fragrance"] },
+  { id: "thes", types: ["tea"] },
   { id: "soins", types: ["skincare"] },
   { id: "maison", types: ["home", "other"] },
 ]
