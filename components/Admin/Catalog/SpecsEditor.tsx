@@ -219,7 +219,8 @@ export function SetEditor({ value, onChange, products, selfId }: { value: Specs;
         <label className="block">
           <span className={LABEL}>Nombre d'éléments à choisir</span>
           <input inputMode="numeric" value={set.count || ""} onChange={(e) => patch({ count: Math.max(0, Math.min(30, Number(e.target.value.replace(/\D/g, "")) || 0)) })} className={INPUT} />
-          {set.count > total && <span className="mt-1 block text-xs text-[#b3261e]">Il faut proposer au moins {set.count} éléments ci-dessous.</span>}
+          <span className="mt-1 block text-xs text-[#9a948a]">Le client peut prendre plusieurs fois le même élément.</span>
+          {total === 0 && <span className="mt-1 block text-xs text-[#b3261e]">Ajoute au moins un élément ci-dessous.</span>}
         </label>
       )}
 
