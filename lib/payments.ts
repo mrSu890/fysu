@@ -145,14 +145,20 @@ export async function validateCheckoutCart(cart: unknown): Promise<{
     // Set « N au choix » : les produits choisis sont revérifiés ici (bonne quantité, tous dans la liste du set, tous en vente)
     let choiceLabel = "";
     const set = cleanSpecs(product.specs).set;
-    if (set.mode === "pick" && set.items.length > 0) {
+    if (set.mode === "pick" && set.items.length + set.custom.length > 0) {
       const unique = Array.from(new Set(item.choices));
-      if (unique.length !== set.count || unique.some((id) => !set.items.includes(id))) {
+      const allowed = new Set<number>([...set.items, ...set.custom.map((c) => c.key)]);
+      if (unique.length !== set.count || unique.some((id) => !allowed.has(id))) {
         return { ok: false, status: 400, error: `Choose ${set.count} items for ${product.name}` };
       }
-      const { data: chosen } = await supabaseAdmin.from("products").select("id, name, is_hidden").in("id", unique);
-      const names = new Map(((chosen ?? []) as { id: number; name: string; is_hidden: boolean | null }[]).filter((c) => !c.is_hidden).map((c) => [c.id, c.name]));
-      if (names.size !== unique.length) {
+      // produits du site : ils doivent toujours exister et être en vente ; éléments hors catalogue : leur nom vient du set
+      const productIds = unique.filter((id) => id > 0);
+      const names = new Map<number, string>(set.custom.map((c) => [c.key, c.name]));
+      if (productIds.length) {
+        const { data: chosen } = await supabaseAdmin.from("products").select("id, name, is_hidden").in("id", productIds);
+        for (const c of (chosen ?? []) as { id: number; name: string; is_hidden: boolean | null }[]) if (!c.is_hidden) names.set(Number(c.id), c.name);
+      }
+      if (unique.some((id) => !names.has(id))) {
         return { ok: false, status: 400, error: `An item chosen for ${product.name} is no longer available` };
       }
       // le choix suit la commande partout (Stripe, commande, mails) à côté du format
