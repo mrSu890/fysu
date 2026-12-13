@@ -18,19 +18,27 @@ type HeroMedia = {
 const SLIDE_DURATION = 6000; // ms
 
 // Pages vers lesquelles renvoient les deux images (à adapter si les adresses diffèrent)
-const LEFT_LINK = "/for-him";
-const RIGHT_LINK = "/for-her";
+// liens sous le texte : les trois rayons, du bien-être au vêtement
+const RAYON_LINKS = [
+  { href: "/fygrances", label: "FY'grances" },
+  { href: "/kiban-collector", label: "Kiban Collector" },
+  { href: "/clothing", label: "Clothing" },
+];
 
 /* ====================================================================
    TEXTE DE LA PREMIÈRE PAGE (facile à modifier)
    ==================================================================== */
 const PRONUNCIATION = "/faɪ.su/"; // transcription phonétique (API)
 const INTRO: Record<string, string> = {
-  fr: "FYSU est une maison de vêtements, de parfums et de sons. Des pièces faites pour être gardées et portées.",
-  en: "FYSU is a house of clothing, scent and sound. Pieces made to be kept and lived in.",
-  nl: "FYSU is een huis van kleding, geur en geluid. Stukken gemaakt om te bewaren en te dragen.",
-  ja: "FYSUは、服と香りと音をつくるメゾン。長く着るためのピース。",
-};
+  fr: "FYSU est une maison du bien-être : des parfums, des thés, des soins et des objets pour la maison. Et des vêtements faits pour le confort.",
+  en: "FYSU is a house of wellbeing: fragrances, teas, care and objects for the home. And clothing made for comfort.",
+  nl: "FYSU is een huis van welzijn: geuren, thee, verzorging en objecten voor thuis. En kleding gemaakt voor comfort.",
+  ja: "FYSUは、心地よさのためのメゾン。香り、お茶、ケア、暮らしのオブジェ。そして、着心地のための服。",
+  de: "FYSU ist ein Haus des Wohlbefindens: Düfte, Tees, Pflege und Objekte für Zuhause. Und Kleidung, gemacht für Komfort.",
+  es: "FYSU es una casa del bienestar: perfumes, tés, cuidados y objetos para el hogar. Y ropa hecha para la comodidad.",
+  it: "FYSU è una casa del benessere: profumi, tè, cura e oggetti per la casa. E abiti pensati per il comfort.",
+  pt: "A FYSU é uma casa de bem-estar: perfumes, chás, cuidados e objetos para a casa. E roupa feita para o conforto.",
+}
 
 const isVideoMedia = (item: HeroMedia) =>
   item.media_type === "video" || /\.(mp4|webm|mov)$/i.test(item.media_path);
@@ -161,7 +169,7 @@ export default HomeHero;
    ==================================================================== */
 export function HomeIntroText() {
   const locale = useLocale();
-  const intro = INTRO[locale] ?? INTRO.en;
+  const intro = INTRO[locale] ?? INTRO[locale.split("-")[0]] ?? INTRO.en;
 
   return (
     <section data-no-reveal className="relative w-full px-7 pb-20 pt-4 text-left sm:px-14 lg:px-20">
@@ -186,13 +194,12 @@ export function HomeIntroText() {
       </div>
 
       <IntroReveal className="mt-14" delay={0.4}>
-        <div className="font-info flex gap-8 text-[11px] font-light uppercase tracking-[0.06em] text-foreground/60">
-          <Link href={LEFT_LINK} className="transition-opacity hover:opacity-60">
-            {fixedTitle("For him", locale) ?? "For him"}
-          </Link>
-          <Link href={RIGHT_LINK} className="transition-opacity hover:opacity-60">
-            {fixedTitle("For her", locale) ?? "For her"}
-          </Link>
+        <div className="font-info flex flex-wrap gap-x-8 gap-y-3 text-[11px] font-light uppercase tracking-[0.06em] text-foreground/60">
+          {RAYON_LINKS.map((l) => (
+            <Link key={l.href} href={l.href} className="transition-opacity hover:opacity-60">
+              {l.label}
+            </Link>
+          ))}
         </div>
       </IntroReveal>
     </section>

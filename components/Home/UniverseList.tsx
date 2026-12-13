@@ -27,15 +27,15 @@ const CLOSE: Record<string, string> = { fr: "Fermer", nl: "Sluiten", ja: "閉じ
 
 const DEFAULTS: Record<string, Universe[]> = {
   fr: [
-    { id: "kiban", label: "Kiban Collector", href: "/kiban-collector", image: "", text: "La ligne nocturne de FYSU." },
     { id: "fygrances", label: "FY'grances", href: "/fygrances", image: "", text: "Les parfums de la maison." },
+    { id: "kiban", label: "Kiban Collector", href: "/kiban-collector", image: "", text: "La ligne nocturne de FYSU." },
     { id: "music", label: "Musique", href: "/music", image: "", text: "Les sorties et les albums." },
     { id: "arcade", label: "Arcade", href: "/games", image: "", text: "Les jeux hors-ligne FYSU." },
     { id: "about", label: "À propos", href: "/about", image: "", text: "L'histoire de FYSU." },
   ],
   en: [
-    { id: "kiban", label: "Kiban Collector", href: "/kiban-collector", image: "", text: "FYSU's night line." },
     { id: "fygrances", label: "FY'grances", href: "/fygrances", image: "", text: "The house fragrances." },
+    { id: "kiban", label: "Kiban Collector", href: "/kiban-collector", image: "", text: "FYSU's night line." },
     { id: "music", label: "Music", href: "/music", image: "", text: "Releases and albums." },
     { id: "arcade", label: "Arcade", href: "/games", image: "", text: "FYSU's offline games." },
     { id: "about", label: "About", href: "/about", image: "", text: "The story of FYSU." },

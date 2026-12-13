@@ -206,7 +206,8 @@ function keepsName(obj: Record<string, unknown>, key: string) {
   if (typeof v === "string" && /^\s*[\d.,]+\s*(ml|cl|l|g|gr|kg|mg|oz|fl\.?\s?oz|pcs?|pi[eè]ces?|x)\.?\s*$/i.test(v)) return true
   if (typeof v === "string" && (key === "title" || (key === "name" && !("price" in obj))) && isFixedTitle(v)) return false
   if (!("slug" in obj)) return false
-  if (key === "name") return "price" in obj
+  // nom d'un produit du site (avec un prix, ou un élément de set qui renvoie à sa fiche) : c'est un nom propre
+  if (key === "name") return "price" in obj || ("product_type" in obj && typeof obj.slug === "string")
   return key === "title"
 }
 
@@ -241,8 +242,9 @@ function apply(node: unknown, inside: boolean, map: Map<string, string>, locale:
 }
 
 async function visitorLocale(): Promise<string | null> {
-  const value = (await cookies()).get("NEXT_LOCALE")?.value
-  if (!value || !(locales as readonly string[]).includes(value)) return null
+  const raw = (await cookies()).get("NEXT_LOCALE")?.value
+  // première visite (pas encore de cookie) : la langue par défaut du site, pour ne jamais afficher un mélange FR/EN
+  const value = raw && (locales as readonly string[]).includes(raw) ? raw : "en"
 
   // Dans l'admin, on garde toujours le texte d'origine
   const referer = (await headers()).get("referer")

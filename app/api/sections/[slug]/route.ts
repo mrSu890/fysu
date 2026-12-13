@@ -1,6 +1,8 @@
 import { localize } from "@/lib/translate"
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { RAYONS } from "@/lib/rayons";
+import { loadRayons, placeProducts } from "@/lib/rayonsServer";
 
 export async function GET(
   req: NextRequest,
@@ -47,6 +49,8 @@ export async function GET(
       name,
       slug,
       price,
+      product_type,
+      specs,
       availability,
       release_date,
       product_sizes (
@@ -66,11 +70,25 @@ export async function GET(
     return NextResponse.json({ error: productsError.message }, { status: 500 });
   }
 
-  const formattedProducts = products?.map((product: any) => ({
+  // ordre choisi dans l'admin, puis les rayons du nouveau FYSU : FY'grances, Kiban, Clothing
+  const order = new Map(productIds.map((id, i) => [Number(id), i]));
+  const settings = await loadRayons();
+  const placed = await placeProducts((products ?? []) as any[], settings).catch(() => new Map<number, string[]>());
+  const rayonRank = (p: any) => {
+    const first = placed.get(Number(p.id))?.[0];
+    const rayon = settings.sections.find((s) => s.id === first)?.rayon;
+    const i = RAYONS.findIndex((r) => r.id === rayon);
+    return i < 0 ? RAYONS.length : i;
+  };
+  const sorted = [...(products ?? [])].sort(
+    (a: any, b: any) => rayonRank(a) - rayonRank(b) || (order.get(Number(a.id)) ?? 0) - (order.get(Number(b.id)) ?? 0)
+  );
+
+  const formattedProducts = sorted.map(({ specs, ...product }: any) => ({
     ...product,
     category: product?.categories?.name ?? null,
     main_image: product?.product_images?.[0]?.url ?? null,
-  })) ?? [];
+  }));
 
   return NextResponse.json(
     await localize({
