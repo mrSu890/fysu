@@ -13,10 +13,11 @@ export default function CustomCursor() {
   const idRef = useRef(0)
   const x = useMotionValue(-100)
   const y = useMotionValue(-100)
-  const dotX = useSpring(x, { stiffness: 900, damping: 50, mass: 0.2 })
-  const dotY = useSpring(y, { stiffness: 900, damping: 50, mass: 0.2 })
-  const ringX = useSpring(x, { stiffness: 260, damping: 26, mass: 0.6 })
-  const ringY = useSpring(y, { stiffness: 260, damping: 26, mass: 0.6 })
+  // le point colle à la souris (aucun retard) ; l'anneau suit juste derrière, sans rebond
+  const dotX = x
+  const dotY = y
+  const ringX = useSpring(x, { stiffness: 1100, damping: 60, mass: 0.25 })
+  const ringY = useSpring(y, { stiffness: 1100, damping: 60, mass: 0.25 })
 
   useEffect(() => {
     const mq = window.matchMedia("(hover: hover) and (pointer: fine)")
@@ -54,7 +55,7 @@ export default function CustomCursor() {
 
   if (!active) return null
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[99999] mix-blend-difference">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[2147483647] mix-blend-difference">
       {waves.map((w) => (
         <span key={w.id} className="absolute" style={{ left: w.x, top: w.y }}>
           {[0, 0.12, 0.24].map((d) => (
