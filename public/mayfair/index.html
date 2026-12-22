@@ -32,7 +32,7 @@
     font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-weight: 300; font-size: 16px; line-height: 1.55;
     -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
-    touch-action: none; user-select: none; -webkit-user-select: none;
+    user-select: none; -webkit-user-select: none;
   }
   img { display: block; max-width: 100%; -webkit-user-drag: none; }
   .mono { font-family: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace; font-weight: 300; letter-spacing: .08em; text-transform: uppercase; font-size: 11px; }
@@ -43,9 +43,10 @@
   .slide {
     position: absolute; left: 0; right: 0; height: 100%;
     padding: calc(var(--pad) + env(safe-area-inset-top)) var(--pad) calc(var(--pad) + 28px + env(safe-area-inset-bottom));
-    display: flex; flex-direction: column; justify-content: safe center; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: safe center; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none;
     background: var(--paper);
   }
+  .slide::-webkit-scrollbar { display: none; }
   .wrap { width: 100%; max-width: 1180px; margin: 0 auto; }
 
   .num { color: var(--muted); margin-bottom: 18px; }
@@ -53,6 +54,9 @@
   .quote { font-weight: 600; letter-spacing: -.025em; line-height: 1.12; font-size: clamp(26px, 4.4vw, 56px); max-width: 17em; }
   .text { max-width: 34em; color: #2b2a27; margin-top: 22px; }
   .text p + p { margin-top: .9em; }
+  .prose { max-width: 36em; margin-top: 22px; font-size: clamp(16px, 1.55vw, 20px); line-height: 1.6; color: #2b2a27; }
+  .prose p + p { margin-top: .85em; }
+  .big { font-weight: 600; letter-spacing: -.02em; line-height: 1.2; font-size: clamp(22px, 3.2vw, 40px); max-width: 22em; }
   .lead { font-size: clamp(18px, 2vw, 24px); line-height: 1.45; max-width: 30em; margin-top: 20px; }
 
   .split { display: grid; gap: clamp(22px, 5vw, 72px); align-items: center; }
@@ -107,9 +111,6 @@
   .cat p { color: #4a4843; font-size: 14px; line-height: 1.45; }
   @media (max-width: 819px) { .cat p { grid-column: 2; margin-top: -8px; } }
 
-  .end { background: var(--wood); color: #efe9e2; }
-  .end .logo { height: 32px; width: auto; margin-bottom: 28px; }
-  .end .mono { color: rgba(239, 233, 226, .6); margin-top: 10px; }
 
   /* apparition à l'arrivée sur la diapositive */
   .r { opacity: 0; transform: translateY(16px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
@@ -143,9 +144,9 @@
     <div>
       <p class="mono num r">01</p>
       <h2 class="r d1">Le point de départ</h2>
-      <div class="text r d2">
-        <p>Il y a environ trois ans, Mayfair a ouvert à Bruxelles un espace de curation où l'on peut autant acheter qu'apprendre.</p>
-        <p>Si Mayfair a réussi à faire ça, alors autre chose est possible.</p>
+      <div class="prose r d2">
+        <p>Il y a environ trois ans, Mayfair a rejoint le paysage bruxellois et a ouvert quelque chose qui était longtemps resté assez fermé ici : l'accès à un espace de curation où l'on pouvait autant acheter qu'apprendre.</p>
+        <p>Aujourd'hui, en observant son évolution, je ne cesse de me dire que si Mayfair a réussi à faire ça, alors autre chose est possible.</p>
       </div>
     </div>
     <figure class="r d2"><img src="/mayfair/mayfair-store.jpg" alt="Mayfair, Bruxelles"></figure>
@@ -154,8 +155,30 @@
 
 <section class="slide">
   <div class="wrap">
-    <p class="lead r" style="margin:0 0 28px">Le luxe se dirige vers le bien-être et l'expérience.</p>
-    <p class="quote r d1">Produire une belle image devient accessible. Faire ressentir quelque chose et construire une culture restent beaucoup plus complexes.</p>
+    <p class="big r">Avec fysu, on cherche à construire une maison de création qui prend racine dans l'univers olfactif, mais dont le véritable territoire est le quotidien.</p>
+    <div class="prose r d1">
+      <p>Une maison qui s'exprime à travers le parfum, le vêtement, les objets d'intérieur et, plus largement, notre manière d'habiter et de ressentir le quotidien.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="wrap">
+    <p class="big r">Fysu est en train de naître à un tournant assez exceptionnel de l'histoire du luxe.</p>
+    <div class="prose r d1">
+      <p>Notre pari, c'est que celui-ci se dirige progressivement vers le bien-être et l'expérience, et que les créateurs de mode n'en seront plus nécessairement les figures dominantes.</p>
+      <p>Le prochain Virgil Abloh ou Marc Jacobs pourrait très bien être un jeune qui développe aujourd'hui une marque de savon ou un coffee shop.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="wrap">
+    <div class="prose r" style="margin-top:0">
+      <p>L'expérience physique et le sentiment de communauté prennent une importance nouvelle face à l'esthétique digitale et au positionnement social.</p>
+      <p>Surtout à l'ère de l'intelligence artificielle, où n'importe qui peut accéder à une certaine forme de beau pour 20 euros par mois.</p>
+    </div>
+    <p class="quote r d1" style="margin-top:clamp(28px,5vh,56px)">Produire une belle image devient accessible, mais faire ressentir quelque chose et construire une culture restent beaucoup plus complexes.</p>
   </div>
 </section>
 
@@ -164,22 +187,42 @@
     <div>
       <p class="mono num r">02</p>
       <h2 class="r d1">Construire autrement</h2>
-      <p class="lead r d2">Pourquoi ne pas construire simultanément la marque et l'environnement dans lequel elle est destinée à évoluer&nbsp;?</p>
+      <div class="prose r d2">
+        <p>Pour nous, le potentiel de fysu est une évidence. La vraie question, c'est par quel modèle on pourrait l'amener à devenir cette maison.</p>
+        <p>Je m'intéresse particulièrement aux modèles de Rei Kawakubo avec Dover Street Market, de Kith ou encore de STUDIOUS au Japon. Malgré leurs différences, ils illustrent la manière dont le retail, la curation et la création peuvent se nourrir mutuellement.</p>
+      </div>
     </div>
     <figure class="r d2"><img src="/mayfair/dsm.jpg" alt="Dover Street Market"></figure>
   </div>
 </section>
 
 <section class="slide">
+  <div class="wrap">
+    <div class="prose r" style="margin-top:0">
+      <p>Rei Kawakubo n'a pas simplement créé un point de vente pour Comme des Garçons, elle a construit un écosystème culturel et commercial qui renforce sa propre maison tout en faisant exister d'autres visions créatives.</p>
+    </div>
+    <p class="quote r d1" style="margin-top:clamp(28px,5vh,56px)">Plutôt que de construire une marque pendant des années pour ensuite espérer accéder aux bons espaces de distribution, pourquoi ne pas construire simultanément la marque et l'environnement dans lequel elle est destinée à évoluer&nbsp;?</p>
+  </div>
+</section>
+
+<section class="slide">
   <div class="wrap split">
     <div>
-      <p class="lead r" style="margin-top:0">Le rapport au temps, le silence, la qualité de l'accueil, la précision de la sélection.</p>
-      <div class="text r d1">
-        <p>Beaucoup de lieux en Europe empruntent les codes esthétiques asiatiques, mais peu en explorent réellement la philosophie.</p>
-        <p>Bruxelles, parce que c'est notre ville, et que son paysage retail ne reflète pas suffisamment la richesse de sa scène créative.</p>
+      <div class="prose r" style="margin-top:0">
+        <p>En parallèle, après avoir passé du temps au Japon, quelque chose m'a particulièrement frappé : le manque de profondeur des expériences retail en Europe.</p>
+        <p>Beaucoup de lieux empruntent aux codes esthétiques et architecturaux asiatiques, mais peu en explorent réellement la philosophie. Le rapport au temps, le silence, la qualité de l'accueil, la précision de la sélection et la cohérence sensorielle d'un espace.</p>
       </div>
     </div>
     <figure class="r d2"><img src="/mayfair/fysu-editorial.jpg" alt="FYSU" style="max-width:340px;margin:0 auto"></figure>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="wrap">
+    <p class="big r">Je pense qu'il existe une véritable opportunité en Europe pour des lieux qui incarnent cette philosophie avec leur propre identité.</p>
+    <div class="prose r d1">
+      <p>Je parle naturellement de Bruxelles parce que c'est notre ville, qu'on en comprend les codes et que son paysage retail ne reflète pas suffisamment la richesse de sa scène créative.</p>
+    </div>
   </div>
 </section>
 
@@ -188,58 +231,47 @@
   <div class="wrap">
     <p class="mono num r">03</p>
     <h2 class="r d1">Une expression de Mayfair</h2>
-    <p class="lead r d2">Un nouvel espace dans l'écosystème de Mayfair : une destination retail à part entière et un incubateur pour FYSU.</p>
+    <p class="lead r d2">Ces deux réflexions m'amènent à une idée : créer un nouvel espace dans l'écosystème de Mayfair, qui serait à la fois une destination retail à part entière et un incubateur pour fysu.</p>
   </div>
 </section>
 
 <section class="slide">
   <div class="wrap">
-    <h2 class="r">Non pas en opposition, mais en complément.</h2>
+    <p class="big r">Je l'imagine presque à l'opposé du Mayfair que l'on connaît aujourd'hui, non pas en opposition à son modèle, mais en complément.</p>
     <div class="duo r d1">
       <div>
         <p class="mono" style="color:var(--muted)">Mayfair</p>
         <p class="words"><span>Vivant</span><span>Coloré</span><span>Généreux</span><span>Stimulant</span></p>
       </div>
       <div class="new">
-        <p class="mono" style="color:var(--muted)">Le nouvel espace</p>
-        <p class="words"><span>Calme</span><span>Intime</span><span>Contemplatif</span><span>Précis</span></p>
+        <p class="mono" style="color:var(--muted)">Cet espace</p>
+        <p class="words"><span>Calme</span><span>Intime</span><span>Contemplatif</span></p>
+        <p style="margin-top:12px;font-size:15px">Avec une sélection extrêmement précise et une attention presque obsessionnelle portée à l'expérience.</p>
       </div>
     </div>
   </div>
 </section>
 
 <section class="slide">
-  <div class="wrap">
-    <h2 class="r">Une curation qui relie les continents</h2>
-    <div class="rows r d1">
-      <div><b>Tokyo</b><span>Taiga Takahashi, Auralee</span></div>
-      <div><b>Séoul</b><span>Nonfiction, Post Archive Faction</span></div>
-      <div><b>Afrique du Sud</b><span>Thebe Magugu</span></div>
+  <div class="wrap split flip">
+    <div class="prose r" style="margin-top:0">
+      <p>Un endroit qui ne chercherait pas seulement à satisfaire les goûts de sa clientèle, mais à les challenger.</p>
+      <p>Qui s'adresserait notamment à ceux qui n'ont pas envie d'aller jusqu'à Tokyo pour découvrir Taiga Takahashi ou Auralee, jusqu'à Séoul pour trouver Nonfiction ou Post Archive Faction, ou jusqu'en Afrique du Sud pour découvrir Thebe Magugu.</p>
+      <p>Une curation qui relie les continents à travers ce qu'ils produisent de plus singulier, en explorant en profondeur leurs scènes créatives locales.</p>
     </div>
+    <figure class="r d2"><img src="/mayfair/comptoir.jpg" alt=""></figure>
   </div>
 </section>
 
 <section class="slide">
   <div class="wrap">
-    <h2 class="r">Un laboratoire vivant</h2>
     <div class="gains">
-      <div class="r d1">
-        <h3>Pour FYSU</h3>
-        <ul>
-          <li>Tester nos créations</li>
-          <li>Explorer de nouvelles catégories</li>
-          <li>Développer des collaborations</li>
-          <li>Construire notre communauté</li>
-        </ul>
+      <div class="prose r" style="margin-top:0">
+        <p>Pour fysu, cet espace serait un véritable laboratoire vivant, capable de générer sa propre activité commerciale tout en nous permettant de tester nos créations, d'explorer de nouvelles catégories, de développer des collaborations, de comprendre notre clientèle et de construire notre propre communauté.</p>
+        <p>La curation d'autres marques ne serait pas périphérique au développement de fysu, elle en serait l'un des moteurs.</p>
       </div>
-      <div class="r d2">
-        <h3>Pour Mayfair</h3>
-        <ul>
-          <li>Une autre dimension du retail</li>
-          <li>Une clientèle complémentaire</li>
-          <li>Un nouveau modèle d'espace</li>
-          <li>Une ambition au-delà de Bruxelles</li>
-        </ul>
+      <div class="prose r d1" style="margin-top:0">
+        <p>Pour Mayfair, ce serait l'occasion d'explorer une autre dimension du retail, de toucher une clientèle complémentaire et de développer un nouveau modèle d'espace, avec une ambition qui pourrait progressivement dépasser Bruxelles.</p>
       </div>
     </div>
   </div>
@@ -250,7 +282,17 @@
   <div class="wrap">
     <p class="mono num r">04</p>
     <h2 class="r d1">Le lieu et son identité</h2>
-    <p class="lead r d2">Un endroit où l'on ralentit naturellement. Verre translucide, lumière diffuse, bois sombre, matières minérales.</p>
+    <p class="lead r d2">L'espace serait pensé comme un endroit où l'on ralentit naturellement.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="wrap">
+    <div class="prose r" style="margin-top:0">
+      <p>Une architecture épurée, presque silencieuse, où le verre translucide, la lumière diffuse, le bois sombre et les matières minérales dialoguent avec un mobilier plus chaleureux et domestique.</p>
+      <p>À mi-chemin entre un espace d'exposition et un lieu de vie, l'idée serait de créer un environnement intime sans être intimidant, sophistiqué sans être ostentatoire.</p>
+      <p>Le mobilier, les objets, la lumière et l'ambiance sonore ne seraient pas simplement des éléments de décoration, mais des composantes à part entière de l'expérience.</p>
+    </div>
   </div>
 </section>
 
@@ -262,32 +304,50 @@
 
 <section class="slide">
   <div class="wrap">
-    <h2 class="r small">Ce que l'on porte, ce que l'on sent, ce avec quoi l'on vit</h2>
-    <div class="cats r d1">
-      <div class="cat"><img src="/mayfair/cat-vetement.jpg" alt=""><h4>Le vêtement</h4><p>Our Legacy, Lemaire, Studio Nicholson, Kiko Kostadinov, Setchu…</p></div>
-      <div class="cat"><img src="/mayfair/cat-olfactif.jpg" alt=""><h4>L'olfactif et les soins</h4><p>D.S. &amp; Durga, Nomenclature, Meo Fusciuni, Perfumer H…</p></div>
+    <div class="prose r" style="margin-top:0">
+      <p>La sélection ne serait pas construite uniquement autour de la mode, mais comme au Mayfair autour de notre rapport au quotidien : ce que l'on porte, ce que l'on sent, les objets avec lesquels on vit et les rituels que l'on développe.</p>
+      <p>Ce qui relierait ces marques serait une certaine exigence créative, une singularité et une attention portée à la matière, à l'usage et au détail.</p>
+      <p>Il s'agirait de faire cohabiter des maisons établies avec des créateurs encore peu distribués, des propositions relativement intemporelles avec des visions plus expérimentales.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="wrap">
+    <div class="cats r" style="margin-top:0">
+      <div class="cat"><img src="/mayfair/cat-vetement.jpg" alt=""><h4>Le vêtement</h4><p>Our Legacy, Taiga Takahashi, Auralee, ssstein, Lemaire, Studio Nicholson, Sage Nation, Pet Tree Kor, Kiko Kostadinov, Rainmaker Kyoto, J.L-A.L, Post Archive Faction, Setchu…</p></div>
+      <div class="cat"><img src="/mayfair/cat-olfactif.jpg" alt=""><h4>L'olfactif et les soins</h4><p>Köppen, evolvetogether, ARPA Studios, D.S. &amp; Durga, Nomenclature, Meo Fusciuni, J-Scent, Nonfiction, Tobba, Perfumer H, Copenn…</p></div>
       <div class="cat"><img src="/mayfair/cat-textile.jpg" alt=""><h4>L'habitat et le textile</h4><p>Tekla, Frama, Baina, Overneath…</p></div>
-      <div class="cat"><img src="/mayfair/cat-objets.jpg" alt=""><h4>Les objets du quotidien</h4><p>Sori Yanagi, Hasami Porcelain, Hender Scheme…</p></div>
-      <div class="cat"><img src="/mayfair/cat-mobilier.jpg" alt=""><h4>Le mobilier et le design</h4><p>Michael Anastassiades, Toogood, Audo Copenhagen…</p></div>
+      <div class="cat"><img src="/mayfair/cat-objets.jpg" alt=""><h4>Les objets du quotidien</h4><p>Sori Yanagi, Hasami Porcelain, Ichendorf Milano, Hender Scheme…</p></div>
+      <div class="cat"><img src="/mayfair/cat-mobilier.jpg" alt=""><h4>Le mobilier et le design</h4><p>Michael Anastassiades, Toogood, New Tendency, Audo Copenhagen…</p></div>
     </div>
   </div>
 </section>
 
 <section class="slide">
   <div class="wrap split flip">
-    <div>
-      <h2 class="r">Les codes de l'hôtellerie</h2>
-      <p class="lead r d1">Proposer un thé, inviter quelqu'un à s'asseoir, lui raconter l'histoire d'un créateur, l'accompagner dans une exploration olfactive.</p>
+    <div class="prose r" style="margin-top:0">
+      <p>J'aimerais qu'on emprunte davantage aux codes de l'hôtellerie et de la restauration gastronomique qu'à ceux du retail traditionnel.</p>
+      <p>Pas nécessairement dans leur formalité, mais dans leur niveau d'attention, leur connaissance du produit, leur capacité à anticiper les besoins et à faire sentir à chaque personne qu'elle est réellement accueillie.</p>
     </div>
     <figure class="r d2"><img src="/mayfair/mur-flacons.jpg" alt="" style="max-width:420px;margin:0 auto"></figure>
   </div>
 </section>
 
-<section class="slide end">
+<section class="slide">
   <div class="wrap">
-    <img class="logo r" src="/mayfair/fysu-white.png" alt="FYSU">
-    <p class="r d1" style="font-size:18px">David Djoko Bamela</p>
-    <p class="mono r d2">Fondateur · f-y-s-u.com</p>
+    <div class="prose r" style="margin-top:0">
+      <p>Proposer un thé, inviter quelqu'un à s'asseoir, prendre le temps de comprendre ses goûts, lui raconter l'histoire d'un créateur, lui faire découvrir une matière ou l'accompagner dans une exploration olfactive.</p>
+      <p>L'équipe ne serait pas simplement composée de vendeurs, mais de personnes capables de transmettre une culture, de contextualiser une création et de développer une véritable relation avec ceux qui fréquentent le lieu.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide cover">
+  <div class="marks r">
+    <img src="/mayfair/fysu-white.png" alt="FYSU">
+    <span class="x">×</span>
+    <span class="mf">MAYFAIR</span>
   </div>
 </section>
 
@@ -316,7 +376,10 @@
     track.style.transform = "translate3d(0," + (-i * H + (offset || 0)) + "px,0)";
   }
   function go(k) {
+    var from = i;
     i = Math.max(0, Math.min(n - 1, k));
+    // on arrive par le haut en descendant, par le bas en remontant
+    if (i !== from) slides[i].scrollTop = i > from ? 0 : slides[i].scrollHeight;
     place(0, true);
     slides.forEach(function (s, j) { s.classList.toggle("on", j === i); });
     count.textContent = pad(i + 1) + " / " + pad(n);
@@ -325,14 +388,22 @@
   }
 
   // doigt : la page suit le doigt, puis passe à la suivante selon la distance ou l'élan
-  var y0 = 0, dy = 0, dragging = false, last = [];
+  var y0 = 0, dy = 0, dragging = false, last = [], native = null;
+  // une diapositive plus haute que l'écran défile d'abord en elle-même ; on change de diapositive arrivé au bord
+  function canScroll(dir) {
+    var s = slides[i];
+    if (s.scrollHeight <= s.clientHeight + 1) return false;
+    return dir > 0 ? s.scrollTop + s.clientHeight < s.scrollHeight - 1 : s.scrollTop > 0;
+  }
   window.addEventListener("touchstart", function (e) {
-    dragging = true; y0 = e.touches[0].clientY; dy = 0; last = [[performance.now(), y0]];
+    dragging = true; native = null; y0 = e.touches[0].clientY; dy = 0; last = [[performance.now(), y0]];
   }, { passive: true });
   window.addEventListener("touchmove", function (e) {
     if (!dragging) return;
     var y = e.touches[0].clientY;
     dy = y - y0;
+    if (native === null && Math.abs(dy) > 4) native = canScroll(dy < 0 ? 1 : -1);
+    if (native !== false) return;
     last.push([performance.now(), y]); if (last.length > 6) last.shift();
     var edge = (i === 0 && dy > 0) || (i === n - 1 && dy < 0);
     place(edge ? dy * 0.3 : dy, false);
@@ -340,6 +411,7 @@
   window.addEventListener("touchend", function () {
     if (!dragging) return;
     dragging = false;
+    if (native !== false) return;
     var a = last[0], b = last[last.length - 1];
     var v = b && a && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; // px/ms
     if (dy < -H * 0.15 || v < -0.35) go(i + 1);
@@ -350,8 +422,9 @@
   // molette / pavé tactile : un geste = une diapositive
   var lockUntil = 0, lastWheel = 0;
   window.addEventListener("wheel", function (e) {
-    e.preventDefault();
     var now = performance.now();
+    if (canScroll(e.deltaY > 0 ? 1 : -1)) { lastWheel = now; return; }
+    e.preventDefault();
     var quiet = now - lastWheel > 160;
     lastWheel = now;
     // un nouveau geste seulement (l'élan d'un pavé tactile ne fait pas défiler plusieurs diapositives)
