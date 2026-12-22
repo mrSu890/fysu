@@ -139,6 +139,13 @@ async function preLaunchGate(req: NextRequest, res: NextResponse): Promise<NextR
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
 
+  // Présentation FYSU × Mayfair : page à part (public/mayfair), ouverte sans le code d'accès, jamais indexée
+  if (pathname === "/mayfair" || pathname === "/mayfair/") {
+    const out = NextResponse.rewrite(new URL("/mayfair/index.html", req.url))
+    out.headers.set("X-Robots-Tag", "noindex, nofollow")
+    return out
+  }
+
   // API admin : réservée aux admins
   // (exception : la lecture de la politique de confidentialité, affichée sur le site public)
   if (pathname.startsWith("/api/admin")) {
