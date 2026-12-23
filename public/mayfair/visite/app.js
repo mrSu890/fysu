@@ -13,7 +13,7 @@ const cam=new T.PerspectiveCamera(70,1,.05,40);cam.rotation.order='YXZ';
 const bar=$('bar').firstChild,prog=p=>bar.style.width=Math.round(p*100)+'%';
 async function getModel(){
   const r=await fetch('model.json');if(!r.ok)throw Error('model '+r.status);
-  const total=5180229,rd=r.body.getReader(),ch=[];let n=0;
+  const total=5286799,rd=r.body.getReader(),ch=[];let n=0;
   for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;prog(.75*Math.min(1,n/total))}
   const j=JSON.parse(await new Blob(ch).text());
   const s=atob(j.data),b=new Uint8Array(s.length);for(let i=0;i<b.length;i++)b[i]=s.charCodeAt(i);
@@ -119,6 +119,7 @@ function material(n,pr,g,meta,mir){
     city:()=>new T.MeshBasicMaterial({map:E.city,color:new T.Color(.55,.55,.55)}),court:()=>new T.MeshBasicMaterial({map:E.court,color:new T.Color(1.2,1.2,1.2)}),pave:()=>new T.MeshBasicMaterial({map:E.pave,color:new T.Color(.6,.6,.6)}),
     slat:()=>new S({color:new T.Color(.58,.54,.46),roughness:.95,normalMap:E.cloth_n,normalScale:nv(.5),emissive:new T.Color(.12,.110,.090),side:T.DoubleSide}),
     gback:()=>new T.MeshBasicMaterial({color:new T.Color(.03,.04,.036)}),
+    basin:()=>new S({map:E.black,color:new T.Color(.34,.34,.34),normalMap:E.black_n,normalScale:nv(.12),roughness:.40,...lmI}),
     dark:()=>new S({map:E.black,color:new T.Color(2.75,2.52,2.28),normalMap:E.black_n,normalScale:nv(.5),roughness:.80,...lmI}),
     dc0:()=>new S({map:E.black,color:new T.Color(1.55,1.42,1.29),normalMap:E.black_n,normalScale:nv(.4),roughness:.9,...lmI}),
     dc1:()=>new S({map:E.black,color:new T.Color(3.3,3.05,2.78),normalMap:E.black_n,normalScale:nv(.4),roughness:.9,...lmI}),
@@ -211,7 +212,7 @@ function pathTo(l,x,y){
   return r.slice(1);
 }
 let path=[],turn=null;
-const SP=[['Entrée',0,3.62,.50,.10,-.04],['Comptoir parfums',0,4.1,2.6,-.42,-.08],['Vêtements',0,2.0,.85,.50,-.06],['Espace objets',0,3.1,9.95,.22,-.06],['Coin thé',0,4.95,10.1,-.62,-.08],['Escalier',0,8.36,1.3,0,.10],['Salon vêtements',1,7.55,12.2,2.4,-.10],['Pièces suspendues',1,7.75,11.7,1.32,-.04],['Verrière',1,1.5,12.5,3.05,-.06],['Cabines',1,3.0,4.1,-1.66,-.04],['Caisse',1,3.3,4.5,3.08,-.12],['Réserve',1,1.7,.6,.25,-.06]];
+const SP=[['Entrée',0,3.62,.50,.10,-.04],['Comptoir parfums',0,4.1,2.6,-.42,-.08],['Lavabo',0,4.4,8.9,-2.3,-.32],['Vêtements',0,2.0,.85,.50,-.06],['Espace objets',0,3.1,9.95,.22,-.06],['Coin thé',0,4.95,10.1,-.62,-.08],['Escalier',0,8.36,1.3,0,.10],['Salon vêtements',1,7.55,12.2,2.4,-.10],['Pièces suspendues',1,7.75,11.7,1.32,-.04],['Verrière',1,1.5,12.5,3.05,-.06],['Cabines',1,3.0,4.1,-1.66,-.04],['Caisse',1,3.3,4.5,3.08,-.12],['Réserve',1,1.7,.6,.25,-.06]];
 function go(s){path=[];turn=null;$('fade').style.opacity=1;setTimeout(()=>{[,me.l,me.x,me.y,me.yaw,me.pit]=s;if(!free(me.l,me.x,me.y)){const[L,i,j]=unid(near(me.l,me.x,me.y));me.x=cx(i);me.y=cy(j)}me.h=height(me.l,me.x,me.y);dirty=6;$('fade').style.opacity=0},290)}
 const room=()=>{const{l,x,y}=me;if(inStair(x,y))return'Escalier';if(l)return y>12.1&&x<8?'Pièces suspendues':y<4.85?(x<2.65||y<1.92?'Réserve':x<3.85&&y<3.6?'Caisse':'Cabines'):x<1.9?'Verrière':'Salon vêtements';return y>9.7?(x<4.45?'Espace objets':'Coin thé'):x>7.1?'Escalier':x>4.3&&y>2.4?'Comptoir parfums':x<2.4?'Vêtements':y<2.9?'Entrée':'Vitrines'};
 
