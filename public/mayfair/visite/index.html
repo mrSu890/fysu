@@ -37,7 +37,7 @@ nav button[aria-current=true]{color:var(--ink);font-weight:600}
 </style>
 <canvas id="c" tabindex="0" aria-label="Vue 3D de la boutique"></canvas>
 <div class="shade t"></div><div class="shade b"></div>
-<header><div><a href="/mayfair#21" style="pointer-events:auto;display:inline-block;font:12px 'DM Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-decoration:none;padding:6px 0">&larr; FYSU &times; Mayfair</a><h1 id="rm">Boutique</h1><div id="lv">Rez-de-chaussée</div></div><button id="bp">Plan et matières</button></header>
+<header><div><a class="fy-back" href="/mayfair#21">&larr; FYSU &times; Mayfair</a><h1 id="rm">Boutique</h1><div id="lv">Rez-de-chaussée</div></div><button id="bp">Plan</button></header>
 <div id="joy" aria-hidden="true"><i></i></div>
 <div id="hint">Glisse pour regarder. Touche le sol pour t’y rendre, ou utilise le rond pour marcher.</div>
 <nav id="nav" aria-label="Pièces"></nav>
@@ -58,6 +58,7 @@ nav button[aria-current=true]{color:var(--ink);font-weight:600}
 <section id="plan" aria-label="Plan et matières"><div>
 <div class="hd"><h2>Plan et matières</h2><button id="bx">Fermer</button></div>
 <div class="pl"><figure><svg id="s0" viewBox="-.15 -.15 9.3 14.3"></svg><figcaption>Rez-de-chaussée</figcaption><small>9 × 14 m, sous plafond 3,00 m</small></figure><figure><svg id="s1" viewBox="-.15 -.15 9.3 14.3"></svg><figcaption>Étage</figcaption><small>9 × 14 m, sous plafond 3,00 m</small></figure></div>
+<p class="fy-tap">Touche une pièce sur le plan pour t’y rendre.</p>
 <h3>Matières</h3>
 <dl>
 <div><dt>Parois</dt><dd>Enduit minéral taupe foncé, éclairé en lumière rasante. Verre céladon rétroéclairé, très doux, derrière les parfums et les portants de l’étage</dd></div>
@@ -71,8 +72,9 @@ nav button[aria-current=true]{color:var(--ink);font-weight:600}
 <div><dt>Salon</dt><dd>Cuir noir, toile de lin écrue, tapis de laine délavé</dd></div>
 <div><dt>Cabines</dt><dd>Portes en verre céladon opaque, intérieur clair et lumière neutre</dd></div>
 </dl>
-<p>Touche une pièce sur le plan pour t’y placer. Dimensions d’avant-projet : un architecte doit valider la structure, l’accessibilité et la sécurité incendie avant tout chantier.</p>
+<p>Dimensions d’avant-projet : un architecte doit valider la structure, l’accessibilité et la sécurité incendie avant tout chantier.</p>
 </div></section>
 <div id="load"><h2>Boutique, 250 m² sur deux niveaux</h2><p id="lt">Chargement de l’espace</p><div id="bar"><i></i></div></div>
+<link rel="stylesheet" href="fysu.css">
 <script type="module" src="app.js"></script>
 </body></html>
