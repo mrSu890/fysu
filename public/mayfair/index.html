@@ -4,351 +4,410 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#9cc6b5">
+<meta name="theme-color" content="#22231f">
 <title>FYSU × Mayfair</title>
 <meta property="og:title" content="FYSU × Mayfair">
-<meta property="og:image" content="/mayfair/comptoir.jpg">
+<meta property="og:image" content="/mayfair/rendu-salon.jpg">
+<link rel="preload" as="image" href="/mayfair/rendu-entree.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;600;800&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
 <style>
+  /* Même langage que le site FYSU : fond sumi olive, Inter Tight + DM Mono,
+     trois niveaux de texte (titres très gras / phrases moins grasses / texte très fin),
+     petit numéro mono à gauche, beaucoup de vide, trait fin sous les titres. */
   :root {
-    --paper: #f3f1ec;
-    --ink: #151515;
-    --muted: #6b6862;
-    --line: rgba(21, 21, 21, .14);
-    --celadon: #a9cdbf;
-    --celadon-deep: #86b3a2;
-    --glass: #dbe9e2;
-    --wood: #2a211b;
-    --pad: clamp(24px, 6vw, 88px);
+    --bg: #22231f;
+    --fg: #ede9e1;
+    --hi: rgba(237, 233, 225, .92);
+    --lo: rgba(237, 233, 225, .62);
+    --faint: rgba(237, 233, 225, .34);
+    --line: rgba(237, 233, 225, .16);
+    --celadon: #a8cbbd;
+    --pad: clamp(26px, 6vw, 96px);
     --ease: cubic-bezier(.32, .72, 0, 1);
-    color-scheme: light;
+    color-scheme: dark;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg); }
   body {
-    background: var(--paper); color: var(--ink);
-    font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-weight: 300; font-size: 16px; line-height: 1.55;
+    color: var(--fg);
+    font-family: "Inter Tight", Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 300; font-size: 16px; line-height: 1.6;
     -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
     user-select: none; -webkit-user-select: none;
   }
   img { display: block; max-width: 100%; -webkit-user-drag: none; }
-  .mono { font-family: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace; font-weight: 300; letter-spacing: .08em; text-transform: uppercase; font-size: 11px; }
+  .mono { font-family: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace; font-weight: 300; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; }
 
-  /* ---------- le défilement : une diapositive par écran ---------- */
+  /* ---------- une diapositive par écran ---------- */
   .deck { position: fixed; inset: 0; overflow: hidden; }
   .track { position: absolute; inset: 0; will-change: transform; }
   .slide {
     position: absolute; left: 0; right: 0; height: 100%;
-    padding: calc(var(--pad) + env(safe-area-inset-top)) var(--pad) calc(var(--pad) + 28px + env(safe-area-inset-bottom));
-    display: flex; flex-direction: column; justify-content: safe center; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none;
-    background: var(--paper);
+    display: flex; flex-direction: column; justify-content: safe center;
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none;
+    background: var(--bg);
   }
   .slide::-webkit-scrollbar { display: none; }
-  .wrap { width: 100%; max-width: 1180px; margin: 0 auto; }
 
-  .num { color: var(--muted); margin-bottom: 18px; }
-  h2 { font-weight: 700; letter-spacing: -.035em; line-height: .98; font-size: clamp(36px, 7vw, 92px); }
-  .quote { font-weight: 600; letter-spacing: -.025em; line-height: 1.12; font-size: clamp(26px, 4.4vw, 56px); max-width: 17em; }
-  .text { max-width: 34em; color: #2b2a27; margin-top: 22px; }
-  .text p + p { margin-top: .9em; }
-  .prose { max-width: 36em; margin-top: 22px; font-size: clamp(16px, 1.55vw, 20px); line-height: 1.6; color: #2b2a27; }
-  .prose p + p { margin-top: .85em; }
-  .big { font-weight: 600; letter-spacing: -.02em; line-height: 1.2; font-size: clamp(22px, 3.2vw, 40px); max-width: 22em; }
-  .lead { font-size: clamp(18px, 2vw, 24px); line-height: 1.45; max-width: 30em; margin-top: 20px; }
-
-  .split { display: grid; gap: clamp(22px, 5vw, 72px); align-items: center; }
-  .split figure img { width: 100%; object-fit: cover; max-height: 34vh; }
-  @media (min-width: 900px) {
-    .split { grid-template-columns: 1.05fr .95fr; }
-    .split.flip > :first-child { order: 2; }
-    .split figure img { max-height: 70vh; }
+  /* texte seul : petit numéro mono à gauche, texte décalé à droite */
+  .page {
+    width: 100%; max-width: 1240px; margin: 0 auto;
+    padding: calc(var(--pad) + env(safe-area-inset-top)) var(--pad) calc(var(--pad) + 30px + env(safe-area-inset-bottom));
+    display: grid; gap: 22px;
   }
+  @media (min-width: 900px) { .page { grid-template-columns: 180px 1fr; gap: 40px; } }
+  .idx { color: var(--faint); padding-top: .55em; }
+  .body { max-width: 40em; }
 
-  /* couverture */
-  .cover { background: radial-gradient(120% 90% at 50% 0%, #c3ddd2 0%, var(--celadon) 45%, var(--celadon-deep) 100%); color: #fff; align-items: center; text-align: center; }
-  .marks { display: flex; align-items: center; justify-content: center; gap: clamp(16px, 3vw, 34px); }
-  .marks img { height: clamp(28px, 5.5vw, 58px); width: auto; }
-  .marks .x { font-weight: 200; font-size: clamp(22px, 4vw, 44px); opacity: .85; }
-  .marks .mf { font-weight: 300; letter-spacing: .32em; font-size: clamp(19px, 3.6vw, 40px); padding-left: .32em; }
+  h2 { font-weight: 800; letter-spacing: -.04em; line-height: .95; font-size: clamp(40px, 7.2vw, 104px); color: var(--fg); }
+  .rule { height: 1px; background: var(--line); margin-top: clamp(18px, 2.4vw, 28px); transform: scaleX(0); transform-origin: 50% 50%; transition: transform 1.1s var(--ease) .15s; }
+  .on .rule { transform: scaleX(1); }
+  .big { font-weight: 400; letter-spacing: -.02em; line-height: 1.2; font-size: clamp(23px, 3.1vw, 42px); color: var(--hi); max-width: 21em; }
+  .quote { font-weight: 600; letter-spacing: -.03em; line-height: 1.1; font-size: clamp(27px, 3.8vw, 54px); color: var(--fg); max-width: 17em; }
+  .quote.long { font-size: clamp(22px, 2.7vw, 38px); line-height: 1.18; max-width: 24em; }
+  .prose { font-weight: 300; font-size: clamp(16px, 1.45vw, 19px); line-height: 1.7; color: var(--lo); max-width: 36em; }
+  .prose p + p { margin-top: .9em; }
+  .gap { margin-top: clamp(24px, 4.5vh, 52px); }
+
+  /* moitié image, moitié vide avec le texte au milieu */
+  .half { display: grid; height: 100%; padding: 0; }
+  .half > figure { position: relative; overflow: hidden; height: 36svh; }
+  .half > figure img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .half > .txt {
+    display: flex; flex-direction: column; justify-content: safe center;
+    padding: clamp(26px, 5vw, 80px) var(--pad) calc(var(--pad) + 30px + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 900px) {
+    .half { grid-template-columns: 1fr 1fr; }
+    .half > figure { height: 100%; }
+    .half.flip > figure { order: 2; }
+    .half > .txt { padding: var(--pad) clamp(40px, 6vw, 110px); }
+  }
+  .half .txt .idx { margin-bottom: 18px; padding: 0; }
+  .half .prose { margin-top: 22px; }
+  @media (max-width: 899px) { .prose { font-size: 15.5px; line-height: 1.62; } .half > .txt { padding-top: 24px; } }
+  .slide.half { justify-content: stretch; }
 
   /* pleine image */
-  .bleed { padding: 0; color: #fff; justify-content: flex-end; }
+  .bleed { justify-content: flex-end; }
   .bleed > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .bleed::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.55) 100%); z-index: 1; }
-  .bleed .wrap { position: relative; z-index: 2; padding: var(--pad); padding-bottom: calc(var(--pad) + 28px + env(safe-area-inset-bottom)); }
-  .bleed .num { color: rgba(255,255,255,.8); }
+  .bleed::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(20,20,18,0) 35%, rgba(20,20,18,.78) 100%); }
+  .bleed .page { position: relative; z-index: 2; }
+  .bleed .rule { background: rgba(237,233,225,.3); }
+
+  /* couverture */
+  .cover { align-items: center; justify-content: center; }
+  .cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
+  .cover::before { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(80% 70% at 50% 50%, rgba(34,35,31,.25), rgba(34,35,31,.85)); }
+  .marks { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: clamp(16px, 3vw, 34px); }
+  .marks img { height: clamp(28px, 5vw, 56px); width: auto; }
+  .marks .x { font-weight: 200; font-size: clamp(20px, 3.4vw, 40px); color: var(--lo); }
+  .marks .mf { font-weight: 300; letter-spacing: .34em; font-size: clamp(18px, 3.3vw, 38px); padding-left: .34em; }
+  .plain { background: var(--bg); }
 
   /* comparaison */
-  .duo { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: clamp(24px, 4vw, 48px); }
+  .duo { display: grid; gap: 1px; background: var(--line); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   @media (min-width: 720px) { .duo { grid-template-columns: 1fr 1fr; } }
-  .duo > div { background: var(--paper); padding: clamp(18px, 3vw, 36px); }
-  .duo > div.new { background: var(--glass); }
-  .duo .words { margin-top: 10px; font-size: clamp(21px, 2.6vw, 32px); font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+  .duo > div { background: var(--bg); padding: clamp(18px, 2.6vw, 34px) 0; }
+  @media (min-width: 720px) { .duo > div + div { padding-left: clamp(24px, 3vw, 40px); } }
+  .duo .words { margin-top: 12px; font-size: clamp(22px, 2.6vw, 34px); font-weight: 600; letter-spacing: -.025em; line-height: 1.18; }
   .duo .words span { display: block; }
+  .duo .new .words { color: var(--celadon); }
+  .duo .note { margin-top: 14px; font-size: 14px; color: var(--lo); max-width: 24em; }
 
-  /* listes */
-  .rows { margin-top: clamp(24px, 4vw, 48px); border-top: 1px solid var(--line); }
-  .rows > div { display: grid; gap: 2px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-  @media (min-width: 720px) { .rows > div { grid-template-columns: 240px 1fr; align-items: baseline; } }
-  .rows b { font-weight: 600; font-size: clamp(19px, 2.2vw, 26px); letter-spacing: -.02em; }
+  /* deux colonnes de texte */
+  .cols { display: grid; gap: clamp(24px, 4vw, 64px); }
+  @media (min-width: 820px) { .cols { grid-template-columns: 1fr 1fr; } }
+  .cols h3 { font-weight: 600; letter-spacing: -.02em; font-size: clamp(20px, 2vw, 26px); color: var(--hi); margin-bottom: 12px; }
 
-  .gains { display: grid; gap: clamp(22px, 4vw, 56px); margin-top: clamp(24px, 4vw, 48px); }
-  @media (min-width: 720px) { .gains { grid-template-columns: 1fr 1fr; } }
-  .gains h3 { font-weight: 600; letter-spacing: -.02em; font-size: clamp(20px, 2.4vw, 28px); }
-  .gains ul { list-style: none; margin-top: 8px; border-top: 1px solid var(--line); }
-  .gains li { padding: 9px 0; border-bottom: 1px solid var(--line); }
+  /* sélection */
+  .cats { border-top: 1px solid var(--line); }
+  .cat { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  @media (min-width: 900px) { .cat { grid-template-columns: 56px 240px 1fr; gap: 28px; padding: 12px 0; } }
+  .cat img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; filter: saturate(.85); }
+  .cat h4 { font-weight: 600; font-size: 15px; letter-spacing: -.01em; color: var(--hi); }
+  .cat p { color: var(--lo); font-size: 13.5px; line-height: 1.5; }
+  @media (max-width: 899px) { .cat p { grid-column: 2; margin-top: -8px; } }
 
-  h2.small { font-size: clamp(26px, 4.6vw, 60px); }
-  @media (max-width: 819px) { .cat p { font-size: 13px; } .cat { padding: 6px 0; } }
-  .cats { margin-top: clamp(20px, 4vw, 44px); border-top: 1px solid var(--line); }
-  .cat { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
-  @media (min-width: 820px) { .cat { grid-template-columns: 56px 260px 1fr; gap: 28px; padding: 10px 0; } }
-  .cat img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
-  .cat h4 { font-weight: 600; font-size: 16px; letter-spacing: -.01em; }
-  .cat p { color: #4a4843; font-size: 14px; line-height: 1.45; }
-  @media (max-width: 819px) { .cat p { grid-column: 2; margin-top: -8px; } }
-
-
-  /* apparition à l'arrivée sur la diapositive */
-  .r { opacity: 0; transform: translateY(16px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
-  .on .r { opacity: 1; transform: none; }
-  .on .d1 { transition-delay: .08s; } .on .d2 { transition-delay: .16s; } .on .d3 { transition-delay: .24s; }
+  /* apparition : le texte monte du sol, les images se dévoilent vers le haut */
+  .r { overflow: hidden; }
+  .r > .ri { display: block; transform: translateY(105%); transition: transform 1s var(--ease); }
+  .on .r > .ri { transform: none; }
+  .rv { clip-path: inset(100% 0 0 0); transition: clip-path 1.2s var(--ease); }
+  .on .rv { clip-path: inset(0 0 0 0); }
+  .on .d1 > .ri, .on .d1.rv { transition-delay: .08s; }
+  .on .d2 > .ri, .on .d2.rv { transition-delay: .18s; }
+  .on .d3 > .ri, .on .d3.rv { transition-delay: .28s; }
 
   /* repère discret */
-  .ui { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 10; display: flex; align-items: center; gap: 4px; mix-blend-mode: difference; color: #fff; }
-  .ui button { width: 32px; height: 32px; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; display: none; }
+  .ui { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 10; display: flex; align-items: center; gap: 4px; color: var(--faint); padding: 5px 10px; border-radius: 99px; background: rgba(34, 35, 31, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .ui button { width: 32px; height: 32px; border: 0; background: none; color: var(--lo); cursor: pointer; font: inherit; display: none; }
   @media (hover: hover) and (pointer: fine) { .ui button { display: grid; place-items: center; } }
   .ui button:disabled { opacity: .3; cursor: default; }
 
   @media (prefers-reduced-motion: reduce) {
-    .r { transition: opacity .3s linear; transform: none; }
+    .r > .ri, .rv, .rule { transition: none !important; transform: none !important; clip-path: none !important; }
   }
 </style>
 </head>
 <body>
 <div class="deck"><div class="track" id="track">
 
+<!-- couverture -->
 <section class="slide cover">
-  <div class="marks r">
+  <img src="/mayfair/rendu-entree.jpg" alt="">
+  <div class="marks r"><span class="ri" style="display:flex;align-items:center;gap:inherit">
     <img src="/mayfair/fysu-white.png" alt="FYSU">
     <span class="x">×</span>
     <span class="mf">MAYFAIR</span>
+  </span></div>
+</section>
+
+<!-- 01 -->
+<section class="slide half">
+  <figure class="rv"><img src="/mayfair/mayfair-store.jpg" alt="Mayfair, Bruxelles"></figure>
+  <div class="txt">
+    <p class="mono idx r"><span class="ri">01</span></p>
+    <h2 class="r d1"><span class="ri">Le point de départ</span></h2>
+    <div class="rule"></div>
+    <div class="prose r d2"><div class="ri">
+      <p>Il y a environ trois ans, Mayfair a rejoint le paysage bruxellois et a ouvert quelque chose qui était longtemps resté assez fermé ici : l'accès à un espace de curation où l'on pouvait autant acheter qu'apprendre.</p>
+      <p>Aujourd'hui, en observant son évolution, je ne cesse de me dire que si Mayfair a réussi à faire ça, alors autre chose est possible.</p>
+    </div></div>
   </div>
 </section>
 
 <section class="slide">
-  <div class="wrap split">
-    <div>
-      <p class="mono num r">01</p>
-      <h2 class="r d1">Le point de départ</h2>
-      <div class="prose r d2">
-        <p>Il y a environ trois ans, Mayfair a rejoint le paysage bruxellois et a ouvert quelque chose qui était longtemps resté assez fermé ici : l'accès à un espace de curation où l'on pouvait autant acheter qu'apprendre.</p>
-        <p>Aujourd'hui, en observant son évolution, je ne cesse de me dire que si Mayfair a réussi à faire ça, alors autre chose est possible.</p>
-      </div>
-    </div>
-    <figure class="r d2"><img src="/mayfair/mayfair-store.jpg" alt="Mayfair, Bruxelles"></figure>
-  </div>
-</section>
-
-<section class="slide">
-  <div class="wrap">
-    <p class="big r">Avec fysu, on cherche à construire une maison de création qui prend racine dans l'univers olfactif, mais dont le véritable territoire est le quotidien.</p>
-    <div class="prose r d1">
-      <p>Une maison qui s'exprime à travers le parfum, le vêtement, les objets d'intérieur et, plus largement, notre manière d'habiter et de ressentir le quotidien.</p>
-    </div>
-  </div>
-</section>
-
-<section class="slide">
-  <div class="wrap">
-    <p class="big r">Fysu est en train de naître à un tournant assez exceptionnel de l'histoire du luxe.</p>
-    <div class="prose r d1">
-      <p>Notre pari, c'est que celui-ci se dirige progressivement vers le bien-être et l'expérience, et que les créateurs de mode n'en seront plus nécessairement les figures dominantes.</p>
-      <p>Le prochain Virgil Abloh ou Marc Jacobs pourrait très bien être un jeune qui développe aujourd'hui une marque de savon ou un coffee shop.</p>
+  <div class="page">
+    <p class="mono idx r"><span class="ri">01</span></p>
+    <div class="body">
+      <p class="big r"><span class="ri">Avec fysu, on cherche à construire une maison de création qui prend racine dans l'univers olfactif, mais dont le véritable territoire est le quotidien.</span></p>
+      <div class="prose gap r d1"><div class="ri"><p>Une maison qui s'exprime à travers le parfum, le vêtement, les objets d'intérieur et, plus largement, notre manière d'habiter et de ressentir le quotidien.</p></div></div>
     </div>
   </div>
 </section>
 
 <section class="slide">
-  <div class="wrap">
-    <div class="prose r" style="margin-top:0">
-      <p>L'expérience physique et le sentiment de communauté prennent une importance nouvelle face à l'esthétique digitale et au positionnement social.</p>
-      <p>Surtout à l'ère de l'intelligence artificielle, où n'importe qui peut accéder à une certaine forme de beau pour 20 euros par mois.</p>
+  <div class="page">
+    <p class="mono idx r"><span class="ri">01</span></p>
+    <div class="body">
+      <p class="big r"><span class="ri">Fysu est en train de naître à un tournant assez exceptionnel de l'histoire du luxe.</span></p>
+      <div class="prose gap r d1"><div class="ri">
+        <p>Notre pari, c'est que celui-ci se dirige progressivement vers le bien-être et l'expérience, et que les créateurs de mode n'en seront plus nécessairement les figures dominantes.</p>
+        <p>Le prochain Virgil Abloh ou Marc Jacobs pourrait très bien être un jeune qui développe aujourd'hui une marque de savon ou un coffee shop.</p>
+      </div></div>
     </div>
-    <p class="quote r d1" style="margin-top:clamp(28px,5vh,56px)">Produire une belle image devient accessible, mais faire ressentir quelque chose et construire une culture restent beaucoup plus complexes.</p>
   </div>
 </section>
 
 <section class="slide">
-  <div class="wrap split flip">
-    <div>
-      <p class="mono num r">02</p>
-      <h2 class="r d1">Construire autrement</h2>
-      <div class="prose r d2">
-        <p>Pour nous, le potentiel de fysu est une évidence. La vraie question, c'est par quel modèle on pourrait l'amener à devenir cette maison.</p>
-        <p>Je m'intéresse particulièrement aux modèles de Rei Kawakubo avec Dover Street Market, de Kith ou encore de STUDIOUS au Japon. Malgré leurs différences, ils illustrent la manière dont le retail, la curation et la création peuvent se nourrir mutuellement.</p>
-      </div>
+  <div class="page">
+    <p class="mono idx r"><span class="ri">01</span></p>
+    <div class="body">
+      <div class="prose r"><div class="ri">
+        <p>L'expérience physique et le sentiment de communauté prennent une importance nouvelle face à l'esthétique digitale et au positionnement social.</p>
+        <p>Surtout à l'ère de l'intelligence artificielle, où n'importe qui peut accéder à une certaine forme de beau pour 20 euros par mois.</p>
+      </div></div>
+      <p class="quote long gap r d1"><span class="ri">Produire une belle image devient accessible, mais faire ressentir quelque chose et construire une culture restent beaucoup plus complexes.</span></p>
     </div>
-    <figure class="r d2"><img src="/mayfair/dsm.jpg" alt="Dover Street Market"></figure>
+  </div>
+</section>
+
+<!-- 02 -->
+<section class="slide half flip">
+  <figure class="rv"><img src="/mayfair/dsm.jpg" alt="Dover Street Market"></figure>
+  <div class="txt">
+    <p class="mono idx r"><span class="ri">02</span></p>
+    <h2 class="r d1"><span class="ri">Construire autrement</span></h2>
+    <div class="rule"></div>
+    <div class="prose r d2"><div class="ri">
+      <p>Pour nous, le potentiel de fysu est une évidence. La vraie question, c'est par quel modèle on pourrait l'amener à devenir cette maison.</p>
+      <p>Je m'intéresse particulièrement aux modèles de Rei Kawakubo avec Dover Street Market, de Kith ou encore de STUDIOUS au Japon. Malgré leurs différences, ils illustrent la manière dont le retail, la curation et la création peuvent se nourrir mutuellement.</p>
+    </div></div>
   </div>
 </section>
 
 <section class="slide">
-  <div class="wrap">
-    <div class="prose r" style="margin-top:0">
-      <p>Rei Kawakubo n'a pas simplement créé un point de vente pour Comme des Garçons, elle a construit un écosystème culturel et commercial qui renforce sa propre maison tout en faisant exister d'autres visions créatives.</p>
+  <div class="page">
+    <p class="mono idx r"><span class="ri">02</span></p>
+    <div class="body">
+      <div class="prose r"><div class="ri"><p>Rei Kawakubo n'a pas simplement créé un point de vente pour Comme des Garçons, elle a construit un écosystème culturel et commercial qui renforce sa propre maison tout en faisant exister d'autres visions créatives.</p></div></div>
+      <p class="quote long gap r d1"><span class="ri">Plutôt que de construire une marque pendant des années pour ensuite espérer accéder aux bons espaces de distribution, pourquoi ne pas construire simultanément la marque et l'environnement dans lequel elle est destinée à évoluer&nbsp;?</span></p>
     </div>
-    <p class="quote r d1" style="margin-top:clamp(28px,5vh,56px)">Plutôt que de construire une marque pendant des années pour ensuite espérer accéder aux bons espaces de distribution, pourquoi ne pas construire simultanément la marque et l'environnement dans lequel elle est destinée à évoluer&nbsp;?</p>
+  </div>
+</section>
+
+<section class="slide half">
+  <figure class="rv"><img src="/mayfair/fysu-editorial.jpg" alt="FYSU" style="object-position:50% 12%"></figure>
+  <div class="txt">
+    <p class="mono idx r"><span class="ri">02</span></p>
+    <div class="prose r d1" style="margin-top:0"><div class="ri">
+      <p>En parallèle, après avoir passé du temps au Japon, quelque chose m'a particulièrement frappé : le manque de profondeur des expériences retail en Europe.</p>
+      <p>Beaucoup de lieux empruntent aux codes esthétiques et architecturaux asiatiques, mais peu en explorent réellement la philosophie. Le rapport au temps, le silence, la qualité de l'accueil, la précision de la sélection et la cohérence sensorielle d'un espace.</p>
+    </div></div>
   </div>
 </section>
 
 <section class="slide">
-  <div class="wrap split">
-    <div>
-      <div class="prose r" style="margin-top:0">
-        <p>En parallèle, après avoir passé du temps au Japon, quelque chose m'a particulièrement frappé : le manque de profondeur des expériences retail en Europe.</p>
-        <p>Beaucoup de lieux empruntent aux codes esthétiques et architecturaux asiatiques, mais peu en explorent réellement la philosophie. Le rapport au temps, le silence, la qualité de l'accueil, la précision de la sélection et la cohérence sensorielle d'un espace.</p>
-      </div>
-    </div>
-    <figure class="r d2"><img src="/mayfair/fysu-editorial.jpg" alt="FYSU" style="max-width:340px;margin:0 auto"></figure>
-  </div>
-</section>
-
-<section class="slide">
-  <div class="wrap">
-    <p class="big r">Je pense qu'il existe une véritable opportunité en Europe pour des lieux qui incarnent cette philosophie avec leur propre identité.</p>
-    <div class="prose r d1">
-      <p>Je parle naturellement de Bruxelles parce que c'est notre ville, qu'on en comprend les codes et que son paysage retail ne reflète pas suffisamment la richesse de sa scène créative.</p>
+  <div class="page">
+    <p class="mono idx r"><span class="ri">02</span></p>
+    <div class="body">
+      <p class="big r"><span class="ri">Je pense qu'il existe une véritable opportunité en Europe pour des lieux qui incarnent cette philosophie avec leur propre identité.</span></p>
+      <div class="prose gap r d1"><div class="ri"><p>Je parle naturellement de Bruxelles parce que c'est notre ville, qu'on en comprend les codes et que son paysage retail ne reflète pas suffisamment la richesse de sa scène créative.</p></div></div>
     </div>
   </div>
 </section>
 
+<!-- 03 -->
 <section class="slide bleed">
-  <img src="/mayfair/espace.jpg" alt="">
-  <div class="wrap">
-    <p class="mono num r">03</p>
-    <h2 class="r d1">Une expression de Mayfair</h2>
-    <p class="lead r d2">Ces deux réflexions m'amènent à une idée : créer un nouvel espace dans l'écosystème de Mayfair, qui serait à la fois une destination retail à part entière et un incubateur pour fysu.</p>
-  </div>
-</section>
-
-<section class="slide">
-  <div class="wrap">
-    <p class="big r">Je l'imagine presque à l'opposé du Mayfair que l'on connaît aujourd'hui, non pas en opposition à son modèle, mais en complément.</p>
-    <div class="duo r d1">
-      <div>
-        <p class="mono" style="color:var(--muted)">Mayfair</p>
-        <p class="words"><span>Vivant</span><span>Coloré</span><span>Généreux</span><span>Stimulant</span></p>
-      </div>
-      <div class="new">
-        <p class="mono" style="color:var(--muted)">Cet espace</p>
-        <p class="words"><span>Calme</span><span>Intime</span><span>Contemplatif</span></p>
-        <p style="margin-top:12px;font-size:15px">Avec une sélection extrêmement précise et une attention presque obsessionnelle portée à l'expérience.</p>
-      </div>
+  <img src="/mayfair/rendu-salon.jpg" alt="">
+  <div class="page">
+    <p class="mono idx r"><span class="ri">03</span></p>
+    <div class="body">
+      <h2 class="r d1"><span class="ri">Une expression de Mayfair</span></h2>
+      <div class="rule"></div>
+      <div class="prose r d2" style="margin-top:22px;color:var(--hi)"><div class="ri"><p>Ces deux réflexions m'amènent à une idée : créer un nouvel espace dans l'écosystème de Mayfair, qui serait à la fois une destination retail à part entière et un incubateur pour fysu.</p></div></div>
     </div>
   </div>
 </section>
 
 <section class="slide">
-  <div class="wrap split flip">
-    <div class="prose r" style="margin-top:0">
+  <div class="page">
+    <p class="mono idx r"><span class="ri">03</span></p>
+    <div class="body" style="max-width:none">
+      <p class="big r"><span class="ri">Je l'imagine presque à l'opposé du Mayfair que l'on connaît aujourd'hui, non pas en opposition à son modèle, mais en complément.</span></p>
+      <div class="gap r d1"><div class="ri"><div class="duo">
+        <div>
+          <p class="mono" style="color:var(--faint)">Mayfair</p>
+          <p class="words"><span>Vivant</span><span>Coloré</span><span>Généreux</span><span>Stimulant</span></p>
+        </div>
+        <div class="new">
+          <p class="mono" style="color:var(--faint)">Cet espace</p>
+          <p class="words"><span>Calme</span><span>Intime</span><span>Contemplatif</span></p>
+          <p class="note">Avec une sélection extrêmement précise et une attention presque obsessionnelle portée à l'expérience.</p>
+        </div>
+      </div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide half flip">
+  <figure class="rv"><img src="/mayfair/rendu-espace.jpg" alt=""></figure>
+  <div class="txt">
+    <p class="mono idx r"><span class="ri">03</span></p>
+    <div class="prose r d1" style="margin-top:0"><div class="ri">
       <p>Un endroit qui ne chercherait pas seulement à satisfaire les goûts de sa clientèle, mais à les challenger.</p>
       <p>Qui s'adresserait notamment à ceux qui n'ont pas envie d'aller jusqu'à Tokyo pour découvrir Taiga Takahashi ou Auralee, jusqu'à Séoul pour trouver Nonfiction ou Post Archive Faction, ou jusqu'en Afrique du Sud pour découvrir Thebe Magugu.</p>
       <p>Une curation qui relie les continents à travers ce qu'ils produisent de plus singulier, en explorant en profondeur leurs scènes créatives locales.</p>
-    </div>
-    <figure class="r d2"><img src="/mayfair/comptoir.jpg" alt=""></figure>
+    </div></div>
   </div>
 </section>
 
 <section class="slide">
-  <div class="wrap">
-    <div class="gains">
-      <div class="prose r" style="margin-top:0">
-        <p>Pour fysu, cet espace serait un véritable laboratoire vivant, capable de générer sa propre activité commerciale tout en nous permettant de tester nos créations, d'explorer de nouvelles catégories, de développer des collaborations, de comprendre notre clientèle et de construire notre propre communauté.</p>
+  <div class="page">
+    <p class="mono idx r"><span class="ri">03</span></p>
+    <div class="cols">
+      <div class="prose r"><div class="ri">
+        <h3>Pour fysu</h3>
+        <p>Cet espace serait un véritable laboratoire vivant, capable de générer sa propre activité commerciale tout en nous permettant de tester nos créations, d'explorer de nouvelles catégories, de développer des collaborations, de comprendre notre clientèle et de construire notre propre communauté.</p>
         <p>La curation d'autres marques ne serait pas périphérique au développement de fysu, elle en serait l'un des moteurs.</p>
-      </div>
-      <div class="prose r d1" style="margin-top:0">
-        <p>Pour Mayfair, ce serait l'occasion d'explorer une autre dimension du retail, de toucher une clientèle complémentaire et de développer un nouveau modèle d'espace, avec une ambition qui pourrait progressivement dépasser Bruxelles.</p>
-      </div>
+      </div></div>
+      <div class="prose r d1"><div class="ri">
+        <h3>Pour Mayfair</h3>
+        <p>Ce serait l'occasion d'explorer une autre dimension du retail, de toucher une clientèle complémentaire et de développer un nouveau modèle d'espace, avec une ambition qui pourrait progressivement dépasser Bruxelles.</p>
+      </div></div>
     </div>
+  </div>
+</section>
+
+<!-- 04 -->
+<section class="slide bleed">
+  <img src="/mayfair/rendu-entree.jpg" alt="">
+  <div class="page">
+    <p class="mono idx r"><span class="ri">04</span></p>
+    <div class="body">
+      <h2 class="r d1"><span class="ri">Le lieu et son identité</span></h2>
+      <div class="rule"></div>
+      <p class="prose r d2" style="margin-top:22px;color:var(--hi)"><span class="ri">L'espace serait pensé comme un endroit où l'on ralentit naturellement.</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="slide half">
+  <figure class="rv"><img src="/mayfair/rendu-cabine.jpg" alt=""></figure>
+  <div class="txt">
+    <p class="mono idx r"><span class="ri">04</span></p>
+    <div class="prose r d1" style="margin-top:0"><div class="ri">
+      <p>Une architecture épurée, presque silencieuse, où le verre translucide, la lumière diffuse, le bois sombre et les matières minérales dialoguent avec un mobilier plus chaleureux et domestique.</p>
+      <p>À mi-chemin entre un espace d'exposition et un lieu de vie, l'idée serait de créer un environnement intime sans être intimidant, sophistiqué sans être ostentatoire.</p>
+      <p>Le mobilier, les objets, la lumière et l'ambiance sonore ne seraient pas simplement des éléments de décoration, mais des composantes à part entière de l'expérience.</p>
+    </div></div>
   </div>
 </section>
 
 <section class="slide bleed">
-  <img src="/mayfair/accueil.jpg" alt="">
-  <div class="wrap">
-    <p class="mono num r">04</p>
-    <h2 class="r d1">Le lieu et son identité</h2>
-    <p class="lead r d2">L'espace serait pensé comme un endroit où l'on ralentit naturellement.</p>
+  <img src="/mayfair/rendu-niche.jpg" alt="">
+  <div class="page">
+    <p class="mono idx r"><span class="ri">04</span></p>
+    <p class="quote r d1"><span class="ri">Le vide aurait autant d'importance que ce que l'on choisit de présenter.</span></p>
   </div>
 </section>
 
-<section class="slide">
-  <div class="wrap">
-    <div class="prose r" style="margin-top:0">
-      <p>Une architecture épurée, presque silencieuse, où le verre translucide, la lumière diffuse, le bois sombre et les matières minérales dialoguent avec un mobilier plus chaleureux et domestique.</p>
-      <p>À mi-chemin entre un espace d'exposition et un lieu de vie, l'idée serait de créer un environnement intime sans être intimidant, sophistiqué sans être ostentatoire.</p>
-      <p>Le mobilier, les objets, la lumière et l'ambiance sonore ne seraient pas simplement des éléments de décoration, mais des composantes à part entière de l'expérience.</p>
-    </div>
-  </div>
-</section>
-
-<section class="slide">
-  <div class="wrap">
-    <p class="quote r">Le vide aurait autant d'importance que ce que l'on choisit de présenter.</p>
-  </div>
-</section>
-
-<section class="slide">
-  <div class="wrap">
-    <div class="prose r" style="margin-top:0">
+<section class="slide half flip">
+  <figure class="rv"><img src="/mayfair/rendu-comptoir.jpg" alt=""></figure>
+  <div class="txt">
+    <p class="mono idx r"><span class="ri">04</span></p>
+    <div class="prose r d1" style="margin-top:0"><div class="ri">
       <p>La sélection ne serait pas construite uniquement autour de la mode, mais comme au Mayfair autour de notre rapport au quotidien : ce que l'on porte, ce que l'on sent, les objets avec lesquels on vit et les rituels que l'on développe.</p>
       <p>Ce qui relierait ces marques serait une certaine exigence créative, une singularité et une attention portée à la matière, à l'usage et au détail.</p>
       <p>Il s'agirait de faire cohabiter des maisons établies avec des créateurs encore peu distribués, des propositions relativement intemporelles avec des visions plus expérimentales.</p>
-    </div>
+    </div></div>
   </div>
 </section>
 
 <section class="slide">
-  <div class="wrap">
-    <div class="cats r" style="margin-top:0">
+  <div class="page">
+    <p class="mono idx r"><span class="ri">04</span></p>
+    <div class="cats r d1"><div class="ri">
       <div class="cat"><img src="/mayfair/cat-vetement.jpg" alt=""><h4>Le vêtement</h4><p>Our Legacy, Taiga Takahashi, Auralee, ssstein, Lemaire, Studio Nicholson, Sage Nation, Pet Tree Kor, Kiko Kostadinov, Rainmaker Kyoto, J.L-A.L, Post Archive Faction, Setchu…</p></div>
       <div class="cat"><img src="/mayfair/cat-olfactif.jpg" alt=""><h4>L'olfactif et les soins</h4><p>Köppen, evolvetogether, ARPA Studios, D.S. &amp; Durga, Nomenclature, Meo Fusciuni, J-Scent, Nonfiction, Tobba, Perfumer H, Copenn…</p></div>
       <div class="cat"><img src="/mayfair/cat-textile.jpg" alt=""><h4>L'habitat et le textile</h4><p>Tekla, Frama, Baina, Overneath…</p></div>
       <div class="cat"><img src="/mayfair/cat-objets.jpg" alt=""><h4>Les objets du quotidien</h4><p>Sori Yanagi, Hasami Porcelain, Ichendorf Milano, Hender Scheme…</p></div>
       <div class="cat"><img src="/mayfair/cat-mobilier.jpg" alt=""><h4>Le mobilier et le design</h4><p>Michael Anastassiades, Toogood, New Tendency, Audo Copenhagen…</p></div>
-    </div>
+    </div></div>
   </div>
 </section>
 
-<section class="slide">
-  <div class="wrap split flip">
-    <div class="prose r" style="margin-top:0">
+<section class="slide half">
+  <figure class="rv"><img src="/mayfair/rendu-the.jpg" alt=""></figure>
+  <div class="txt">
+    <p class="mono idx r"><span class="ri">04</span></p>
+    <div class="prose r d1" style="margin-top:0"><div class="ri">
       <p>J'aimerais qu'on emprunte davantage aux codes de l'hôtellerie et de la restauration gastronomique qu'à ceux du retail traditionnel.</p>
       <p>Pas nécessairement dans leur formalité, mais dans leur niveau d'attention, leur connaissance du produit, leur capacité à anticiper les besoins et à faire sentir à chaque personne qu'elle est réellement accueillie.</p>
-    </div>
-    <figure class="r d2"><img src="/mayfair/mur-flacons.jpg" alt="" style="max-width:420px;margin:0 auto"></figure>
+    </div></div>
   </div>
 </section>
 
 <section class="slide">
-  <div class="wrap">
-    <div class="prose r" style="margin-top:0">
-      <p>Proposer un thé, inviter quelqu'un à s'asseoir, prendre le temps de comprendre ses goûts, lui raconter l'histoire d'un créateur, lui faire découvrir une matière ou l'accompagner dans une exploration olfactive.</p>
-      <p>L'équipe ne serait pas simplement composée de vendeurs, mais de personnes capables de transmettre une culture, de contextualiser une création et de développer une véritable relation avec ceux qui fréquentent le lieu.</p>
+  <div class="page">
+    <p class="mono idx r"><span class="ri">04</span></p>
+    <div class="body">
+      <p class="big r"><span class="ri">Proposer un thé, inviter quelqu'un à s'asseoir, prendre le temps de comprendre ses goûts, lui raconter l'histoire d'un créateur, lui faire découvrir une matière ou l'accompagner dans une exploration olfactive.</span></p>
+      <div class="prose gap r d1"><div class="ri"><p>L'équipe ne serait pas simplement composée de vendeurs, mais de personnes capables de transmettre une culture, de contextualiser une création et de développer une véritable relation avec ceux qui fréquentent le lieu.</p></div></div>
     </div>
   </div>
 </section>
 
-<section class="slide cover">
-  <div class="marks r">
+<!-- fin -->
+<section class="slide cover plain">
+  <div class="marks r"><span class="ri" style="display:flex;align-items:center;gap:inherit">
     <img src="/mayfair/fysu-white.png" alt="FYSU">
     <span class="x">×</span>
     <span class="mf">MAYFAIR</span>
-  </div>
+  </span></div>
 </section>
 
 </div></div>
@@ -372,13 +431,12 @@
   slides.forEach(function (s, k) { s.style.top = (k * 100) + "%"; });
 
   function place(offset, animate) {
-    track.style.transition = animate ? "transform " + (reduce ? ".25s linear" : ".75s var(--ease)") : "none";
+    track.style.transition = animate ? "transform " + (reduce ? ".25s linear" : ".8s var(--ease)") : "none";
     track.style.transform = "translate3d(0," + (-i * H + (offset || 0)) + "px,0)";
   }
   function go(k) {
     var from = i;
     i = Math.max(0, Math.min(n - 1, k));
-    // on arrive par le haut en descendant, par le bas en remontant
     if (i !== from) slides[i].scrollTop = i > from ? 0 : slides[i].scrollHeight;
     place(0, true);
     slides.forEach(function (s, j) { s.classList.toggle("on", j === i); });
@@ -387,14 +445,15 @@
     try { history.replaceState(null, "", i ? "#" + (i + 1) : location.pathname); } catch (e) {}
   }
 
-  // doigt : la page suit le doigt, puis passe à la suivante selon la distance ou l'élan
-  var y0 = 0, dy = 0, dragging = false, last = [], native = null;
   // une diapositive plus haute que l'écran défile d'abord en elle-même ; on change de diapositive arrivé au bord
   function canScroll(dir) {
     var s = slides[i];
     if (s.scrollHeight <= s.clientHeight + 1) return false;
     return dir > 0 ? s.scrollTop + s.clientHeight < s.scrollHeight - 1 : s.scrollTop > 0;
   }
+
+  // doigt : la page suit le doigt, puis passe à la suivante selon la distance ou l'élan
+  var y0 = 0, dy = 0, dragging = false, last = [], native = null;
   window.addEventListener("touchstart", function (e) {
     dragging = true; native = null; y0 = e.touches[0].clientY; dy = 0; last = [[performance.now(), y0]];
   }, { passive: true });
@@ -413,13 +472,13 @@
     dragging = false;
     if (native !== false) return;
     var a = last[0], b = last[last.length - 1];
-    var v = b && a && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; // px/ms
+    var v = b && a && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0;
     if (dy < -H * 0.15 || v < -0.35) go(i + 1);
     else if (dy > H * 0.15 || v > 0.35) go(i - 1);
     else go(i);
   });
 
-  // molette / pavé tactile : un geste = une diapositive
+  // molette / pavé tactile : un geste = une diapositive (l'élan ne fait pas défiler plusieurs diapositives)
   var lockUntil = 0, lastWheel = 0;
   window.addEventListener("wheel", function (e) {
     var now = performance.now();
@@ -427,7 +486,6 @@
     e.preventDefault();
     var quiet = now - lastWheel > 160;
     lastWheel = now;
-    // un nouveau geste seulement (l'élan d'un pavé tactile ne fait pas défiler plusieurs diapositives)
     if (!quiet || now < lockUntil) return;
     if (Math.abs(e.deltaY) < 4) return;
     lockUntil = now + 450;
@@ -447,7 +505,7 @@
   var start = parseInt((location.hash || "").slice(1), 10);
   i = start > 0 ? start - 1 : 0;
   place(0, false);
-  requestAnimationFrame(function () { go(i); });
+  requestAnimationFrame(function () { requestAnimationFrame(function () { go(i); }); });
 })();
 </script>
 </body>
