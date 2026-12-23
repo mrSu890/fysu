@@ -45,3 +45,4 @@ nav button[aria-current=true] { background: var(--ink); color: #1b1d1a; border-c
 #plan .pl svg { border-radius: 6px; }
 #plan .hd { position: sticky; top: calc(-14px - env(safe-area-inset-top)); padding-top: 4px; padding-bottom: 10px; background: var(--bg); z-index: 1; }
 #plan p.fy-tap { margin: 14px 0 0; font: 12px "DM Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--glow); }
+header { z-index: 5; }
