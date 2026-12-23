@@ -97,6 +97,9 @@
   .bleed .page { position: relative; z-index: 2; }
   .bleed .rule { background: rgba(237,233,225,.3); }
 
+  .enter { display: inline-flex; align-items: center; gap: 12px; height: 48px; padding: 0 22px; border-radius: 99px; color: var(--bg); background: var(--fg); text-decoration: none; font-weight: 600; font-size: 15px; letter-spacing: .01em; transition: transform .2s var(--ease); }
+  .enter:active { transform: scale(.96); }
+
   /* couverture */
   .cover { align-items: center; justify-content: center; }
   .cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
@@ -397,6 +400,19 @@
     <div class="body">
       <p class="big r"><span class="ri">Proposer un thé, inviter quelqu'un à s'asseoir, prendre le temps de comprendre ses goûts, lui raconter l'histoire d'un créateur, lui faire découvrir une matière ou l'accompagner dans une exploration olfactive.</span></p>
       <div class="prose gap r d1"><div class="ri"><p>L'équipe ne serait pas simplement composée de vendeurs, mais de personnes capables de transmettre une culture, de contextualiser une création et de développer une véritable relation avec ceux qui fréquentent le lieu.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- visite 3D -->
+<section class="slide bleed visit">
+  <img src="/mayfair/rendu-visite.jpg" alt="">
+  <div class="page">
+    <p class="mono idx r"><span class="ri">3D</span></p>
+    <div class="body">
+      <h2 class="r d1"><span class="ri">La boutique</span></h2>
+      <div class="rule"></div>
+      <p class="r d2" style="margin-top:26px"><span class="ri"><a class="enter" href="/mayfair/visite/index.html">Entrer <span aria-hidden="true">&rarr;</span></a></span></p>
     </div>
   </div>
 </section>
