@@ -13,7 +13,7 @@ const cam=new T.PerspectiveCamera(70,1,.05,40);cam.rotation.order='YXZ';
 const bar=$('bar').firstChild,prog=p=>bar.style.width=Math.round(p*100)+'%';
 async function getModel(){
   const r=await fetch('model.json');if(!r.ok)throw Error('model '+r.status);
-  const total=4464410,rd=r.body.getReader(),ch=[];let n=0;
+  const total=5180229,rd=r.body.getReader(),ch=[];let n=0;
   for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;prog(.75*Math.min(1,n/total))}
   const j=JSON.parse(await new Blob(ch).text());
   const s=atob(j.data),b=new Uint8Array(s.length);for(let i=0;i<b.length;i++)b[i]=s.charCodeAt(i);
@@ -107,7 +107,7 @@ function material(n,pr,g,meta,mir){
     oak:()=>new S(oak()),oakv:()=>new S({...oak(),vertexColors:false}),
     floor:()=>(o.floor=true,new S({color:new T.Color(.40,.385,.36),map:E.floor,normalMap:E.floor_n,normalScale:nv(.35),roughnessMap:E.floor_r,roughness:.86,...lmI})),
     steel:()=>(o.occ=.09,new S({...steel(),roughnessMap:E.steel_r,normalMap:E.steel_n,normalScale:nv(.35)})),
-    steelv:()=>(o.occ=.05,new S(steel(.30))),
+    steelv:()=>(o.occ=.05,new S({...steel(.30),envMapIntensity:2.4})),
     black:()=>new S({map:E.black,normalMap:E.black_n,normalScale:nv(.6),roughness:.62,...lmI}),
     blackv:()=>new S({color:0x0d0d0d,roughness:.42}),blackv2:()=>new S({color:0x070707,roughness:.8,...lmI}),blackw:()=>new S({color:0x15120f,roughness:.8,...lmI}),
     ceil:()=>new S({color:new T.Color(.84,.755,.70),roughness:.95,...lmI}),
@@ -179,7 +179,7 @@ function probes(){// capture des reflets de chaque pièce
 }
 
 /* ---------- déplacement ---------- */
-const me={x:3.3,y:.75,l:0,yaw:-.13,pit:-.03,h:0};
+const me={x:3.62,y:.5,l:0,yaw:.10,pit:-.04,h:0};
 const inStair=(x,y)=>x>7.74&&y>=3.16&&y<7.952;
 const height=(l,x,y)=>inStair(x,y)?Math.max(0,Math.min(F2,(y-3.2)/.264*(F2/19)+F2/38)):l*F2;
 function free(l,x,y,r=.21){
@@ -211,9 +211,9 @@ function pathTo(l,x,y){
   return r.slice(1);
 }
 let path=[],turn=null;
-const SP=[['Entrée',0,3.3,.75,-.13,-.03],['Comptoir parfums',0,4.1,2.6,-.42,-.08],['Portants',0,2.1,4.6,.75,-.06],['Espace objets',0,3.1,9.95,.22,-.06],['Coin thé',0,4.95,10.1,-.62,-.08],['Escalier',0,8.36,1.3,0,.10],['Salon vêtements',1,7.35,12.7,2.5,-.10],['Verrière',1,1.5,13.0,3.05,-.06],['Cabines',1,3.0,4.1,-1.66,-.04],['Caisse',1,3.3,4.5,3.08,-.12],['Réserve',1,1.7,.6,.25,-.06]];
+const SP=[['Entrée',0,3.62,.50,.10,-.04],['Comptoir parfums',0,4.1,2.6,-.42,-.08],['Vêtements',0,2.0,.85,.50,-.06],['Espace objets',0,3.1,9.95,.22,-.06],['Coin thé',0,4.95,10.1,-.62,-.08],['Escalier',0,8.36,1.3,0,.10],['Salon vêtements',1,7.55,12.2,2.4,-.10],['Pièces suspendues',1,7.75,11.7,1.32,-.04],['Verrière',1,1.5,12.5,3.05,-.06],['Cabines',1,3.0,4.1,-1.66,-.04],['Caisse',1,3.3,4.5,3.08,-.12],['Réserve',1,1.7,.6,.25,-.06]];
 function go(s){path=[];turn=null;$('fade').style.opacity=1;setTimeout(()=>{[,me.l,me.x,me.y,me.yaw,me.pit]=s;if(!free(me.l,me.x,me.y)){const[L,i,j]=unid(near(me.l,me.x,me.y));me.x=cx(i);me.y=cy(j)}me.h=height(me.l,me.x,me.y);dirty=6;$('fade').style.opacity=0},290)}
-const room=()=>{const{l,x,y}=me;if(inStair(x,y))return'Escalier';if(l)return y<4.85?(x<2.65||y<1.92?'Réserve':x<3.85&&y<3.6?'Caisse':'Cabines'):x<1.9?'Verrière':'Salon vêtements';return y>9.7?(x<4.45?'Espace objets':'Coin thé'):x>7.1?'Escalier':x>4.3&&y>2.4?'Comptoir parfums':y<2.9?'Entrée':'Portants'};
+const room=()=>{const{l,x,y}=me;if(inStair(x,y))return'Escalier';if(l)return y>12.1&&x<8?'Pièces suspendues':y<4.85?(x<2.65||y<1.92?'Réserve':x<3.85&&y<3.6?'Caisse':'Cabines'):x<1.9?'Verrière':'Salon vêtements';return y>9.7?(x<4.45?'Espace objets':'Coin thé'):x>7.1?'Escalier':x>4.3&&y>2.4?'Comptoir parfums':x<2.4?'Vêtements':y<2.9?'Entrée':'Vitrines'};
 
 /* ---------- commandes ---------- */
 const keys={},J={x:0,y:0,id:null};let dirty=3,drag=null,hinted=false;
@@ -241,7 +241,7 @@ $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){g
 
 /* ---------- plan ---------- */
 function drawPlan(){
-  const lab=[[['Portants',1.4,4.4],['Vitrine',2.9,3.55],['Parfums',5.4,8.6],['Objets',2.95,9.2],['Objets',2.2,10.7],['Thé',6.4,10.9],['Escalier',8.35,5.5],['Entrée',4.4,.5],['Cabine',.92,8.6]],[['Verrière',1.35,13.2],['Salon',5.6,7.2],['Cabines',5.7,2.55],['Caisse',3.25,2.9],['Réserve',1.55,.9],['Vide',8.35,5.5],['Arrivée',8.3,10.6]]];
+  const lab=[[['Vêtements',1.65,3.4],['Vitrines',2.9,3.3],['Parfums',5.4,8.6],['Objets',2.95,9.2],['Objets',2.2,10.7],['Thé',6.4,10.9],['Escalier',8.35,5.5],['Entrée',4.4,.5],['Cabine',.92,8.6]],[['Verrière',1.35,13.2],['Salon',5.6,7.2],['Suspendus',4.3,12.55],['Cabines',5.7,2.55],['Caisse',3.25,2.9],['Réserve',1.55,.9],['Vide',8.35,5.5],['Arrivée',8.3,10.6]]];
   for(let l=0;l<2;l++){
     let h='';for(const c of META.col[l]){const x0=Math.max(0,c[0]),y0=Math.max(0,c[1]),x1=Math.min(9,c[2]),y1=Math.min(14,c[3]);if(x1-x0>.02&&y1-y0>.02)h+=`<rect x="${x0}" y="${14-y1}" width="${x1-x0}" height="${y1-y0}" fill="#0f100e"/>`}
     for(let i=0;i<18;i++)h+=`<rect x="7.87" y="${14-3.2-(i+1)*.264}" width="1.13" height=".264" fill="none" stroke="#7f8a7c" stroke-width=".02"/>`;
