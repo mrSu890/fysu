@@ -1,0 +1,48 @@
+/* Retouches FYSU (copie de la visite sur f-y-s-u.com) : on voit tout de suite ce qui se touche, plus rien ne se chevauche. */
+
+/* le plan passe au-dessus de tout */
+#plan { z-index: 20; }
+#load { z-index: 30; }
+
+/* boutons en pastille de verre */
+.fy-pill, header #bp, #plan .hd button {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 40px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid rgba(238, 241, 232, .28);
+  background: rgba(20, 22, 20, .5);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+  color: var(--ink); font-size: 14px; font-weight: 600; letter-spacing: .01em;
+  transition: transform .15s ease, background .2s ease;
+}
+.fy-pill:active, header #bp:active, #plan .hd button:active { transform: scale(.95); }
+header #bp::before {
+  content: ""; width: 16px; height: 16px; flex: none; background: currentColor;
+  -webkit-mask: var(--plan-icon) center / contain no-repeat; mask: var(--plan-icon) center / contain no-repeat;
+}
+:root { --plan-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Crect x='3' y='3' width='18' height='18' rx='1.5'/%3E%3Cpath d='M3 12h9M12 3v13M16 12h5'/%3E%3C/svg%3E"); }
+
+/* retour vers la présentation */
+header .fy-back {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 12px; margin-bottom: 10px; border-radius: 999px;
+  border: 1px solid rgba(238, 241, 232, .22); background: rgba(20, 22, 20, .45);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  font: 11px "DM Mono", monospace; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--dim); text-decoration: none;
+}
+header h1 { margin-top: 2px; }
+
+/* pièces en bas : des pastilles qu'on reconnaît comme des boutons */
+nav { gap: 8px; padding-left: 16px; padding-right: 16px; }
+nav button {
+  height: 38px; padding: 0 14px; border-radius: 999px; font-size: 14px;
+  border: 1px solid rgba(238, 241, 232, .24); background: rgba(20, 22, 20, .45);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+nav button[aria-current=true] { background: var(--ink); color: #1b1d1a; border-color: var(--ink); font-weight: 600; }
+
+/* plan : les pièces se touchent */
+#plan .pl svg { border-radius: 6px; }
+#plan .hd { position: sticky; top: calc(-14px - env(safe-area-inset-top)); padding-top: 4px; padding-bottom: 10px; background: var(--bg); z-index: 1; }
+#plan p.fy-tap { margin: 14px 0 0; font: 12px "DM Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--glow); }
+header { z-index: 5; }
