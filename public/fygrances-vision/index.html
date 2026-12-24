@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#22231f">
 <title>FYSU · FY’grances</title>
 <meta property="og:title" content="FYSU · FY’grances">
-<meta property="og:image" content="/fygrances-vision/stands/r/m2_face.jpg">
-<link rel="preload" as="image" href="/fygrances-vision/stands/r/l3_comptoir.jpg">
+<meta property="og:image" content="/fygrances-vision/p/flacons-trois.jpg">
+<link rel="preload" as="image" href="/fygrances-vision/p/flacon-seul.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;600;800&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
@@ -142,7 +142,7 @@
   .refs .cat p { letter-spacing: .08em; }
   @media (min-width: 900px) { .refs .cat { grid-template-columns: 120px 1fr 1fr; } }
   .facts { margin-top: 18px; }
-  @media (max-width: 899px) { .facts dd { font-size: 14px; line-height: 1.4; } .facts > .ri > div { padding: 7px 0; } }
+  @media (max-width: 899px) { .facts dd { font-size: 14px; line-height: 1.4; } .facts > .ri > div { padding: 6px 0; grid-template-columns: 74px 1fr; } }
   .facts > .ri > div { display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); }
   .facts dt { color: var(--faint); padding-top: .25em; }
   .facts dd { color: var(--lo); font-size: clamp(14.5px, 1.3vw, 17px); line-height: 1.5; }
@@ -151,6 +151,9 @@
   .half .quote { margin-bottom: 22px; }
   @media (min-width: 900px) { .vgrid.three { grid-template-columns: 1fr 1fr 1fr; } .vgrid.three .vcard img { height: 42svh; } }
   @media (max-width: 899px) { .vgrid.three { gap: 12px; } .vgrid.three .vcard img { height: clamp(70px, 13svh, 220px); } .vgrid.three .vcard > .ri { gap: 6px; } .vgrid.three .vmeta { padding-top: 6px; } }
+  .bleed.pure::before { display: none; }
+  .cover > img.cv { object-position: 72% 50%; }
+  @media (max-width: 899px) { .cover > img.cv { object-position: 12% 50%; } .facts > .ri > div { padding: 6px 0; grid-template-columns: 74px 1fr; gap: 10px; } .half .facts { margin-top: 12px; } }
   .cover .marks .mf { letter-spacing: .42em; font-size: clamp(14px, 2.2vw, 24px); padding-left: .42em; }
 
   /* couverture */
@@ -213,7 +216,7 @@
 
 <!-- couverture -->
 <section class="slide cover">
-  <img src="/fygrances-vision/stands/r/l3_comptoir.jpg" alt="">
+  <img src="/fygrances-vision/p/flacon-seul.jpg" alt="" class="cv">
   <div class="marks r"><span class="ri" style="display:flex;flex-direction:column;align-items:center;gap:18px">
     <img src="/fygrances-vision/fysu-white.png" alt="FYSU">
     <span class="mf">FY&rsquo;GRANCES</span>
@@ -222,7 +225,7 @@
 
 <!-- 01 · la vision -->
 <section class="slide half">
-  <figure class="rv"><img src="/fygrances-vision/stands/r/s5_flacon.jpg" alt="Flacon FYSU Saudade" style="object-position:50% 40%"></figure>
+  <figure class="rv"><img src="/fygrances-vision/p/saudade-angelique.jpg" alt="Saudade et une angélique" style="object-position:50% 40%"></figure>
   <div class="txt">
     <p class="mono idx r"><span class="ri">01</span></p>
     <h2 class="r d1"><span class="ri">La vision olfactive</span></h2>
@@ -255,9 +258,13 @@
   </div>
 </section>
 
+<section class="slide bleed pure">
+  <img src="/fygrances-vision/p/saudade-angelique-large.jpg" alt="Saudade" style="object-position:50% 45%">
+</section>
+
 <!-- 02 · parfums -->
 <section class="slide half flip">
-  <figure class="rv"><img src="/fygrances-vision/stands/r/s4_niche.jpg" alt="Boîtes et tubes Sukha, Saudade et Limerence"></figure>
+  <figure class="rv"><img src="/fygrances-vision/p/flacons-trois.jpg" alt="Sukha, Saudade et Limerence"></figure>
   <div class="txt">
     <p class="mono idx r"><span class="ri">02</span></p>
     <h2 class="r d1"><span class="ri">Parfums</span></h2>
@@ -282,24 +289,24 @@
 </section>
 
 <section class="slide half">
-  <figure class="rv"><img src="/fygrances-vision/stands/r/m5_flacons.jpg" alt="Flacon FYSU sur son plateau testeurs"></figure>
+  <figure class="rv"><img src="/fygrances-vision/p/flacons-touches.jpg" alt="Les trois flacons et leurs touches"></figure>
   <div class="txt">
     <p class="mono idx r"><span class="ri">02</span></p>
     <h2 class="r d1"><span class="ri">Le flacon</span></h2>
     <div class="rule"></div>
     <dl class="facts r d2"><div class="ri">
-      <div><dt class="mono">Verre</dt><dd>Teinté, entre laque opaque et verre fumé</dd></div>
-      <div><dt class="mono">Bouchon</dt><dd>En forme d'ombrelle japonaise</dd></div>
-      <div><dt class="mono">Formats</dt><dd>100 ml, et un coffret découverte de trois flacons de 7,5 ml</dd></div>
-      <div><dt class="mono">Touches</dt><dd>Au motif de points de chaque boîte</dd></div>
-      <div><dt class="mono">Boîtes</dt><dd>Braille embossé ton sur ton</dd></div>
+      <div><dt class="mono">Verre</dt><dd>Noir translucide, entre laque et verre fumé</dd></div>
+      <div><dt class="mono">Bouchon</dt><dd>Acrylique plein, en ombrelle à 24 nervures</dd></div>
+      <div><dt class="mono">Métal</dt><dd>Pompe or champagne, col noir satiné</dd></div>
+      <div><dt class="mono">Formats</dt><dd>100 ml, et coffret découverte 3 × 7,5 ml</dd></div>
+      <div><dt class="mono">Boîtes</dt><dd>Papier texturé, aquarelle, braille ton sur ton</dd></div>
     </div></dl>
   </div>
 </section>
 
 <!-- 03 · thés, soins, maison -->
 <section class="slide half flip">
-  <figure class="rv"><img src="/fygrances-vision/stands/r/l8_the.jpg" alt="Tubes de thé, lampe et porte-encens"></figure>
+  <figure class="rv"><img src="/fygrances-vision/p/thes-dessus.jpg" alt="Les trois thés, vus du dessus"></figure>
   <div class="txt">
     <p class="mono idx r"><span class="ri">03</span></p>
     <h2 class="r d1"><span class="ri">Thés</span></h2>
@@ -311,8 +318,18 @@
   </div>
 </section>
 
+<section class="slide gal">
+  <div class="ghead"><p class="mono r"><span class="ri">03 · Thés</span></p></div>
+  <div class="mosaic g4">
+    <figure class="rv"><img src="/fygrances-vision/p/the-saudade-tasse.jpg" alt="" loading="lazy"></figure>
+    <figure class="rv"><img src="/fygrances-vision/p/the-sukha.jpg" alt="" loading="lazy"></figure>
+    <figure class="rv"><img src="/fygrances-vision/p/the-saudade-feuilles.jpg" alt="" loading="lazy"></figure>
+    <figure class="rv"><img src="/fygrances-vision/p/thes-trois.jpg" alt="" loading="lazy" style="object-position:50% 62%"></figure>
+  </div>
+</section>
+
 <section class="slide half">
-  <figure class="rv"><img src="/fygrances-vision/stands/r/l7_vasque.jpg" alt="Gel lavant et lait hydratant Sukha près de la vasque"></figure>
+  <figure class="rv"><img src="/fygrances-vision/p/gel-mousse.jpg" alt="Gel lavant Sukha"></figure>
   <div class="txt">
     <p class="mono idx r"><span class="ri">03</span></p>
     <h2 class="r d1"><span class="ri">Soins</span></h2>
@@ -324,8 +341,16 @@
   </div>
 </section>
 
+<section class="slide gal">
+  <div class="ghead"><p class="mono r"><span class="ri">03 · Soins</span></p></div>
+  <div class="mosaic g2">
+    <figure class="rv"><img src="/fygrances-vision/p/gel-gouttes.jpg" alt="" loading="lazy"></figure>
+    <figure class="rv"><img src="/fygrances-vision/stands/r/l7_vasque.jpg" alt="" loading="lazy" style="object-position:50% 60%"></figure>
+  </div>
+</section>
+
 <section class="slide half flip">
-  <figure class="rv"><img src="/fygrances-vision/stands/r/m9_niche.jpg" alt="Niche céladon : boîtes, corps, ikebana et porte-encens"></figure>
+  <figure class="rv"><img src="/fygrances-vision/p/encens.jpg" alt="Porte-encens FYSU"></figure>
   <div class="txt">
     <p class="mono idx r"><span class="ri">03</span></p>
     <h2 class="r d1"><span class="ri">Maison</span></h2>
@@ -335,6 +360,10 @@
     </div></div>
     <p class="mono note r d3"><span class="ri">Porte-encens, inox ou bronze</span></p>
   </div>
+</section>
+
+<section class="slide bleed pure">
+  <img src="/fygrances-vision/p/lampe-encens.jpg" alt="Lampe et porte-encens" style="object-position:58% 50%">
 </section>
 
 <!-- 04 · stands -->
