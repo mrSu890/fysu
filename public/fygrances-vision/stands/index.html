@@ -97,6 +97,7 @@ const open=(k,i)=>{const s=ST.find(s=>s.k==k);sc.innerHTML=s.im.map(m=>`<figure>
 document.getElementById('lx').onclick=close;document.getElementById('lp').onclick=()=>mv(-1);document.getElementById('ln').onclick=()=>mv(1);
 addEventListener('keydown',e=>{if(lb.hidden)return;if(e.key=='Escape')close();if(e.key=='ArrowLeft')mv(-1);if(e.key=='ArrowRight')mv(1)});
 let mod;const visite=k=>{document.getElementById('visite').hidden=false;document.getElementById('charge').hidden=false;(mod??=import('./visite.js')).then(m=>m.ouvrir(k)).catch(e=>{console.error(e);mod=null;document.querySelector('#charge p').textContent='La visite n’a pas pu se charger. Vérifie ta connexion et réessaie.'})};
+{const f=/[?&]from=mayfair-(\d+)/.exec(location.search);if(f){const b=document.querySelector('.fyback');b.href='/mayfair#'+f[1];b.innerHTML='&larr; FYSU &times; Mayfair'}}
 {const m=/^#3d-([SML])$/.exec(location.hash);if(m){window.__retour=document.querySelector('[data-go="'+m[1]+'"]');visite(m[1])}}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){window.__retour=g;return visite(g.dataset.go)}const b=e.target.closest('[data-s]');if(b){from=b;return open(b.dataset.s,+b.dataset.i)}const v=e.target.closest('#vst button');if(v)return visite(v.dataset.k);
  if(e.target.closest('.vf')){if(mod)mod.then(m=>m.fermer());document.getElementById('visite').hidden=true;document.documentElement.style.overflow=''}});

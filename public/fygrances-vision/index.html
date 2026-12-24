@@ -192,6 +192,7 @@
 
   /* apparition : le texte monte du sol, les images se dévoilent vers le haut */
   .r { overflow: hidden; }
+  h2.r, .states .r { padding: .14em 0 .12em; margin: -.14em 0 -.12em; }
   .r > .ri { display: block; transform: translateY(105%); transition: transform 1s var(--ease); }
   .on .r > .ri { transform: none; }
   .rv { clip-path: inset(100% 0 0 0); transition: clip-path 1.2s var(--ease); }
