@@ -13,7 +13,7 @@ const cam=new T.PerspectiveCamera(70,1,.05,40);cam.rotation.order='YXZ';
 const bar=$('bar').firstChild,prog=p=>bar.style.width=Math.round(p*100)+'%';
 async function getModel(){
   const r=await fetch('model.json');if(!r.ok)throw Error('model '+r.status);
-  const total=5286799,rd=r.body.getReader(),ch=[];let n=0;
+  const total=6208209,rd=r.body.getReader(),ch=[];let n=0;
   for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;prog(.75*Math.min(1,n/total))}
   const j=JSON.parse(await new Blob(ch).text());
   const s=atob(j.data),b=new Uint8Array(s.length);for(let i=0;i<b.length;i++)b[i]=s.charCodeAt(i);
@@ -25,7 +25,8 @@ const tex=(n,srgb,rep=true)=>TL.loadAsync('t/'+n+'.jpg').then(t=>{t.colorSpace=s
 
 /* ---------- pièces : boîte de projection des reflets + point de capture ---------- */
 const PR=[{lo:[0,0,0],hi:[7.25,9.65,3],c:[4.3,3.6,1.5]},{lo:[0,9.75,0],hi:[4.4,14.05,3],c:[2.4,10.4,1.5]},{lo:[4.48,9.75,0],hi:[9,13.8,3],c:[5.1,10.6,1.5]},
- {lo:[7.75,3.2,0],hi:[9,8.7,6.9],c:[8.35,5.4,3.2]},{lo:[0,4.9,3.6],hi:[9,13.8,6.6],c:[5.2,7.2,5.2]},{lo:[2.65,1.95,3.6],hi:[7.6,4.8,6.6],c:[5.2,4.1,5.2]},{lo:[0,0,3.6],hi:[7.6,4.8,6.6],c:[1.8,2.4,5.2]}];
+ {lo:[7.75,3.2,0],hi:[9,8.7,6.9],c:[8.35,5.4,3.2]},{lo:[0,6.1,3.6],hi:[9,13.8,6.6],c:[5.2,7.5,5.2]},{lo:[2.65,3.15,3.6],hi:[7.6,6,6.6],c:[5.2,5.3,5.2]},{lo:[0,0,3.6],hi:[5.1,6,6.6],c:[1.8,2.4,5.2]},{lo:[7.62,6.6,0],hi:[8.96,9.6,2.6],c:[8.1,8.7,1.5]},{lo:[5.2,0,3.6],hi:[8.97,3.08,6.6],c:[7.6,2.2,5.1]}];
+const LV=p=>p==4||p==5||p==6||p==8?1:0;
 const v3=a=>new T.Vector3(a[0],a[2],-a[1]);
 for(const p of PR){const a=v3(p.lo),b=v3(p.hi);p.u={bLo:{value:a.clone().min(b)},bHi:{value:a.clone().max(b)},bC:{value:v3(p.c)}}}
 
@@ -99,7 +100,7 @@ T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.
 const S=T.MeshStandardMaterial,Ph=T.MeshPhysicalMaterial,nv=(a)=>new T.Vector2(a,a);
 function material(n,pr,g,meta,mir){
   const lit=!!g.lm||!!g.e,o={e:!!g.e,lit,eMax:meta.e},lmI={};
-  if(g.lm){lmI.lightMap=E['lm'+(pr>3?1:0)];lmI.lightMapIntensity=meta.lm[pr>3?1:0]}
+  if(g.lm){lmI.lightMap=E['lm'+LV(pr)];lmI.lightMapIntensity=meta.lm[LV(pr)]}
   const oak=()=>({map:E.oak,normalMap:E.oak_n,normalScale:nv(.32),roughnessMap:E.oak_r,roughness:.95,...lmI});
   const steel=(r=.72)=>({color:new T.Color(.60,.585,.565),metalness:1,roughness:r,...lmI});
   const glow=(t,k,r=.26)=>new Ph({color:0x101411,roughness:r,emissive:0xffffff,emissiveMap:E[t],emissiveIntensity:k,ior:1.5});
@@ -166,7 +167,7 @@ function build(j){
     const M=new T.Mesh(G,m);M.matrixAutoUpdate=false;M.userData={pr:g.pr,n:g.m};scene.add(M);
     if(m.transparent)M.renderOrder=g.m=='glassv'?3:2;
     if(g.k=='q')quads.push(M);if(g.m=='floor')floorMeshes.push(M);
-    if(mu){const c=META.mir[+g.m.slice(6)].map(v3),nn=c[1].clone().sub(c[0]).cross(c[3].clone().sub(c[0])).normalize();mirrors.push({M,u:mu,P:c[0],N:nn,C:c[0].clone().add(c[2]).multiplyScalar(.5),lv:g.pr>3?1:0})}
+    if(mu){const c=META.mir[+g.m.slice(6)].map(v3),nn=c[1].clone().sub(c[0]).cross(c[3].clone().sub(c[0])).normalize();mirrors.push({M,u:mu,P:c[0],N:nn,C:c[0].clone().add(c[2]).multiplyScalar(.5),lv:LV(g.pr)})}
   }
 }
 function probes(){// capture des reflets de chaque pièce
@@ -181,15 +182,14 @@ function probes(){// capture des reflets de chaque pièce
 
 /* ---------- déplacement ---------- */
 const me={x:3.62,y:.5,l:0,yaw:.10,pit:-.04,h:0};
-const inStair=(x,y)=>x>7.74&&y>=3.16&&y<7.952;
-const height=(l,x,y)=>inStair(x,y)?Math.max(0,Math.min(F2,(y-3.2)/.264*(F2/19)+F2/38)):l*F2;
+const inStair=(x,y,l=me.l)=>x>7.74&&y>=3.16&&y<7.952&&!(l==0&&y>6.9);// sous la volée : toilettes, niveau 0
+const height=(l,x,y)=>inStair(x,y,l)?Math.max(0,Math.min(F2,(y-3.2)/.264*(F2/19)+F2/38)):l*F2;
 function free(l,x,y,r=.21){
-  if(inStair(x,y))return x>8.06&&x<8.70;
-  if(l==1&&x>7.65&&y<3.2)return false;
+  if(inStair(x,y,l))return x>8.06&&x<8.70;
   for(const c of META.col[l]){const dx=Math.max(c[0]-x,0,x-c[2]),dy=Math.max(c[1]-y,0,y-c[3]);if(dx*dx+dy*dy<r*r)return false}
   return true;
 }
-const levelAt=(l,x,y)=>x>7.74&&y>=3.16&&y<8.3?(y>5.6?1:0):l;
+const levelAt=(l,x,y)=>x>7.74&&y>=3.16&&y<8.3&&!(l==0&&y>6.9)?(y>5.6?1:0):l;
 function step(dx,dy){
   const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.05));let mv=false;
   for(let i=0;i<n;i++){
@@ -212,9 +212,9 @@ function pathTo(l,x,y){
   return r.slice(1);
 }
 let path=[],turn=null;
-const SP=[['Entrée',0,3.62,.50,.10,-.04],['Comptoir parfums',0,4.1,2.6,-.42,-.08],['Lavabo',0,4.4,8.9,-2.3,-.32],['Vêtements',0,2.0,.85,.50,-.06],['Espace objets',0,3.1,9.95,.22,-.06],['Coin thé',0,4.95,10.1,-.62,-.08],['Escalier',0,8.36,1.3,0,.10],['Salon vêtements',1,7.55,12.2,2.4,-.10],['Pièces suspendues',1,7.75,11.7,1.32,-.04],['Verrière',1,1.5,12.5,3.05,-.06],['Cabines',1,3.0,4.1,-1.66,-.04],['Caisse',1,3.3,4.5,3.08,-.12],['Réserve',1,1.7,.6,.25,-.06]];
+const SP=[['Entrée',0,3.62,.50,.10,-.04],['Comptoir parfums',0,4.1,2.6,-.42,-.08],['Lavabo',0,4.4,8.9,-2.3,-.32],['Vêtements',0,2.0,.85,.50,-.06],['Alcôve parfums',0,1.35,7.35,.18,-.10],['Espace objets',0,3.1,9.95,.22,-.06],['Cabine accessible',0,2.75,10.35,1.58,-.08],['Coin thé',0,4.95,10.1,-.62,-.08],['Toilettes',0,8.12,9.05,-3.02,-.10],['Escalier',0,8.36,1.3,0,.10],['Salon vêtements',1,7.55,12.2,2.4,-.10],['Pièces suspendues',1,7.75,11.7,1.32,-.04],['Verrière',1,1.5,12.5,3.05,-.06],['Cabines',1,3.0,5.3,-1.66,-.04],['Caisse',1,3.3,5.7,3.08,-.12],['Réserve',1,1.7,.6,.25,-.06],['Back-office',1,8.05,2.35,2.40,-.12]];
 function go(s){path=[];turn=null;$('fade').style.opacity=1;setTimeout(()=>{[,me.l,me.x,me.y,me.yaw,me.pit]=s;if(!free(me.l,me.x,me.y)){const[L,i,j]=unid(near(me.l,me.x,me.y));me.x=cx(i);me.y=cy(j)}me.h=height(me.l,me.x,me.y);dirty=6;$('fade').style.opacity=0},290)}
-const room=()=>{const{l,x,y}=me;if(inStair(x,y))return'Escalier';if(l)return y>12.1&&x<8?'Pièces suspendues':y<4.85?(x<2.65||y<1.92?'Réserve':x<3.85&&y<3.6?'Caisse':'Cabines'):x<1.9?'Verrière':'Salon vêtements';return y>9.7?(x<4.45?'Espace objets':'Coin thé'):x>7.1?'Escalier':x>4.3&&y>2.4?'Comptoir parfums':x<2.4?'Vêtements':y<2.9?'Entrée':'Vitrines'};
+const room=()=>{const{l,x,y}=me;if(inStair(x,y))return'Escalier';if(l)return y>12.1&&x<8?'Pièces suspendues':y<6.05?(x>5.15&&y<3.12?'Back-office':x<2.6||y<3.12?'Réserve':x<3.85&&y<4.8?'Caisse':'Cabines'):x<1.9?'Verrière':'Salon vêtements';if(x<1.8&&y>7.2&&y<9.65)return'Alcôve parfums';if(x<1.7&&y>9.7&&y<11.42)return'Cabine accessible';if(x>7.55&&y>6.9&&y<9.7)return'Toilettes';return y>9.7?(x<4.45?'Espace objets':'Coin thé'):x>7.1?'Escalier':x>4.3&&y>2.4?'Comptoir parfums':x<2.4?'Vêtements':y<2.9?'Entrée':'Vitrines'};
 
 /* ---------- commandes ---------- */
 const keys={},J={x:0,y:0,id:null};let dirty=3,drag=null,hinted=false;
@@ -227,7 +227,7 @@ const ray=new T.Raycaster();
 function tap(x,y){
   hideHint();ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam);
   const h=ray.intersectObjects(quads,false).find(h=>!h.object.material.transparent);if(!h)return;
-  const p=h.point,n=h.face.normal,q=p.clone().addScaledVector(n,Math.abs(n.y)>.5?0:.35),X=q.x,Y=-q.z,l=inStair(X,Y)?(Y>5.6?1:0):p.y>F2-.05?1:0;
+  const p=h.point,n=h.face.normal,q=p.clone().addScaledVector(n,Math.abs(n.y)>.5?0:.35),X=q.x,Y=-q.z,l=X>7.6&&Y>6.9&&Y<9.7&&p.y<2.6&&me.l==0?0:inStair(X,Y)?(Y>5.6?1:0):p.y>F2-.05?1:0;
   path=pathTo(l,X,Y);dirty=2;
 }
 const joy=$('joy'),kn=joy.firstElementChild;
@@ -242,7 +242,7 @@ $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){g
 
 /* ---------- plan ---------- */
 function drawPlan(){
-  const lab=[[['Vêtements',1.65,3.4],['Vitrines',2.9,3.3],['Parfums',5.4,8.6],['Objets',2.95,9.2],['Objets',2.2,10.7],['Thé',6.4,10.9],['Escalier',8.35,5.5],['Entrée',4.4,.5],['Cabine',.92,8.6]],[['Verrière',1.35,13.2],['Salon',5.6,7.2],['Suspendus',4.3,12.55],['Cabines',5.7,2.55],['Caisse',3.25,2.9],['Réserve',1.55,.9],['Vide',8.35,5.5],['Arrivée',8.3,10.6]]];
+  const lab=[[['Vêtements',1.55,6.2],['Vitrines',3.0,3.4],['Parfums',5.4,8.6],['Objets',2.95,9.2],['Objets',3.0,10.7],['Thé',6.4,10.9],['Escalier',7.95,5.5],['Entrée',4.4,.5],['Alcôve',1.0,8.3],['Cabine',.85,10.35],['WC',8.25,8.8]],[['Verrière',1.35,13.2],['Salon',6.3,7.4],['Suspendus',4.3,12.55],['Cabines',5.7,3.75],['Caisse',3.25,4.1],['Réserve',1.75,1.6],['Back-office',7.0,2.3],['Vide',8.35,5.5],['Arrivée',8.0,10.6]]];
   for(let l=0;l<2;l++){
     let h='';for(const c of META.col[l]){const x0=Math.max(0,c[0]),y0=Math.max(0,c[1]),x1=Math.min(9,c[2]),y1=Math.min(14,c[3]);if(x1-x0>.02&&y1-y0>.02)h+=`<rect x="${x0}" y="${14-y1}" width="${x1-x0}" height="${y1-y0}" fill="#0f100e"/>`}
     for(let i=0;i<18;i++)h+=`<rect x="7.87" y="${14-3.2-(i+1)*.264}" width="1.13" height=".264" fill="none" stroke="#7f8a7c" stroke-width=".02"/>`;
@@ -271,7 +271,7 @@ function draw(){
   if(planarOn){
     FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
     let b=null,bd=9;for(const m of mirrors){const d=m.C.distanceTo(cam.position);if(d<bd&&m.lv==(me.h>1.7?1:0)&&seen(m)&&m.lv==(me.h>1.7?1:0)&&cam.position.clone().sub(m.P).dot(m.N)>.02&&FR.intersectsObject(m.M)){bd=d;b=m}}
-    const L=me.h>F2-.6?1:0,fl=floorMeshes.filter(f=>(f.userData.pr>3?1:0)==L);
+    const L=me.h>F2-.6?1:0,fl=floorMeshes.filter(f=>LV(f.userData.pr)==L);
     if(b&&planar(rtM,b.P,b.N,b.u.mMir.value,[b.M]))b.u.uMir.value=1;
     const keep=mirrors.map(m=>m.u.uMir.value);mirrors.forEach(m=>m.u.uMir.value=0);
     mirU.tMir.value=null;
