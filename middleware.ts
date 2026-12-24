@@ -146,6 +146,13 @@ export async function middleware(req: NextRequest) {
     return out
   }
 
+  // Présentation FY'grances (vision + stands) : même principe, page à part (public/fygrances-vision)
+  if (pathname === "/fygrances-vision" || pathname === "/fygrances-vision/") {
+    const out = NextResponse.rewrite(new URL("/fygrances-vision/index.html", req.url))
+    out.headers.set("X-Robots-Tag", "noindex, nofollow")
+    return out
+  }
+
   // API admin : réservée aux admins
   // (exception : la lecture de la politique de confidentialité, affichée sur le site public)
   if (pathname.startsWith("/api/admin")) {
