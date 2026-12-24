@@ -13,7 +13,7 @@ const cam=new T.PerspectiveCamera(70,1,.05,60);cam.rotation.order='YXZ';
 const bar=$('bar').firstChild,prog=p=>bar.style.width=Math.round(p*100)+'%';
 async function getModel(){
   const r=await fetch('model.json');if(!r.ok)throw Error('model '+r.status);
-  const total=5262211,rd=r.body.getReader(),ch=[];let n=0;
+  const total=5786677,rd=r.body.getReader(),ch=[];let n=0;
   for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;prog(.75*Math.min(1,n/total))}
   const j=JSON.parse(await new Blob(ch).text());
   const s=atob(j.data),b=new Uint8Array(s.length);for(let i=0;i<b.length;i++)b[i]=s.charCodeAt(i);
@@ -25,7 +25,8 @@ const tex=(n,srgb,rep=true)=>TL.loadAsync('t/'+n+'.jpg').then(t=>{t.colorSpace=s
 
 /* ---------- pièces : boîte de projection des reflets + point de capture ---------- */
 const PR=[{lo:[0,0,0],hi:[10.28,9.6,3],c:[5.0,4.6,1.5]},{lo:[0,9.75,0],hi:[4.1,14.3,3],c:[2.3,10.4,1.5]},{lo:[6.08,19.2,0],hi:[10.6,23.25,3],c:[6.8,20.1,1.5]},
- {lo:[4.18,9.6,0],hi:[5.7,14.35,3],c:[4.95,12,1.5]},{lo:[0,14.35,0],hi:[5.95,23.25,3],c:[5.3,16.4,1.5]},{lo:[5.8,10.85,0],hi:[8.65,15.8,3],c:[6.5,13.3,1.5]},{lo:[5.8,8.2,0],hi:[10.6,15.8,3],c:[8.4,9.8,1.5]}];
+ {lo:[4.18,9.6,0],hi:[5.7,14.35,3],c:[4.95,12,1.5]},{lo:[0,14.35,0],hi:[5.95,23.25,3],c:[5.3,16.4,1.5]},{lo:[5.8,10.85,0],hi:[8.65,15.8,3],c:[6.5,13.3,1.5]},{lo:[5.8,8.2,0],hi:[10.6,15.8,3],c:[8.4,9.8,1.5]},{lo:[5.98,15.9,0],hi:[7.8,17.85,2.6],c:[6.7,16.5,1.5]},{lo:[6.02,15.86,0],hi:[10.58,19.15,3],c:[9.2,17.2,1.5]}];
+const LV=p=>p==4||p==5||p==6||p==8?1:0;
 const v3=a=>new T.Vector3(a[0],a[2],-a[1]);
 for(const p of PR){const a=v3(p.lo),b=v3(p.hi);p.u={bLo:{value:a.clone().min(b)},bHi:{value:a.clone().max(b)},bC:{value:v3(p.c)}}}
 
@@ -99,7 +100,7 @@ T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.
 const S=T.MeshStandardMaterial,Ph=T.MeshPhysicalMaterial,nv=(a)=>new T.Vector2(a,a);
 function material(n,pr,g,meta,mir){
   const lit=!!g.lm||!!g.e,o={e:!!g.e,lit,eMax:meta.e},lmI={};
-  if(g.lm){lmI.lightMap=E['lm'+(pr>3?1:0)];lmI.lightMapIntensity=meta.lm[pr>3?1:0]}
+  if(g.lm){lmI.lightMap=E['lm'+LV(pr)];lmI.lightMapIntensity=meta.lm[LV(pr)]}
   const oak=()=>({map:E.oak,normalMap:E.oak_n,normalScale:nv(.32),roughnessMap:E.oak_r,roughness:.95,...lmI});
   const steel=(r=.72)=>({color:new T.Color(.60,.585,.565),metalness:1,roughness:r,...lmI});
   const glow=(t,k,r=.26)=>new Ph({color:0x101411,roughness:r,emissive:0xffffff,emissiveMap:E[t],emissiveIntensity:k,ior:1.5});
@@ -213,9 +214,9 @@ function pathTo(l,x,y){
   return r.slice(1);
 }
 let path=[],turn=null;
-const SP=[['Entrée',4.95,.55,-.03,-.03],['Vêtements',2.0,.85,.50,-.06],['Comptoir parfums',6.9,1.1,-.30,-.08],['Lavabo',7.0,7.15,-2.35,-.32],['Vitrines',4.5,6.2,2.6,-.10],['Espace objets',3.3,9.98,.24,-.06],['Passage',4.95,10.0,0,-.03],['Salon',5.35,14.9,.50,-.08],['Pièces suspendues',5.55,20.3,.85,-.04],['Coin thé',6.55,19.6,-.72,-.08],['Cabines',6.3,14.9,3.12,-.04],['Caisse',6.07,11.5,-1.62,-.10],['Réserve',9.0,9.3,-.15,-.06]].map(a=>[a[0],0,...a.slice(1)]);
+const SP=[['Entrée',4.95,.55,-.03,-.03],['Vêtements',2.0,.85,.50,-.06],['Comptoir parfums',6.9,1.1,-.30,-.08],['Lavabo',7.0,7.15,-2.35,-.32],['Vitrines',4.5,6.2,2.6,-.10],['Cabine accessible',1.45,6.2,.24,-.06],['Espace objets',3.3,9.98,.24,-.06],['Passage',4.95,10.0,0,-.03],['Salon',5.35,14.9,.50,-.08],['Pièces suspendues',5.55,20.3,.85,-.04],['Coin thé',6.55,19.6,-.72,-.08],['Cabines',6.3,14.9,3.12,-.04],['Caisse',6.07,11.5,-1.62,-.10],['Toilettes',6.32,16.12,-.50,-.24],['Réserve',9.0,9.3,-.15,-.06],['Emballage',8.6,9.5,1.45,-.12],['Back-office',9.95,18.6,2.42,-.18]].map(a=>[a[0],0,...a.slice(1)]);
 function go(s){path=[];turn=null;$('fade').style.opacity=1;setTimeout(()=>{[,me.l,me.x,me.y,me.yaw,me.pit]=s;if(!free(me.l,me.x,me.y)){const[L,i,j]=unid(near(me.l,me.x,me.y));me.x=cx(i);me.y=cy(j)}me.h=height(me.l,me.x,me.y);dirty=6;$('fade').style.opacity=0},290)}
-const room=()=>{const{x,y}=me;
+const room=()=>{const{x,y}=me;if(x<1.8&&y>7.8&&y<9.65)return'Cabine accessible';if(x>5.9&&y>15.8&&y<19.2)return x<7.85&&y<17.9?'Toilettes':'Back-office';if(x>5.7&&x<7.5&&y>8.2&&y<10.8)return'Emballage';
   if(y<9.6&&!(x>5.7&&y>8.2))return x<2.4?'Vêtements':x>6?'Comptoir parfums':y<3?'Entrée':'Vitrines';
   if(x<4.15&&y<14.35)return'Espace objets';
   if(x>5.7&&y<15.85)return x>8.6||y<10.85?'Réserve':y<12.05&&x>7.1?'Caisse':'Cabines';
@@ -247,7 +248,7 @@ $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){g
 
 /* ---------- plan ---------- */
 function drawPlan(){
-  const lab=[[['Entrée',4.95,.6],['Vêtements',1.75,3.4],['Vitrines',2.9,3.4],['Parfums',8.1,7.0],['Objets',2.95,9.15],['Objets',2.0,10.6],['Cabine',.92,8.6],['Réserve',8.3,9.3],['Caisse',6.6,11.3],['Cabines',7.85,13.8],['Salon',4.3,16.3],['Suspendus',3.4,22.2],['Thé',9.2,20.6],['Personnel, WC',8.3,17.5]]];
+  const lab=[[['Entrée',4.95,.6],['Vêtements',1.75,3.4],['Vitrines',2.9,3.4],['Parfums',8.1,7.0],['Objets',2.95,9.15],['Objets',2.0,10.6],['Cabine',.92,8.6],['Réserve',9.3,9.7],['Caisse',6.6,11.3],['Cabines',7.85,13.8],['Salon',4.3,16.3],['Suspendus',3.4,22.2],['Thé',9.2,20.6],['WC',6.55,16.7],['Back-office',9.3,18.0],['Emballage',7.1,9.5]]];
   for(let l=0;l<1;l++){
     let h='';for(const c of META.col[l]){const x0=Math.max(0,c[0]),y0=Math.max(0,c[1]),x1=Math.min(10.6,c[2]),y1=Math.min(23.45,c[3]);if(x1-x0>.02&&y1-y0>.02)h+=`<rect x="${x0}" y="${23.45-y1}" width="${x1-x0}" height="${y1-y0}" fill="#0f100e"/>`}
     h+=`<rect x="0" y="0" width="10.6" height="23.45" fill="none" stroke="#cfe0cc" stroke-width=".06"/>`+lab[l].map(a=>`<text x="${a[1]}" y="${23.45-a[2]+.15}">${a[0]}</text>`).join('');
