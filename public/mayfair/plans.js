@@ -1,4 +1,4 @@
-/* Plans dessinés au défilement : dalle → murs → mobilier → volumes → lumières → maquette réelle.
+/* Plans dessinés au défilement : dalle → murs → mobilier → volumes → lumières.
    Les cotes viennent des modèles 3D des visites (mètres : x largeur, y profondeur, z hauteur). */
 (function () {
   "use strict";
@@ -59,7 +59,7 @@
       f: [[-.6, -.47, .6, -.17, .775, .98], [-.47, -.455, .07, -.185, .98, .994], [-.41, -.16, -.31, -.06, 1.42, 1.562], [-.275, -.16, -.175, -.06, 1.42, 1.562], [-.14, -.16, -.04, -.06, 1.42, 1.562], [.243, -.394, .357, -.275, .98, 1.004], [.355, -.322, .475, -.198, .98, 1]],
       c: [[.135, -.11, .025, 1.401, 1.643], [.22, -.11, .025, 1.401, 1.643], [.305, -.11, .025, 1.401, 1.643], [.44, -.11, .014, 1.405, 1.42], [.44, -.11, .012, 1.42, 1.438, .054]],
       panel: { x0: -.6, x1: .6, y0: -.17, y1: 0, z0: .776, z1: 2.06, n: [-.52, .52, 1.4, 1.74], back: -.045 }, o: [],
-      g: [[.518, -.05, -.518, -.05, 1.4, 1.74, CEL, 0, -1], [.595, -.32, -.595, -.32, .70, .775, WARM, 0, -1, 2]] };
+      g: [[.518, -.05, -.518, -.05, 1.4, 1.74, CEL, 0, -1], [.595, -.32, -.595, -.32, .70, .775, WARM, 0, -1, 1]] };
     [-.398, -.228, -.058].forEach(function (x) { var b = flacon(x, -.266, .994); s.f = s.f.concat(b.f); s.c = s.c.concat(b.c); });
     return s;
   })();
@@ -70,7 +70,7 @@
         [-.93, .71, -.83, .81, 1.467, 1.63], [-.63, .71, -.53, .81, 1.467, 1.63], [-.33, .71, -.23, .81, 1.467, 1.63], [.47, .74, .57, .84, .992, 1.155], [.605, .74, .705, .84, .992, 1.155], [.74, .74, .84, .84, .992, 1.155], [-.9, .72, -.82, .8, .992, 1.143], [-.76, .72, -.68, .8, .992, 1.143], [.704, .705, .896, .835, 1.467, 1.707], [-1.06, .64, 1.06, .9, 1.457, 1.467]],
       c: [[.16, .76, .025, 1.469, 1.711], [.27, .76, .025, 1.469, 1.711], [.38, .76, .025, 1.469, 1.711], [.12, .76, .05, .993, 1.056, .09], [-.36, .76, .012, .998, 1.034, .06], [.8, -.69, .1, .932, .942], [.8, -.69, .011, .942, 2], [.8, -.69, .31, 1.977, 2.116, .07], [.8, -.69, .05, 2.116, 2.15, .085], [.8, -.69, .085, 2.15, 2.24, .085], [.8, -.69, .085, 2.24, 2.282, .035]],
       panel: { x0: -1.2, x1: 1.2, y0: .62, y1: 1.04, z0: .092, z1: 2.352, n: [-1.06, 1.06, .992, 1.932], back: .9, seams: [[-.6, .092, .992], [0, .092, .992], [.6, .092, .992]] },
-      g: [[1.058, .895, -1.058, .895, .992, 1.932, CEL, 0, -1], [1.176, -1.0, -1.176, -1.0, .15, .206, WARM, 0, -1, 2], [1.1, -.69, .5, -.69, 1.95, 1.977, AMB, 0, -1, 2]] };
+      g: [[1.058, .895, -1.058, .895, .992, 1.932, CEL, 0, -1], [1.176, -1.0, -1.176, -1.0, .15, .206, WARM, 0, -1, 2], [1.1, -.69, .5, -.69, 1.95, 1.977, AMB, 0, -1, 1]] };
     [-.618, -.448, -.278].forEach(function (x) { var b = flacon(x, -.696, .946); s.f = s.f.concat(b.f); s.c = s.c.concat(b.c); });
     [-.765, -.465, -.165].forEach(function (x) { var b = flacon(x, .73, 1.467); s.f = s.f.concat(b.f); s.c = s.c.concat(b.c); });
     return s;
@@ -78,10 +78,10 @@
 
   // p : téléphone (vertical), l : ordinateur (horizontal). az / el : angle final de la vue. az0 : orientation du plan.
   var SPACES = {
-    A: { lv: [A0, A1], p: { az: -34, el: 45, az0: -90, up: 11.6 }, l: { az: -40, el: 42, side: 1 }, img: ["plan-a0", "plan-a1"], gap: 1.1 },
-    B: { lv: [B0], p: { az: -13, el: 52 }, l: { az: -54, el: 44, az0: -90 }, img: ["plan-b0"] },
-    S: { lv: [S0], p: { az: -30, el: 24 }, l: { az: -30, el: 24 }, img: ["plan-s"], one: 1 },
-    M: { lv: [M0], p: { az: -32, el: 28 }, l: { az: -32, el: 28 }, img: ["plan-m"], one: 1 }
+    A: { lv: [A0, A1], p: { az: -34, el: 45, az0: -90, up: 11.6 }, l: { az: -40, el: 42, side: 1 }, gap: 1.1 },
+    B: { lv: [B0], p: { az: -13, el: 52 }, l: { az: -54, el: 44, az0: -90 } },
+    S: { lv: [S0], p: { az: -30, el: 24 }, l: { az: -30, el: 24 }, one: 1 },
+    M: { lv: [M0], p: { az: -32, el: 28 }, l: { az: -32, el: 28 }, one: 1 }
   };
 
   /* ---------- projection ---------- */
@@ -167,7 +167,7 @@
     "void main(){float w=k.x;float r=w<.5?1.:(w>4.5||w<2.5?uRiseW:st(uRise,k.y));vec3 q=vec3(p.xy,p.z*r);if(w>1.5&&w<2.5&&r<.001)q.z=.002;vN=n;vP=q;vK=k.xy;gl_Position=pj(q);}";
   var LIGHT = "uniform vec4 uS[10];uniform vec4 uC[10];uniform vec2 uN[10];uniform int uL;\n" +
     "vec3 li(vec3 P,vec3 N){vec3 s=vec3(0.);for(int i=0;i<uL;i++){vec2 a=uS[i].xy,b=uS[i].zw,d=b-a;float t=clamp(dot(P.xy-a,d)/max(dot(d,d),1e-5),0.,1.);vec2 v=P.xy-(a+d*t);float l=length(v);" +
-    "float f=dot(uN[i],uN[i])<.5?1.:smoothstep(-.02,.25*uK,dot(v,uN[i])+.02);float g=N.z>.5?1.:clamp(.35-.65*dot(normalize(v+1e-4),N.xy),0.,1.);s+=uC[i].rgb*uC[i].a*f*g*exp(-l/uK*1.15);}return s;}\n";
+    "float f=dot(uN[i],uN[i])<.5?1.:smoothstep(-.02,.25*uK,dot(v,uN[i])+.02);float g=N.z>.5?1.:clamp(.35-.65*dot(normalize(v+1e-4),N.xy),0.,1.);s+=uC[i].rgb*uC[i].a*f*g*exp(-l/uK*1.15);}return s/(1.+.5*max(s.r,max(s.g,s.b)));}\n";
   var FS_F = "#version 300 es\nprecision highp float;in vec3 vN,vP;in vec2 vK;out vec4 o;uniform float uFill,uShade,uDark,uA,uK;uniform vec3 uD;" + LIGHT +
     "void main(){float k=vK.x;if(k>4.5&&dot(vN,uD)>-.001)discard;vec3 pa=vec3(.929,.914,.882),bl=vec3(.075,.078,.068);" +
     "float t=vN.z>.5?1.:(abs(vN.x)>abs(vN.y)?.62:.80);if(k<.5)t=1.;float s=mix(1.,t,uShade);vec3 c=pa*s;vec3 dk=vec3(.165,.168,.150)*(vN.z>.5?(k<.5?1.:1.45):(abs(vN.x)>abs(vN.y)?.92:1.15));" +
@@ -180,11 +180,6 @@
   var FS_E = "#version 300 es\nprecision highp float;in float vA;out vec4 o;uniform vec4 uCol;void main(){float a=uCol.a*vA;o=vec4(uCol.rgb*a,a);}";
   var VS_G = COMMON + "layout(location=0) in vec3 p;layout(location=1) in vec2 n;layout(location=2) in vec4 k;out vec4 vK;out vec2 vN;void main(){vK=k;vN=n;vec4 q=pj(p+vec3(n*.004,0.));q.z-=.0004;gl_Position=q;}";
   var FS_G = "#version 300 es\nprecision highp float;in vec4 vK;in vec2 vN;out vec4 o;uniform vec4 uC[10];uniform vec3 uD;uniform float uA;void main(){if(dot(vN,uD.xy)>-.001)discard;int i=int(vK.x+.5);float on=uC[i].a;float r=step(vK.y,on*1.02);float L=abs(vK.w),x=vK.y*L;if(vK.w<0.&&fract(x/.17)>.52)discard;float n=max(1.,floor(L/.62+.5)),j=abs(fract(vK.y*n+.5)-.5)*L/n;float sm=vK.w<0.?1.:mix(.72,1.,smoothstep(.0,max(.012,fwidth(j)*1.2),j));vec3 c=mix(uC[i].rgb,vec3(1.,.99,.95),.42-.34*vK.z)*(.98-.22*vK.z)*sm*(.6+.4*on);float a=r*smoothstep(0.,.15,on)*uA;o=vec4(c*a,a);}";
-  var VS_I = COMMON + "uniform vec4 uB;layout(location=0) in vec2 p;out vec2 vT,vU;void main(){vec2 q=mix(uB.xy,uB.zw,p);vU=q;vT=vec2(p.x,1.-p.y);gl_Position=vec4((q+uO-uV.xy)*uV.zw,0.,1.);}";
-  var FS_I = "#version 300 es\nprecision highp float;in vec2 vT,vU;out vec4 o;uniform sampler2D uI;uniform float uP,uK;uniform vec4 uQ[10];uniform int uL;" +
-    "float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}" +
-    "void main(){float m=1e9;for(int i=0;i<uL;i++){vec2 a=uQ[i].xy,d=uQ[i].zw-a;float t=clamp(dot(vU-a,d)/max(dot(d,d),1e-5),0.,1.);m=min(m,length(vU-a-d*t));}m=m/uK+.35*ns(vU/uK*1.6)+.12*ns(vU/uK*7.);float a=max(smoothstep(0.,.9,uP*6.-m),smoothstep(.8,1.,uP));o=texture(uI,vT)*a;}";
-
   /* ---------- une scène ---------- */
   function Scene(slide) {
     var key = slide.getAttribute("data-plan"), S = SPACES[key], cv = slide.querySelector("canvas"), gl = cv.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "high-performance" });
@@ -193,7 +188,7 @@
       var p = gl.createProgram(); [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(function (s) { var o = gl.createShader(s[0]); gl.shaderSource(o, s[1]); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); });
       gl.linkProgram(p); var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (var i = 0; i < n; i++) { var a = gl.getActiveUniform(p, i).name; u[a.replace("[0]", "")] = gl.getUniformLocation(p, a); } return { p: p, u: u };
     }
-    var PF = prog(VS_F, FS_F), PE = prog(VS_E, FS_E), PG = prog(VS_G, FS_G), PI = prog(VS_I, FS_I);
+    var PF = prog(VS_F, FS_F), PE = prog(VS_E, FS_E), PG = prog(VS_G, FS_G);
     function vao(data, stride, at, inst) {
       var v = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
       var o = 0; at.forEach(function (n, i) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride * 4, o); if (inst) gl.vertexAttribDivisor(i, 1); o += n * 4; });
@@ -201,30 +196,19 @@
       return { v: v, n: data.length / stride };
     }
     var LV = S.lv.map(function (L) { var g = build(L, S.one); return { L: L, F: vao(g.F, 9, [3, 3, 3]), E: vao(g.E, 11, [3, 3, 3, 2], true), G: g.G.length ? vao(g.G, 9, [3, 2, 4]) : null }; });
-    var QV = vao(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2, [2]);
-    var self = this, W = 0, Hh = 0, dpr = 1, mode = "", tex = {}, texOn = 0, conf;
+    var self = this, W = 0, Hh = 0, dpr = 1, mode = "", conf;
     var scaleK = S.one ? .42 : 2.1;
 
-    function loadTex(m) {
-      if (tex[m]) return; tex[m] = []; var left = S.img.length;
-      S.img.forEach(function (n, i) {
-        var im = new Image(); im.decoding = "async"; im.onload = function () {
-          var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-          tex[m][i] = t; if (--left === 0) { self.ready = performance.now(); self.dirty = true; }
-        }; im.src = "/mayfair/plans/" + n + (S.one ? "" : "-" + m) + ".webp";
-      });
-    }
     function layout() {
       dpr = Math.min(window.devicePixelRatio || 1, 2.5); W = cv.clientWidth; Hh = cv.clientHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
-      mode = W / Hh > 1.05 ? "l" : "p"; conf = S[mode]; loadTex(mode); self.dirty = true;
+      mode = W / Hh > 1.05 ? "l" : "p"; conf = S[mode]; self.dirty = true;
     }
-    this.layout = layout; this.moved = function () { return W !== cv.clientWidth || Hh !== cv.clientHeight; }; this.dirty = true; this.ready = 0;
+    this.layout = layout; this.moved = function () { return W !== cv.clientWidth || Hh !== cv.clientHeight; }; this.dirty = true;
     var ss = function (a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, li = function (a, b, x) { return Math.max(0, Math.min(1, (x - a) / (b - a))); }, mix = function (a, b, t) { return a + (b - a) * t; };
 
     // intro : 0→1 à l'arrivée sur la page (la dalle se pose seule) ; p : défilement 0→1
     this.draw = function (p, intro) {
-      if (!W) layout(); self.dirty = false;
+      if (!W) layout(); self.dirty = false; p *= .87;
       var az0 = conf.az0 || 0, tilt = ss(.40, .60, p), b = basis(mix(az0, conf.az, tilt), mix(90, conf.el, tilt)), b0 = basis(az0, 90), b1 = basis(conf.az, conf.el);
       var two = S.lv.length > 1, w0 = S.lv.map(function (L) { return windowOf(L.box, 0, b0, 0); }), w1 = S.lv.map(function (L) { return windowOf(L.box, H, b1, S.one ? .08 : .3); });
       var o0 = [[0, 0]], o1 = [[0, 0]];
@@ -239,9 +223,7 @@
       var rc = bb(S.lv.map(function (L) { return windowOf(L.box, S.one ? H * Math.max(up, tilt) : H * up, b, (S.one ? .08 : .3) * tilt); }), oc);
       var sc = fit(rc, mix(S.one ? .74 : (mode === "l" ? .9 : .88), mode === "l" ? .97 : .96, tilt)), cx = (rc[0] + rc[2]) / 2, cy = (rc[1] + rc[3]) / 2;
       var V = [cx, cy, 2 * sc / W, 2 * sc / Hh];
-      var drW = li(.02, .15, p), fill = li(.15, .21, p), drF = S.one ? li(.04, .37, p) : li(.20, .40, p), riseW = up, rise = li(.47, .66, p), shade = ss(.60, .69, p), dark = ss(.68, .74, p), lights = li(.725, .84, p), rev = li(.83, .97, p);
-      if (!self.ready) rev = 0; else { var k = Math.min(1, (performance.now() - self.ready) / 900); if (k < 1 && rev > 0) self.dirty = true; rev *= k; }
-      var done = ss(.9, 1, rev);
+      var drW = li(.02, .15, p), fill = li(.15, .21, p), drF = S.one ? li(.04, .37, p) : li(.20, .40, p), riseW = up, rise = li(.47, .66, p), shade = ss(.60, .69, p), dark = ss(.68, .74, p), lights = li(.725, .84, p);
 
       gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -252,7 +234,7 @@
         function common(P) { gl.useProgram(P.p); var u = P.u; gl.uniform3fv(u.uR, b.r); gl.uniform3fv(u.uU, b.u); if (u.uD) gl.uniform3fv(u.uD, b.d); gl.uniform4fv(u.uV, V); gl.uniform2fv(u.uO, off); gl.uniform1f(u.uRise, rise); gl.uniform1f(u.uRiseW, riseW); return u; }
         if (i) gl.clear(gl.DEPTH_BUFFER_BIT);
         var u;
-        if (done < 1) {
+        {
           // la dalle se pose : découpe verticale pendant l'intro
           var it = 1 - Math.pow(1 - Math.max(0, Math.min(1, intro * 1.25 - i * .25)), 3);
           if (it < 1) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.round(cv.height * (1 - it)), cv.width, Math.round(cv.height * it)); }
@@ -264,12 +246,6 @@
           var lc = [mix(.13, .93, dark), mix(.135, .915, dark), mix(.12, .88, dark), mix(.9, .34, dark)]; gl.uniform4fv(u.uCol, lc);
           gl.bindVertexArray(lv.E.v); gl.depthMask(false); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, lv.E.n); gl.depthMask(true);
           gl.disable(gl.SCISSOR_TEST);
-        }
-        if (rev > 0 && tex[mode][i]) {
-          u = common(PI); var B = w1[i], Q = [];
-          for (j = 0; j < nl; j++) { var e = L.g[j], z = (e[4] + e[5]) / 2; [[e[0], e[1]], [e[2], e[3]]].forEach(function (c) { Q.push(c[0] * b1.r[0] + c[1] * b1.r[1], c[0] * b1.u[0] + c[1] * b1.u[1] + z * b1.u[2]); }); }
-          gl.uniform4fv(u.uB, B); gl.uniform4fv(u.uQ, Q); gl.uniform1i(u.uL, nl); gl.uniform1f(u.uP, rev); gl.uniform1f(u.uK, scaleK); gl.uniform1i(u.uI, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[mode][i]);
-          gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(QV.v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST);
         }
       });
     };
