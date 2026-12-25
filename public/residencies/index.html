@@ -115,6 +115,15 @@
   .vsize { color: var(--lo); }
   .vcard .enter { justify-self: start; }
 
+  /* plans dessinés au défilement (plans.js) */
+  .slide.draw { display: block; }
+  .scrub { height: 420svh; }
+  .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; display: flex; flex-direction: column; padding: calc(18px + env(safe-area-inset-top)) clamp(12px, 2vw, 24px) calc(56px + env(safe-area-inset-bottom)); }
+  .stage canvas { order: 2; flex: 1; min-height: 0; width: 100%; display: block; }
+  .stage .ghead { position: relative; z-index: 1; }
+  .nogl .scrub { height: 100%; }
+  @media (prefers-reduced-motion: reduce) { .scrub { height: 100%; } }
+
   /* trois visites : cartes couchées sur téléphone, trois colonnes sur ordinateur */
   @media (max-width: 719px) {
     .v3 { gap: 14px; }
@@ -292,6 +301,13 @@
   </div>
 </section>
 
+<section class="slide draw" data-plan="SUITE">
+  <div class="scrub"><div class="stage">
+    <canvas role="img" aria-label="La suite, du plan au volume"></canvas>
+    <div class="ghead"><p class="mono r"><span class="ri">03 · La suite</span></p><a class="enter sm" href="/residencies/suite/index.html">Visite 3D <span aria-hidden="true">&rarr;</span></a></div>
+  </div></div>
+</section>
+
 <section class="slide gal">
   <div class="ghead"><p class="mono r"><span class="ri">03 · La suite</span></p><a class="enter sm" href="/residencies/suite/index.html">Visite 3D <span aria-hidden="true">&rarr;</span></a></div>
   <div class="mosaic g4">
@@ -322,6 +338,13 @@
     </div></div>
     <a class="enter sm r d3" style="margin-top:26px;align-self:flex-start" href="/residencies/presidentielle/index.html"><span class="ri">Visite 3D <span aria-hidden="true">&rarr;</span></span></a>
   </div>
+</section>
+
+<section class="slide draw" data-plan="PRES">
+  <div class="scrub"><div class="stage">
+    <canvas role="img" aria-label="Présidentielle, du plan au volume"></canvas>
+    <div class="ghead"><p class="mono r"><span class="ri">04 · Présidentielle</span></p><a class="enter sm" href="/residencies/presidentielle/index.html">Visite 3D <span aria-hidden="true">&rarr;</span></a></div>
+  </div></div>
 </section>
 
 <section class="slide gal">
@@ -358,6 +381,13 @@
     </div></div>
     <a class="enter sm r d3" style="margin-top:26px;align-self:flex-start" href="/residencies/maison/index.html"><span class="ri">Visite 3D <span aria-hidden="true">&rarr;</span></span></a>
   </div>
+</section>
+
+<section class="slide draw" data-plan="MAISON">
+  <div class="scrub"><div class="stage">
+    <canvas role="img" aria-label="Maison du lac, du plan au volume"></canvas>
+    <div class="ghead"><p class="mono r"><span class="ri">05 · Maison du lac</span></p><a class="enter sm" href="/residencies/maison/index.html">Visite 3D <span aria-hidden="true">&rarr;</span></a></div>
+  </div></div>
 </section>
 
 <section class="slide gal">
@@ -455,7 +485,7 @@
     track.style.transform = "translate3d(0," + (-i * H + (offset || 0)) + "px,0)";
   }
   function go(k) {
-    var from = i;
+    var from = i; tw++;
     i = Math.max(0, Math.min(n - 1, k));
     if (i !== from) slides[i].scrollTop = i > from ? 0 : slides[i].scrollHeight;
     place(0, true);
@@ -472,10 +502,25 @@
     return dir > 0 ? s.scrollTop + s.clientHeight < s.scrollHeight - 1 : s.scrollTop > 0;
   }
 
+  // clavier et flèches : dans un plan animé, on avance d'une étape avant de changer de diapositive
+  var STOPS = [0, .47, .78, 1], tw = 0;
+  function step(dir) {
+    var s = slides[i], m = s.scrollHeight - s.clientHeight;
+    if (reduce || !s.classList.contains("draw") || m < 2) return go(i + dir);
+    var p = s.scrollTop / m, to = dir > 0 ? STOPS.find(function (x) { return x > p + .01; }) : STOPS.slice().reverse().find(function (x) { return x < p - .01; });
+    if (to === undefined) return go(i + dir);
+    var a = s.scrollTop, b = Math.round(to * m), t0 = performance.now(), d = 900 + 2600 * Math.abs(to - p), id = ++tw;
+    (function f(t) {
+      if (id !== tw) return;
+      var x = Math.max(0, Math.min(1, (t - t0) / d)); s.scrollTop = a + (b - a) * (x * x * (3 - 2 * x));
+      if (x < 1) requestAnimationFrame(f);
+    })(t0);
+  }
+
   // doigt : la page suit le doigt, puis passe à la suivante selon la distance ou l'élan
   var y0 = 0, dy = 0, dragging = false, last = [], native = null;
   window.addEventListener("touchstart", function (e) {
-    dragging = true; native = null; y0 = e.touches[0].clientY; dy = 0; last = [[performance.now(), y0]];
+    tw++; dragging = true; native = null; y0 = e.touches[0].clientY; dy = 0; last = [[performance.now(), y0]];
   }, { passive: true });
   window.addEventListener("touchmove", function (e) {
     if (!dragging) return;
@@ -501,7 +546,8 @@
   // molette / pavé tactile : un geste = une diapositive (l'élan ne fait pas défiler plusieurs diapositives)
   var lockUntil = 0, lastWheel = 0;
   window.addEventListener("wheel", function (e) {
-    var now = performance.now();
+    var now = performance.now(); tw++;
+    if (now < lockUntil && slides[i].classList.contains("draw")) { e.preventDefault(); lastWheel = now; return; }
     if (canScroll(e.deltaY > 0 ? 1 : -1)) { lastWheel = now; return; }
     e.preventDefault();
     var quiet = now - lastWheel > 160;
@@ -513,13 +559,13 @@
   }, { passive: false });
 
   document.addEventListener("keydown", function (e) {
-    if (["ArrowDown", "ArrowRight", "PageDown", " ", "Enter"].indexOf(e.key) >= 0) { e.preventDefault(); go(i + 1); }
-    if (["ArrowUp", "ArrowLeft", "PageUp"].indexOf(e.key) >= 0) { e.preventDefault(); go(i - 1); }
+    if (["ArrowDown", "ArrowRight", "PageDown", " ", "Enter"].indexOf(e.key) >= 0) { e.preventDefault(); step(1); }
+    if (["ArrowUp", "ArrowLeft", "PageUp"].indexOf(e.key) >= 0) { e.preventDefault(); step(-1); }
     if (e.key === "Home") go(0);
     if (e.key === "End") go(n - 1);
   });
-  prev.addEventListener("click", function () { go(i - 1); });
-  next.addEventListener("click", function () { go(i + 1); });
+  prev.addEventListener("click", function () { step(-1); });
+  next.addEventListener("click", function () { step(1); });
   window.addEventListener("resize", function () { H = window.innerHeight; place(0, false); });
 
   var start = parseInt((location.hash || "").slice(1), 10);
@@ -528,5 +574,7 @@
   requestAnimationFrame(function () { requestAnimationFrame(function () { go(i); }); });
 })();
 </script>
+<script src="/residencies/plans-data.js" defer></script>
+<script src="/mayfair/plans.js" defer></script>
 </body>
 </html>
