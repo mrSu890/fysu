@@ -4,7 +4,7 @@ import * as T from './three.module.min.js';
 const $=i=>document.getElementById(i),F2=99,EYE=1.6;
 const canvas=$('c'),coarse=matchMedia('(pointer:coarse)').matches;
 const R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-R.toneMapping=T.AgXToneMapping;R.toneMappingExposure=2.95;R.outputColorSpace=T.SRGBColorSpace;
+R.toneMapping=T.AgXToneMapping;R.toneMappingExposure=3.4;R.outputColorSpace=T.SRGBColorSpace;
 let quality=coarse?1.75:2;
 const scene=new T.Scene();scene.background=new T.Color(0x0b0c0a);
 const cam=new T.PerspectiveCamera(70,1,.05,60);cam.rotation.order='YXZ';
@@ -13,14 +13,14 @@ const cam=new T.PerspectiveCamera(70,1,.05,60);cam.rotation.order='YXZ';
 const bar=$('bar').firstChild,prog=p=>bar.style.width=Math.round(p*100)+'%';
 async function getModel(){
   const r=await fetch('model.json');if(!r.ok)throw Error('model '+r.status);
-  const total=5786677,rd=r.body.getReader(),ch=[];let n=0;
+  const total=5838761,rd=r.body.getReader(),ch=[];let n=0;
   for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;prog(.75*Math.min(1,n/total))}
   const j=JSON.parse(await new Blob(ch).text());
   const s=atob(j.data),b=new Uint8Array(s.length);for(let i=0;i<b.length;i++)b[i]=s.charCodeAt(i);
   j.buf=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();j.data=null;return j;
 }
 const TL=new T.TextureLoader(),aniso=Math.min(8,R.capabilities.getMaxAnisotropy());
-let nt=0;const NT=26;
+let nt=0;const NT=29;
 const tex=(n,srgb,rep=true)=>TL.loadAsync('t/'+n+'.jpg').then(t=>{t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=aniso;prog(.75+.2*(++nt/NT));return t});
 
 /* ---------- pièces : boîte de projection des reflets + point de capture ---------- */
@@ -82,21 +82,21 @@ ${o.floor||o.mir?'uniform sampler2D tMir;uniform mat4 mMir;uniform float uMir,uL
       { vec4 q=mMir*vec4(vWP,1.);vec2 uv=q.xy/q.w+vec2(normal.x,normal.y)*0.;float D=length(vViewPosition);
         float rr=roughnessFactor;vec3 acc=vec3(0.);float w=0.;float st=.030*clamp(3./D,.35,1.8)*(rr*2.);
         for(int i=-7;i<=7;i++){float k=float(i)*.62;float g=exp(-k*k/7.);acc+=g*textureLod(tMir,uv+vec2((mod(float(i)+8.,2.)-.5)*st*.3,k*st),uLod+1.).rgb;w+=g;}
-        float c=saturate(dot(normalize(vViewPosition),normal));float fr=.045+.62*pow(1.-c,4.2);
+        float c=saturate(dot(normalize(vViewPosition),normal));float fr=.060+.66*pow(1.-c,4.);
         outgoingLight=mix(outgoingLight,totalDiffuse*(1.-fr*.6)+acc/w*fr*1.15,uMir); }
       #include <opaque_fragment>`);
     if(o.mir)f=f.replace('#include <opaque_fragment>',`
-      { vec4 q=mMir*vec4(vWP,1.);vec3 r=texture2D(tMir,q.xy/q.w).rgb*vec3(.80,.835,.80);outgoingLight=mix(outgoingLight,r,uMir); }
+      { vec4 q=mMir*vec4(vWP,1.);vec3 r=texture2D(tMir,q.xy/q.w).rgb*vec3(${o.tint});outgoingLight=mix(outgoingLight,r,uMir); }
       #include <opaque_fragment>`);
     if(o.clear)f=f.replace('#include <premultiplied_alpha_fragment>','').replace('#include <opaque_fragment>','outgoingLight=totalDiffuse*diffuseColor.a+totalSpecular+totalEmissiveRadiance;\n#include <opaque_fragment>');
     if(o.shade)f=f.replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=.42+.58*pow(saturate(dot(normal,normalize(vViewPosition))),.8);');
     s.fragmentShader=f;
   };
-  m.customProgramCacheKey=()=>[o.e,o.floor,!!o.mir,o.clear,o.lit,o.shade].join();
+  m.customProgramCacheKey=()=>[o.e,o.floor,!!o.mir,o.tint,o.clear,o.lit,o.shade].join();
   return m;
 }
 // AgX avec un contraste plus franc
-T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('color = agxDefaultContrastApprox( color );','color = agxDefaultContrastApprox( color ); color = pow( max( color, 0. ), vec3( 1.32 ) ); { float l = dot( color, vec3( .2126, .7152, .0722 ) ); color = l + 1.28 * ( color - l ); }');
+T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('color = agxDefaultContrastApprox( color );','color = agxDefaultContrastApprox( color ); color = pow( max( color, 0. ), vec3( 1.22 ) ); { float l = dot( color, vec3( .2126, .7152, .0722 ) ); color = l + 1.20 * ( color - l ); }');
 const S=T.MeshStandardMaterial,Ph=T.MeshPhysicalMaterial,nv=(a)=>new T.Vector2(a,a);
 function material(n,pr,g,meta,mir){
   const lit=!!g.lm||!!g.e,o={e:!!g.e,lit,eMax:meta.e},lmI={};
@@ -106,7 +106,7 @@ function material(n,pr,g,meta,mir){
   const glow=(t,k,r=.26)=>new Ph({color:0x101411,roughness:r,emissive:0xffffff,emissiveMap:E[t],emissiveIntensity:k,ior:1.5});
   const mk={
     oak:()=>new S(oak()),oakv:()=>new S({...oak(),vertexColors:false}),
-    floor:()=>(o.floor=true,new S({color:new T.Color(.40,.385,.36),map:E.floor,normalMap:E.floor_n,normalScale:nv(.35),roughnessMap:E.floor_r,roughness:.86,...lmI})),
+    floor:()=>(o.floor=true,new S({color:new T.Color(.40,.385,.36),map:E.floor,normalMap:E.floor_n,normalScale:nv(.35),roughnessMap:E.floor_r,roughness:.60,...lmI})),
     steel:()=>(o.occ=.09,new S({...steel(),roughnessMap:E.steel_r,normalMap:E.steel_n,normalScale:nv(.35)})),
     steelv:()=>(o.occ=.05,new S({...steel(.30),envMapIntensity:2.4})),
     black:()=>new S({map:E.black,normalMap:E.black_n,normalScale:nv(.6),roughness:.62,...lmI}),
@@ -114,7 +114,7 @@ function material(n,pr,g,meta,mir){
     ceil:()=>new S({color:new T.Color(.84,.755,.70),roughness:.95,...lmI}),
     white:()=>new S({color:new T.Color(.80,.765,.725),roughness:.85,...lmI}),whitee:()=>new S({color:new T.Color(.85,.85,.83),roughness:.95,...lmI}),
     rug:()=>new S({map:E.rug,roughness:1,normalMap:E.cloth_n,normalScale:nv(.5),...lmI}),
-    pg:()=>glow('pg',.86),pgu:()=>glow('pgu',.20),grid:()=>glow('grid',.29,.34),pf:()=>glow('pf',.075,.4),pf2:()=>glow('pf2',.075,.4),pf3:()=>glow('pf3',.075,.4),
+    pg:()=>glow('pg',.86),pgu:()=>glow('pgu',.115),grid:()=>glow('grid',.31,.34),pf:()=>glow('pf',.30,.4),pf2:()=>glow('pf2',.16,.4),pf3:()=>glow('pf3',.16,.4),
     pst:()=>glow('pst',.42),nose:()=>new S({color:0xb8b2a6,roughness:.42,metalness:.35,...lmI}),
     gcel:()=>new Ph({color:new T.Color(.43,.565,.505),roughness:.20,specularIntensity:1,...lmI}),
     city:()=>new T.MeshBasicMaterial({map:E.city,color:new T.Color(.55,.55,.55)}),court:()=>new T.MeshBasicMaterial({map:E.court,color:new T.Color(1.2,1.2,1.2)}),pave:()=>new T.MeshBasicMaterial({map:E.pave,color:new T.Color(.6,.6,.6)}),
@@ -128,6 +128,13 @@ function material(n,pr,g,meta,mir){
     bulbd:()=>new T.MeshBasicMaterial({color:new T.Color(5,4.1,3)}),
     led:()=>new T.MeshBasicMaterial({color:new T.Color(3.4,2.7,1.9)}),sky:()=>new T.MeshBasicMaterial({color:new T.Color(2.2,2.3,2.4)}),bulb:()=>new T.MeshBasicMaterial({color:new T.Color(3.6,3.2,2.6)}),
     paper:()=>(o.shade=1,new S({color:0x99907f,emissive:new T.Color(1,.78,.52),emissiveIntensity:1.0,roughness:.9})),lampg:()=>(o.shade=1,new S({color:0xaa9f8a,emissive:new T.Color(1,.74,.44),emissiveIntensity:.8,roughness:.3})),
+    // couche du soir : laque, laiton, moquette, abat-jour
+    laque:()=>new Ph({color:new T.Color(.0075,.0062,.0055),roughness:.05,specularIntensity:1,ior:1.7,envMapIntensity:1.3,...lmI}),lac:()=>new Ph({color:new T.Color(.007,.0065,.006),roughness:.14,...lmI}),
+    brass:()=>(o.occ=.05,new S({color:new T.Color(.60,.40,.19),metalness:1,roughness:.42,envMapIntensity:1.8,...lmI})),brassv:()=>(o.occ=.04,new S({color:new T.Color(.60,.40,.19),metalness:1,roughness:.28,envMapIntensity:2.2})),
+    moq:()=>new S({color:new T.Color(.027,.0165,.0125),roughness:1,normalMap:E.cloth_n,normalScale:nv(.9),...lmI}),
+    shade:()=>(o.shade=1,new S({color:0x99805c,emissive:new T.Color(1,.62,.30),emissiveIntensity:1.05,roughness:.9})),
+    char:()=>new S({map:E.char,normalMap:E.char_n,normalScale:nv(1.3),roughness:.62,...lmI}),
+    fysu:()=>(o.shade=0,new S({color:0x2a241e,emissive:0xffffff,emissiveMap:E.fysu,emissiveIntensity:.62,roughness:.8})),fysui:()=>new S({color:0x3a3024,emissive:0xffffff,emissiveMap:E.fysu,emissiveIntensity:.8,roughness:.85}),
     glass:()=>(o.clear=1,new Ph({specularIntensity:.32,color:0xbfd8cc,transparent:true,opacity:.04,roughness:.04,premultipliedAlpha:true,depthWrite:false,side:T.DoubleSide})),
     glassv:()=>(o.clear=1,new Ph({color:0xd8e4dc,transparent:true,opacity:.10,roughness:.05,premultipliedAlpha:true,depthWrite:false,ior:1.6})),
     gtable:()=>(o.clear=1,new S({color:0x7f9c8d,transparent:true,opacity:.42,roughness:.06,premultipliedAlpha:true,depthWrite:false})),
@@ -141,7 +148,7 @@ function material(n,pr,g,meta,mir){
     ceram:()=>new S({vertexColors:true,roughness:.48,side:T.DoubleSide}),matte:()=>new S({vertexColors:true,roughness:.85,side:T.DoubleSide}),paperv:()=>new S({vertexColors:true,roughness:.7,side:T.DoubleSide}),
     glossv:()=>new S({vertexColors:true,roughness:.2,side:T.DoubleSide}),leaf:()=>new S({vertexColors:true,roughness:.5,side:T.DoubleSide}),
   };
-  if(n.startsWith('mirror')){o.mir=mir;return patch(new S({color:new T.Color(.62,.65,.62),metalness:1,roughness:.03}),pr,o)}
+  if(n.startsWith('mirro')){const f=n.startsWith('mirrof');o.mir=mir;o.tint=f?'.50,.38,.275':'.80,.835,.80';return patch(new S({color:f?new T.Color(.42,.31,.22):new T.Color(.62,.65,.62),metalness:1,roughness:.03}),pr,o)}
   const m=mk[n]();if(!g.e&&g.k=='v'&&['ceram','matte'].includes(n))m.color.setScalar(.5);
   return m.isMeshBasicMaterial?m:patch(m,pr,o);
 }
@@ -163,12 +170,12 @@ function build(j){
     const lin=d=>{const s=A(Uint8Array,d),f=new Float32Array(s.length);for(let i=0;i<s.length;i++)f[i]=lut[s[i]];return new T.BufferAttribute(f,3)};
     if(g.c)G.setAttribute('color',lin(g.c));if(g.e)G.setAttribute('aE',lin(g.e));
     G.setIndex(new T.BufferAttribute(A(Uint32Array,g.i),1));
-    let mu=null;if(g.m.startsWith('mirror'))mu={tMir:{value:rtM.texture},mMir:{value:new T.Matrix4()},uMir:{value:0},uLod:{value:0}};
+    let mu=null;if(g.m.startsWith('mirro'))mu={tMir:{value:rtM.texture},mMir:{value:new T.Matrix4()},uMir:{value:0},uLod:{value:0}};
     const m=material(g.m,g.pr,g,META,mu);if(m.lightMap)m.lightMap.channel=1;
     const M=new T.Mesh(G,m);M.matrixAutoUpdate=false;M.userData={pr:g.pr,n:g.m};scene.add(M);
     if(m.transparent)M.renderOrder=g.m=='glassv'?3:2;
     if(g.k=='q')quads.push(M);if(g.m=='floor')floorMeshes.push(M);
-    if(mu){const c=META.mir[+g.m.slice(6)].map(v3),nn=c[1].clone().sub(c[0]).cross(c[3].clone().sub(c[0])).normalize();mirrors.push({M,u:mu,P:c[0],N:nn,C:c[0].clone().add(c[2]).multiplyScalar(.5),lv:0})}
+    if(mu){const c=META.mir[+g.m.slice(6)].map(v3),wd=c[1].distanceTo(c[0]),nn=c[1].clone().sub(c[0]).cross(c[3].clone().sub(c[0])).normalize();mirrors.push({wd,M,u:mu,P:c[0],N:nn,C:c[0].clone().add(c[2]).multiplyScalar(.5),lv:0})}
   }
 }
 function probes(){// capture des reflets de chaque pièce
@@ -269,15 +276,17 @@ addEventListener('resize',size);
 const FR=new T.Frustum(),PM=new T.Matrix4(),UP=new T.Vector3(0,1,0);
 let planarOn=true;const lr=new T.Raycaster();
 // un miroir ne compte que si on le voit vraiment (pas à travers un mur)
-const seen=m=>{const p=m.C.clone().addScaledVector(m.N,.03);for(const k of[0,-.55,.55]){const q=p.clone();q.x+=k*Math.abs(m.N.z)*.6;q.z+=k*Math.abs(m.N.x)*.6;const v=q.sub(cam.position);lr.set(cam.position,v.clone().normalize());lr.far=v.length()-.03;if(!lr.intersectObjects(quads,false).some(h=>!h.object.material.transparent))return true}return false};
+const seen=m=>{const p=m.C.clone().addScaledVector(m.N,.03);for(const k of m.wd>2?[0,-.17,.17,-.33,.33,-.47,.47]:[0,-.33,.33]){const q=p.clone();q.x+=k*Math.abs(m.N.z)*Math.max(1,m.wd>2?m.wd:1);q.z+=k*Math.abs(m.N.x)*Math.max(1,m.wd>2?m.wd:1);const v=q.sub(cam.position);lr.set(cam.position,v.clone().normalize());lr.far=v.length()-.03;if(!lr.intersectObjects(quads,false).some(h=>!h.object.material.transparent))return true}return false};
 function draw(){
   cam.position.set(me.x,me.h+EYE,-me.y);cam.rotation.set(me.pit,me.yaw,0);cam.updateMatrixWorld();
   mirU.uMir.value=0;mirrors.forEach(m=>m.u.uMir.value=0);
   if(planarOn){
     FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-    let b=null,bd=9;for(const m of mirrors){const d=m.C.distanceTo(cam.position);if(d<bd&&m.lv==(me.h>1.7?1:0)&&seen(m)&&m.lv==(me.h>1.7?1:0)&&cam.position.clone().sub(m.P).dot(m.N)>.02&&FR.intersectsObject(m.M)){bd=d;b=m}}
+    let b=null,bd=9;for(const m of mirrors){const e=cam.position.clone().sub(m.C),d=m.wd>2?Math.hypot(e.dot(m.N),Math.max(0,Math.hypot(e.x*m.N.z,e.z*m.N.x)-m.wd/2)):e.length();if(d<bd&&m.lv==(me.h>1.7?1:0)&&seen(m)&&m.lv==(me.h>1.7?1:0)&&cam.position.clone().sub(m.P).dot(m.N)>.02&&FR.intersectsObject(m.M)){bd=d;b=m}}
     const L=me.h>F2-.6?1:0,fl=floorMeshes.slice();
-    if(b&&planar(rtM,b.P,b.N,b.u.mMir.value,[b.M]))b.u.uMir.value=1;
+    if(b){// les miroirs poses sur le meme mur partagent le reflet
+      const co=mirrors.filter(m=>m==b||m.lv==b.lv&&m.N.dot(b.N)>.99&&Math.abs(m.P.clone().sub(b.P).dot(b.N))<.04);
+      if(planar(rtM,b.P,b.N,b.u.mMir.value,co.map(m=>m.M)))for(const m of co){m.u.mMir.value.copy(b.u.mMir.value);m.u.uMir.value=1}}
     const keep=mirrors.map(m=>m.u.uMir.value);mirrors.forEach(m=>m.u.uMir.value=0);
     mirU.tMir.value=null;
     if(planar(rtF,new T.Vector3(0,L*F2,0),UP,mirU.mMir.value,fl)){mirU.tMir.value=rtF.texture;mirU.uMir.value=1}
@@ -306,7 +315,7 @@ function loop(t){
 }
 async function start(){
   try{
-    const list=[['oak',1],['oak_n'],['oak_r'],['floor',1],['floor_n'],['floor_r'],['steel_r'],['steel_n'],['black',1],['black_n'],['cloth',1],['cloth_n'],['leather_n'],['rug',1],['pst',1],['city',1],['court',1],['pave',1],['pgu',1],['grid',1],['pf',1],['pf2',1],['pf3',1],['lm0',1],['lm1',1]];
+    const list=[['oak',1],['oak_n'],['oak_r'],['floor',1],['floor_n'],['floor_r'],['steel_r'],['steel_n'],['black',1],['black_n'],['cloth',1],['cloth_n'],['leather_n'],['rug',1],['pst',1],['char',1],['char_n'],['fysu',1],['city',1],['court',1],['pave',1],['pgu',1],['grid',1],['pf',1],['pf2',1],['pf3',1],['lm0',1],['lm1',1]];
     const[j]=await Promise.all([getModel(),...list.map(async a=>{E[a[0]]=await tex(a[0],!!a[1],!/^(pf|pg|pst|grid|lm|rug)/.test(a[0]))})]);
     for(const n of['lm0','lm1']){E[n].generateMipmaps=false;E[n].minFilter=T.LinearFilter;E[n].needsUpdate=true}
     $('lt').textContent='Mise en lumière';await new Promise(r=>setTimeout(r,30));
