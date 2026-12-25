@@ -133,7 +133,7 @@
 
   /* plans dessinés au défilement (plans.js) */
   .slide.draw { display: block; }
-  .scrub { height: 460svh; }
+  .scrub { height: 420svh; }
   .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; display: flex; flex-direction: column; padding: calc(18px + env(safe-area-inset-top)) clamp(12px, 2vw, 24px) calc(56px + env(safe-area-inset-bottom)); }
   .stage canvas { order: 2; flex: 1; min-height: 0; width: 100%; display: block; }
   .stage .ghead { position: relative; z-index: 1; }
@@ -635,7 +635,7 @@
   }
 
   // clavier et flèches : dans un plan animé, on avance d'une étape avant de changer de diapositive
-  var STOPS = [0, .41, .68, 1], tw = 0;
+  var STOPS = [0, .47, .78, 1], tw = 0;
   function step(dir) {
     var s = slides[i], m = s.scrollHeight - s.clientHeight;
     if (reduce || !s.classList.contains("draw") || m < 2) return go(i + dir);
