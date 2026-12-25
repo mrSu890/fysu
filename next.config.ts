@@ -9,6 +9,15 @@ const nextConfig: NextConfig = {
   experimental: {
     staleTimes: { dynamic: 30, static: 180 },
   },
+  // photos et modèles de la boutique 3D : gardés par le navigateur (une semaine), la deuxième visite est immédiate
+  async headers() {
+    return [
+      {
+        source: "/boutique/:dossier(v|s|m|t|d|lib)/:fichier*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }],
+      },
+    ];
+  },
   images: {
     // l'optimiseur de Vercel a atteint sa limite gratuite (erreur 402) : les photos sont redimensionnées par Supabase
     // (voir lib/supabaseImageLoader.ts). Pour revenir en arrière : remplacer ces deux lignes par « unoptimized: true, »

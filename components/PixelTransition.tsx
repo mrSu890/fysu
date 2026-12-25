@@ -51,7 +51,8 @@ function FadeCurtain({ mode, onDone }: { mode: PixelMode; onDone?: () => void })
   )
 }
 
-export const PIXEL_EXCLUDED = ["/admin"]
+// /boutique : page à part (visite 3D), ouverte directement par le navigateur
+export const PIXEL_EXCLUDED = ["/admin", "/boutique"]
 
 export const isPixelExcluded = (pathname: string) =>
   PIXEL_EXCLUDED.some((p) => pathname === p || pathname.startsWith(`${p}/`))

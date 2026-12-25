@@ -48,11 +48,14 @@ export default function ReceiptPrinter({
   lang,
   locale,
   continueLabel,
+  continueHref = "/",
 }: {
   receipt: ReceiptData
   lang: ReceiptLang
   locale: string
   continueLabel: string
+  /** /boutique… quand l'achat a commencé dans la boutique 3D */
+  continueHref?: string
 }) {
   const c = COPY[lang]
   const y = useMotionValue(-10000)
@@ -256,7 +259,8 @@ export default function ReceiptPrinter({
               {c.download}
             </button>
             <Link
-              href="/"
+              href={continueHref}
+              prefetch={false}
               className="text-[11px] uppercase tracking-[0.2em] underline underline-offset-4 opacity-70 transition hover:opacity-100"
             >
               {continueLabel}

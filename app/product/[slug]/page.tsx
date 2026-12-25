@@ -11,6 +11,7 @@ import { internalRequest, readRoute } from "@/lib/serverData"
 import { getEffectiveAvailability } from "@/lib/availability"
 import { SITE, SITE_NAME } from "@/lib/seo"
 import { getBrandId } from "@/lib/brands"
+import { boutiqueKeyFor } from "@/lib/boutique"
 import type { ProductType } from "@/types/product"
 
 // Page gardée 60 s côté serveur (ouverture quasi instantanée) ; le stock et le prix sont ensuite relus à jour dans le navigateur
@@ -153,6 +154,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   if (!product) notFound()
 
   const jsonLd = buildJsonLd(slug, product)
+  const boutiqueKey = await boutiqueKeyFor(Number(product.id))
 
   // Fiches TheWave / Kiban : l'ambiance de la marque est posée dès l'arrivée de la page
   // (même classes que celles ajoutées par ProductClient), pour éviter un flash clair → sombre
@@ -175,7 +177,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       ))}
       {brandInit && <script dangerouslySetInnerHTML={{ __html: brandInit }} />}
       <Navbar />
-      <ProductClient key={slug} initialProduct={product} />
+      <ProductClient key={slug} initialProduct={product} boutiqueKey={boutiqueKey} />
       {product.id ? <ProductReviews productId={Number(product.id)} /> : null}
       <ThemeToggle />
       <Footer />

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<base href="/boutique/">
+<title>FYSU, the boutique in 3D</title>
+<meta name="description" content="Walk inside the FYSU boutique in 3D: fragrances, care, tea and the Kiban Collector.">
+<link rel="canonical" href="https://f-y-s-u.com/boutique">
+<meta property="og:title" content="FYSU, the boutique"><meta property="og:type" content="website"><meta property="og:url" content="https://f-y-s-u.com/boutique"><meta property="og:image" content="https://f-y-s-u.com/boutique/t/arrivee.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a09">
+<link rel="icon" href="/api/favicon">
+<link rel="preload" href="lib/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"/boutique/lib/three.module.min.js","three/addons/":"/boutique/lib/"}}</script>
+</head><body>
+<canvas id="c" tabindex="0" role="application" aria-label="FYSU"></canvas>
+<div id="ombre"></div>
+<header>
+ <button id="logo"><img src="t/logo.png" alt="FYSU"></button>
+ <nav id="choix"><a href="/" id="vers-site">Site</a><span aria-current="page" id="ici">Boutique</span></nav>
+ <button id="son" aria-pressed="false"><svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><path d="M1 5v4M5 2v10M9 4v6M13 1v12M17 5v4"/></svg></button>
+ <button id="sac"><span id="t-sac">Bag</span><span id="nsac">0</span></button>
+</header>
+<div id="pts"></div>
+<div id="bas">
+ <p id="aide" class="mono" role="status"></p>
+ <div id="fiche" class="off">
+  <div class="fil"><button id="rep"><i>←</i><span></span></button><span class="dr"><button id="prec">‹</button><span id="rang" class="mono"></span><button id="suiv">›</button></span></div>
+  <h1 id="nom"></h1><p id="typ"></p>
+  <button id="cta"><span></span><span></span></button>
+  <div class="rg"><button id="geste"></button><button id="plus"></button><button id="format" hidden></button></div>
+ </div>
+ <div id="lieu" class="off"><div class="lst" id="l-prod"></div><nav class="lst" id="l-lieux"></nav></div>
+</div>
+<section id="volet" role="dialog" aria-modal="false" aria-labelledby="v-t" hidden>
+ <div id="v-tete"><div><h2 id="v-t"></h2><p id="v-s"></p></div><button id="v-x">✕</button></div>
+ <div id="v-corps"></div>
+ <div id="v-pied"></div>
+</section>
+<div id="noir"></div>
+<div id="load" role="status"><picture><source media="(max-aspect-ratio:1/1)" srcset="t/arrivee-m.jpg"><img id="l-fond" src="t/arrivee.jpg" alt=""></picture><div id="l-info"><img src="t/logo.png" alt="FYSU"><span class="mono" id="pct">00</span></div></div>
+<script type="module" src="app.js"></script>
+</body></html>

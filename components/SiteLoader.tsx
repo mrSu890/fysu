@@ -3,11 +3,14 @@
 import { useEffect, useState } from "react"
 import PixelGrid from "@/components/PixelGrid"
 import HomeIntro, { type IntroMedia } from "@/components/HomeIntro"
+import ExperienceGate, { type Rect } from "@/components/ExperienceGate"
 import { claimPopup, releasePopup } from "@/lib/popups"
 
 const DURATION = 2800 // durée de la ligne et du pourcentage (ms)
 const LOGO_DURATION = 700 // durée d'apparition du logo (ms) : rapide
 const MAX_WAIT = 9000 // sécurité : on ne bloque jamais plus longtemps
+// l'expérience choisie pendant cette visite (« site » ou « boutique ») : la question n'est posée qu'une fois
+const XP_KEY = "fysu:xp"
 const SESSION_KEY = "fysu:loader:seen" // l'écran de chargement n'apparaît qu'une fois par visite
 
 // Le choix de zone a-t-il déjà été fait ?
@@ -62,13 +65,17 @@ export default function SiteLoader() {
   const [visible, setVisible] = useState(true)
   const [ready, setReady] = useState(false)
   // « intro » = l'image du hero grandit (accueil, première arrivée) ; « classic » = logo + pourcentage
-  const [mode, setMode] = useState<"classic" | "intro">("classic")
+  const [mode, setMode] = useState<"classic" | "intro" | "gate">("classic")
+  // l'intro repart de l'endroit où se trouvait la photo de l'entrée
+  const [from, setFrom] = useState<Rect | null>(null)
   const [media, setMedia] = useState<IntroMedia[] | null>(null)
 
   // Au démarrage : a-t-on déjà montré le chargement pendant cette visite ?
   useEffect(() => {
     let seen = false
+    let asked = true
     try {
+      asked = !!sessionStorage.getItem(XP_KEY)
       seen = sessionStorage.getItem(SESSION_KEY) === "1"
       if (!seen) sessionStorage.setItem(SESSION_KEY, "1")
     } catch {}
@@ -79,6 +86,22 @@ export default function SiteLoader() {
       html.classList.contains("a11y-focus") ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const isHome = window.location.pathname === "/"
+
+    // arrivée par l'accueil : on choisit d'abord son expérience (le site ou la boutique 3D)
+    const gate = isHome && !asked && !!document.querySelector("[data-home]")
+    if (!isHome && !asked) {
+      try {
+        sessionStorage.setItem(XP_KEY, "site")
+      } catch {}
+    }
+
+    if (gate) {
+      setMedia(findHeroMedia())
+      setMode("gate")
+      claimPopup("loader", false, true)
+      setReady(true)
+      return
+    }
 
     if (seen) {
       setVisible(false)
@@ -101,6 +124,18 @@ export default function SiteLoader() {
       setReady(true)
     }
   }, [])
+
+  // retour arrière depuis la boutique : la page revient telle quelle, sans l'entrée par-dessus
+  useEffect(() => {
+    if (mode !== "gate") return
+    const back = (e: PageTransitionEvent) => {
+      if (!e.persisted) return
+      setVisible(false)
+      finishLoader()
+    }
+    window.addEventListener("pageshow", back)
+    return () => window.removeEventListener("pageshow", back)
+  }, [mode])
 
   // Bloque le scroll et les gestes tant que le chargement est affiché
   useEffect(() => {
@@ -139,7 +174,7 @@ export default function SiteLoader() {
 
   // Fait monter le pourcentage de 0 à 100 et dévoile le logo
   useEffect(() => {
-    if (!ready || mode === "intro") return
+    if (!ready || mode !== "classic") return
 
     let raf = 0
     let loaded = document.readyState === "complete"
@@ -202,14 +237,34 @@ export default function SiteLoader() {
 
   return (
     <div
-      aria-hidden="true"
+      aria-hidden={mode === "gate" ? undefined : "true"}
       className="fixed inset-0 z-[10000] flex select-none touch-none flex-col items-center justify-center text-foreground"
       style={{ backgroundColor: dissolving ? "transparent" : "var(--background)" }}
     >
+      {/* ENTRÉE : le site ou la boutique 3D */}
+      {ready && (mode === "gate" || from) && (
+        <ExperienceGate
+          media={media?.length ? media[media.length - 1] : null}
+          onSite={(rect) => {
+            if (!rect || !media?.length) {
+              setVisible(false)
+              finishLoader()
+              return
+            }
+            // la photo de l'entrée devient la première image de l'intro et rejoint sa place dans l'accueil
+            setMedia([media[media.length - 1], ...media])
+            ;(window as any).__homeIntroPlayed = true
+            setFrom(rect)
+            setMode("intro")
+          }}
+        />
+      )}
+
       {/* ACCUEIL, première arrivée : l'image du hero apparaît au centre puis grandit jusqu'à sa place */}
       {ready && mode === "intro" && media && (
         <HomeIntro
           media={media}
+          from={from}
           onDone={() => {
             setVisible(false)
             finishLoader()

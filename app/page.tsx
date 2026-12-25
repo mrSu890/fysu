@@ -98,6 +98,8 @@ export default async function Home() {
   return (
     <>
       <Navbar />
+      {/* repère : l'entrée (site ou boutique 3D) s'affiche seulement ici, voir SiteLoader */}
+      <span data-home hidden />
       {/* 1. carrousel 3D qui se déploie en sélection (pastilles + produits phares) au premier scroll */}
       <HomeStage initialSlides={carousel} slideProducts={slideProducts} />
       {/* 2. bloc texte FYSU */}
