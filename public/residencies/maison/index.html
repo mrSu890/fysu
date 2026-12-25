@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>FYSU Residencies, la maison du lac</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter+Tight:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b1512;--ink:#f1eee6;--dim:rgba(241,238,230,.68);--glow:#e08a63}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:400 16px/1.4 "Inter Tight",system-ui,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
+#fade{position:fixed;inset:0;background:#0f0c0a;opacity:0;pointer-events:none;transition:opacity .28s}
+.shade{position:fixed;left:0;right:0;pointer-events:none}
+.shade.t{top:0;height:calc(120px + env(safe-area-inset-top));background:linear-gradient(rgba(14,10,8,.5),transparent)}
+.shade.b{bottom:0;height:calc(150px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(14,10,8,.7))}
+header{position:fixed;top:0;left:0;right:0;padding:calc(14px + env(safe-area-inset-top)) 16px 0 20px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+header button{pointer-events:auto;height:44px;padding:0 4px 0 16px}
+h1{font-size:20px;line-height:1.15;font-weight:600;margin:9px 0 -4px}
+#amb{display:flex;margin-left:-10px;pointer-events:auto}#amb button{height:44px;padding:0 10px;font-size:15px;color:var(--dim)}#amb button[aria-pressed=true]{color:var(--ink);font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;padding:0 8px calc(10px + env(safe-area-inset-bottom));display:flex;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:none;height:44px;padding:0 12px;color:var(--dim);white-space:nowrap}
+nav button[aria-current=true]{color:var(--ink);font-weight:600}
+#joy{position:fixed;left:22px;bottom:calc(70px + env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;border:1px solid rgba(241,238,230,.5);background:rgba(24,18,14,.24);touch-action:none}
+#joy i{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(241,238,230,.85)}
+#hint{position:fixed;left:142px;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));font-size:15px;line-height:1.35;pointer-events:none;transition:opacity .5s;text-shadow:0 1px 8px rgba(0,0,0,.7);max-width:300px}
+#load{position:fixed;inset:0;background:#8f4a35;display:flex;flex-direction:column;justify-content:flex-end;padding:0 24px calc(48px + env(safe-area-inset-bottom));transition:opacity .7s}
+#load h2{font-size:44px;line-height:1.02;font-weight:600;margin:0 0 10px;max-width:8em;position:relative}
+#load p{margin:0;position:relative}
+#load svg{position:absolute;inset:0;width:100%;height:100%}
+#bar{height:2px;background:rgba(241,238,230,.3);margin-top:28px;position:relative}#bar i{display:block;height:100%;width:0;background:var(--ink)}
+</style>
+<canvas id="c" tabindex="0" aria-label="Vue 3D de la maison"></canvas>
+<div class="shade t"></div><div class="shade b"></div>
+<header><div><a class="fy-back" href="/residencies#17">&larr; FYSU Residencies</a><h1 id="rm">Dehors</h1><div id="amb" role="group" aria-label="Lumière"><button id="mj" aria-pressed="true">Jour</button><button id="ms" aria-pressed="false">Soir</button></div></div><button id="bp">Plans et images</button></header>
+<div id="joy" aria-hidden="true"><i></i></div>
+<div id="hint">Glisse pour regarder. Touche le sol pour t’y rendre, ou utilise le rond pour marcher.</div>
+<nav id="nav" aria-label="Lieux"></nav>
+<div id="fade"></div>
+<style>
+#plan{position:fixed;inset:0;background:var(--bg);overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 20px calc(48px + env(safe-area-inset-bottom));display:none}
+#plan.on{display:block}#plan>div{max-width:1100px;margin:auto}
+#plan .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#plan h2{font-size:28px;font-weight:600;margin:0}#plan .hd button{height:44px;padding:0 4px 0 16px}
+#plan h3{font-size:22px;font-weight:600;margin:40px 0 12px}
+figure{margin:0}figcaption{margin-top:6px;color:var(--dim);font-size:15px}
+#niv{display:flex;margin:0 0 6px -10px}#niv button{height:44px;padding:0 10px;color:var(--dim)}#niv button[aria-pressed=true]{color:var(--ink);font-weight:600}
+#s0{width:100%;max-width:820px;display:block;cursor:pointer;background:#3c4630}
+#s0 text{fill:#fff;font:600 .86px "Inter Tight",sans-serif;text-anchor:middle;paint-order:stroke;stroke:rgba(15,12,10,.55);stroke-width:.16px}#s0 text.d{font:400 .75px "DM Mono",monospace;stroke:none}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:24px 16px;align-items:start}.gal img,.pl img{width:100%;height:auto;display:block}
+.pl{display:grid;gap:24px}
+#plan dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));column-gap:32px}
+#plan dl div{padding:12px 0;border-top:1px solid rgba(241,238,230,.18)}#plan dt{font-weight:600}#plan dd{margin:2px 0 0;color:var(--dim)}
+#plan p{color:var(--dim);max-width:62ch;margin:28px 0 0;font-size:15px}
+</style>
+<section id="plan" aria-label="Plans, images et matières"><div>
+<div class="hd"><h2>Plans</h2><button id="bx">Fermer</button></div>
+<p class="fy-tap">Touche une pièce sur le plan pour t’y rendre.</p>
+<div id="niv" role="group" aria-label="Niveau"><button data-l="2">Étage</button><button data-l="1">Rez-de-chaussée</button><button data-l="0">Sous-sol</button></div>
+<figure><svg id="s0" viewBox="-9.6 -9.2 44.2 44.4"></svg><figcaption>Le lac est en bas, la route en haut.</figcaption></figure>
+<h3>Images</h3><div class="gal" id="gal"></div>
+<h3>Façades et coupe</h3><div class="pl" id="fac"></div>
+<h3>Matières</h3>
+<dl>
+<div><dt>Terre cuite percée</dt><dd>Fentes de 10 × 30 cm en quinconce. Partout où elles donnent sur une pièce, une baie vitrée ferme derrière : fermée l’hiver, ouverte l’été</dd></div>
+<div><dt>Portes</dt><dd>À galandage : elles rentrent dans l’épaisseur du mur. Une seule s’ouvre à la fois, celle vers laquelle tu vas</dd></div>
+<div><dt>Escaliers</dt><dd>Marches en verre céladon éclairées par le dessous, garde-corps en verre tout autour, portillon en haut de chaque volée</dd></div>
+<div><dt>Salon</dt><dd>Canapé creusé en cuir noir capitonné, ceinture et fauteuils en noyer, table en laque noire, cheminée ronde en brique</dd></div>
+<div><dt>Cinéma</dt><dd>Panneaux de noyer verni, plafond lumineux, écran de projection de 3,70 m, cuir noir, petit bar à côté</dd></div>
+<div><dt>Dressing</dt><dd>Murs, sol, plafond et placards en laque rouge bordeaux</dd></div>
+<div><dt>Lits</dt><dd>Tous creusés dans le sol, même à l’étage</dd></div>
+<div><dt>Piscine et bien-être</dt><dd>Bassin de 8 m en carreaux céladon sous un plafond de bois, sauna en hinoki, hammam carrelé, bain froid, sport et yoga</dd></div>
+<div><dt>Bassin aux poissons</dt><dd>60 cm d’eau et un fond en partie vitré, au-dessus de la piscine du sous-sol</dd></div>
+<div><dt>Jardin</dt><dd>Palmiers à éventails et à plumes, bananiers rustiques, fougères arborescentes, bambous, oreilles d’éléphant, papyrus, nénuphars. Quatre bassins, rochers de granit, pas japonais</dd></div>
+<div><dt>Entrée</dt><dd>Sept dalles de pierre au-dessus d’un miroir d’eau, trois lames d’eau sur un mur de terre cuite</dd></div>
+<div><dt>Repris de FYSU</dt><dd>Table de thé en creux, lampes, porte-encens, thés, grande suspension en papier</dd></div>
+</dl>
+<p>Avant-projet : la structure, l’isolation, l’étanchéité et les fondations doivent être étudiées par un architecte et un ingénieur. Le climat visé est celui du lac Majeur, en Suisse italienne ; les montagnes et les voisins sont imaginaires. Un jardin et des bassins au-dessus d’un sous-sol demandent une dalle et une étanchéité calculées. La statue est une figure provisoire.</p>
+</div></section>
+<div id="load"><svg id="tr" aria-hidden="true"></svg><h2>Maison du lac</h2><p id="lt">Chargement de la maison</p><div id="bar"><i></i></div></div>
+<script>
+{const w=innerWidth,h=innerHeight,p=46;let s='';for(let j=0;j<h*.62/44;j++)for(let i=-1;i<w/p+1;i++)s+=`<rect x="${i*p+(j%2)*p/2+16}" y="${j*44+8}" width="12" height="34" fill="${(i*7+j*13)%5<2?'#f0a06f':'#4a2219'}" opacity="${Math.max(.12,.75-j*.05)}"/>`;document.getElementById('tr').innerHTML=s}
+const IMG=[["allee_jour", "L’entrée, sur l’eau"], ["allee_soir", "L’entrée, le soir"], ["allee2_jour", "Miroir d’eau et lames d’eau"], ["bassin_jour", "Bassin ouest, devant le bain et l’onsen"], ["salon_jour", "Salon, cuir noir et noyer"], ["salon2_jour", "Salon et cheminée"], ["piscine_jour", "Piscine du sous-sol"], ["piscine2_jour", "Piscine, sous le bassin aux poissons"], ["cinema_soir", "Cinéma, écran de projection"], ["bar_soir", "Petit bar du cinéma"], ["dressing_jour", "Dressing en laque bordeaux"], ["ado_jour", "Chambre d’ado, au-dessus de la cuisine"], ["ado2_jour", "Chambre d’ado, vers son entrée"], ["couloir2_jour", "Couloir vitré, une porte par chambre"], ["maitre_jour", "Suite"], ["maitre2_jour", "Suite, vers l’onsen et le dressing"], ["onsen_jour", "Onsen"], ["enfants_jour", "Chambre des enfants"], ["jeux_jour", "Salle de jeux"], ["escalier_jour", "Escalier protégé et bureau"], ["bureau_jour", "Bureau agrandi"], ["chambre_jour", "Chambre d’amis, bureau face au lac"], ["bain_jour", "Bain laqué, avec sa propre entrée"], ["salon_soir", "Salon, le soir"], ["bassin_soir", "Bassin ouest, le soir"], ["jardin_jour", "Jardin intérieur"], ["statue_jour", "Bassin aux poissons"], ["repas_jour", "Salle à manger"], ["cuisine_jour", "Cuisine"], ["biblio_jour", "Bibliothèque"], ["sauna_jour", "Sauna"], ["hammam_jour", "Hammam"], ["gym_jour", "Sport et yoga"], ["spa_jour", "Vestiaire du spa"], ["hall_jour", "Sous-sol"], ["garage_jour", "Garage et vélos"], ["cave_jour", "Cave à vin"], ["douche_jour", "Douche de l’ado"], ["palier_jour", "Palier"], ["est_jour", "Bassin est"], ["terrasse_jour", "Terrasse"], ["dessus2_jour", "Vue d’ensemble, côté entrée"], ["dessus_jour", "Vue d’ensemble, côté lac"]],FAC=[["f_sud", "Façade sud, vers le lac"], ["f_nord", "Façade nord, vers la route"], ["f_est", "Façade est"], ["f_ouest", "Façade ouest"], ["f_coupe", "Coupe sur le jardin, regard vers la route"], ["f_plan", "Rez-de-chaussée vu du dessus"], ["f_etage", "Étage vu du dessus"], ["f_sous", "Sous-sol vu du dessus"]],fg=a=>`<figure><img src="img/${a[0]}.jpg" alt="${a[1]}" loading="lazy"><figcaption>${a[1]}</figcaption></figure>`;
+document.getElementById('gal').innerHTML=IMG.map(fg).join('');document.getElementById('fac').innerHTML=FAC.map(fg).join('');
+</script>
+<link rel="stylesheet" href="fysu.css">
+<script type="module" src="app.js"></script>
+</body></html>
