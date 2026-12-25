@@ -1,0 +1,310 @@
+/* Plans dessinés au défilement : dalle → murs → mobilier → volumes → lumières → maquette réelle.
+   Les cotes viennent des modèles 3D des visites (mètres : x largeur, y profondeur, z hauteur). */
+(function () {
+  "use strict";
+
+  /* ---------- données ---------- */
+  // w : murs [x0,y0,x1,y1]   f : mobilier [x0,y0,x1,y1,z0,z1]   c : cylindres [x,y,r,z0,z1,r haut]
+  // o : au sol (tapis, vitrages)   g : surfaces lumineuses [x0,y0,x1,y1,z0,z1,teinte,nx,ny]
+  // inner : faces intérieures des murs d'enceinte [x0,y0,x1,y1,nx,ny]
+  var V1 = [2.55, 1.15, 3.25, 2.65], V2 = [2.55, 4.15, 3.25, 5.75];
+  var vit = function (v) { return [[v[0] + .17, v[1] + .42, v[2] - .17, v[3] - .42, 0, .7], [v[0], v[1], v[2], v[3], .7, .86], [v[0], v[1], v[2], v[3], .86, 1.06]]; };
+  var steps = []; for (var q = 0; q < 13; q++) steps.push([7.79, 3.2 + q * .264, 8.96, 3.2 + (q + 1) * .264, 0, (q + 1) * .1895]);
+  var chair = function (x, y) { return [[x, y, x + .8, y + .84, .28, .46], [x + .62, y, x + .8, y + .84, .46, .86]]; };
+  var sofa = function (x, y) { return [[x, y, x + .76, y + 2.14, .12, .46], [x, y, x + .2, y + 2.14, .46, .78]]; };
+  var tea = function (x, y) { return [[x, y, x + 1.6, y + .8, .69, .74], [x + .1, y + .07, x + .15, y + .12, 0, .69], [x + .1, y + .68, x + .15, y + .73, 0, .69], [x + 1.45, y + .07, x + 1.5, y + .12, 0, .69], [x + 1.45, y + .68, x + 1.5, y + .73, 0, .69],
+    [x + .22, y - .48, x + .58, y - .12, .4, .46], [x + 1.02, y - .48, x + 1.38, y - .12, .4, .46], [x + .22, y + .92, x + .58, y + 1.28, .4, .46], [x + 1.02, y + .92, x + 1.38, y + 1.28, .4, .46]]; };
+  var CEL = [.60, .88, .77], AMB = [1, .66, .32], WARM = [1, .84, .62], DAY = [.86, .93, 1];
+  var H = 2.5;
+
+  var A0 = {
+    slab: [[0, 0, 9, 14], [.49, 13.9, 3.96, 14.3]], z: 0, box: [0, 0, 9, 14],
+    inner: [[0, 14, 0, 0, 1, 0], [9, 0, 9, 14, -1, 0], [.49, 14, 0, 14, 0, -1], [9, 14, 3.96, 14, 0, -1], [3.96, 14.3, .49, 14.3, 0, -1]],
+    w: [[3.86, 2.86, 4.04, 3.04], [7.56, 3.2, 7.75, 9.6], [7.1, 3.13, 7.75, 3.2], [1.75, 7.75, 1.85, 9.6], [0, 9.6, 1.95, 9.75], [4.05, 9.6, 7.75, 9.75], [8.65, 9.6, 9, 9.75], [4.37, 11.52, 4.48, 14], [1.6, 10.8, 1.7, 11.41], [0, 11.33, 1.7, 11.41], [7.62, 6.61, 9, 6.77]],
+    f: [[5, 3.7, 5.8, 8.1, 0, .96], [5.18, 7.3, 5.62, 7.94, .8, .965], [7.2, 3.2, 7.56, 9.6, 0, .95], [2.55, 7.05, 3.35, 8.45, 0, .3], [2.25, 6.75, 3.65, 8.75, .3, .36], [0, 7.87, .5, 9.49, 0, .44], [.52, 9.24, 1.75, 9.59, .84, .92],
+      [1.65, 11.95, 2.35, 12.45, 0, .3], [1.4, 11.7, 2.6, 12.7, .3, .36], [3.2, 12.3, 3.7, 12.8, 0, .78], [.5, 12.05, .95, 12.5, 0, 1], [8.36, 10.55, 9, 13.05, 0, .93], [8.76, 10.7, 9, 12.9, 1.5, 1.53], [8.76, 10.7, 9, 12.9, 1.92, 1.95],
+      [.11, 10.91, 1.01, 11.33, .44, .49], [8.56, 8.13, 8.95, 9.18, .66, .86], [8.1, 6.78, 8.47, 7.31, .1, .42], [5.27, .29, 5.53, .55, 0, .52]].concat(vit(V1), vit(V2), steps, tea(5.6, 11.6)),
+    c: [[6.42, 8.98, .2, 0, .36], [6.4, 12, .34, 1.72, 2.08]].concat([.65, 1.5, 2.35, 3.4, 4.25, 5.1, 5.95].map(function (y) { return [.4, y, .02, 0, 2.5]; })),
+    o: [[3.76, .11, 5.04, 1.35], [0, .03, 9, .08], [4.53, 13.9, 8.9, 13.96]],
+    g: [[7.18, 9.6, 7.18, 3.2, .95, 2.4, CEL, -1, 0], [7.19, 9.6, 7.19, 3.2, .08, .9, CEL, -1, 0], [6.42, 9.58, 4.5, 9.58, .06, 2.5, AMB, 0, -1], [4.35, 13.94, 4.35, 11.6, .06, 2.5, AMB, -1, 0], [3.9, 14.28, .55, 14.28, .9, 2.15, WARM, 0, -1], [1.72, 9.57, .03, 9.57, .95, 2.5, CEL, 0, -1], [8.88, 13.86, 4.55, 13.86, .05, 2.5, DAY, 0, -1, 3]]
+  };
+  var A1 = {
+    slab: [[0, 0, 7.75, 14], [7.7, 0, 9, 3.24], [7.7, 7.95, 9, 14], [5.75, -.1, 7.95, .05]], z: 3.6, box: [0, -.1, 9, 14],
+    inner: [[0, 14, 0, 0, 1, 0], [9, 0, 9, 14, -1, 0], [9, 14, 0, 14, 0, -1]],
+    w: [[0, 6, 6.16, 6.11], [7.34, 6, 7.75, 6.11], [7.62, 3.1, 7.75, 6], [2.55, 3.06, 2.67, 3.65], [2.55, 4.55, 2.67, 6], [2.55, 3.07, 9, 3.15], [3.82, 3.15, 3.9, 4.6], [5.07, 3.15, 5.13, 4.55], [6.27, 3.15, 6.33, 4.55], [5.1, 0, 5.2, 1.05], [5.1, 2.05, 5.2, 3.07]],
+    f: [[2.55, 6.25, 4.75, 6.8, .7, .75], [2.62, 6.3, 2.68, 6.36, 0, .7], [2.62, 6.69, 2.68, 6.75, 0, .7], [4.62, 6.3, 4.68, 6.36, 0, .7], [4.62, 6.69, 4.68, 6.75, 0, .7], [4.95, 6.11, 5.75, 6.39, .95, .98], [4.95, 6.11, 5.75, 6.39, 1.4, 1.43], [4.95, 6.11, 5.75, 6.39, 1.85, 1.88],
+      [3.5, 8.2, 4.4, 9.5, .06, .39], [3.74, 10.44, 4.66, 12.46, .22, .45], [3.8, 12.1, 4.6, 12.4, .45, .62], [2.2, 7.3, 2.65, 7.68, 0, .47], [2.65, 3.15, 3.82, 3.6, .1, .96], [2.72, .02, 5.02, .46, 0, 2.14], [2.72, 2.62, 5.02, 3.06, 0, 2.14], [.97, 5.36, 1.85, 5.98, 0, 2.2], [2, 4.63, 2.6, 5.95, 0, .92],
+      [5.75, .02, 7.85, .76, 0, .45], [6.05, 1.1, 7.2, 1.72, .7, .74], [8.36, .35, 8.97, 2.75, 0, .91], [5.55, 2.66, 7.15, 3.07, .08, 2], [6.44, 1.8, 6.8, 2.16, 0, .47], [1.92, .04, 2.62, .4, 0, .62], [7.64, 6.15, 7.68, 7.92, 0, 1.0]].concat(sofa(2.05, 7.83), chair(5.05, 7.88), chair(5.05, 8.98)),
+    c: [[2.62, 10.75, .2, 0, .36], [4.86, 3.5, .17, 0, .44], [6.06, 3.5, .17, 0, .44], [7.26, 3.5, .17, 0, .44]].concat([6.6, 8.2, 8.75, 10.35, 10.9, 12.5].map(function (y) { return [.47, y, .016, 0, 1.65]; })),
+    r: [[.47, 6.6, .47, 8.2, 1.65], [.47, 8.75, .47, 10.35, 1.65], [.47, 10.9, .47, 12.5, 1.65], [.42, .35, .42, 5.75, 1.7]],
+    o: [[2, 6.98, 6.15, 12.35], [.95, 13.91, 8.88, 13.97]],
+    g: [[.02, 6.12, .02, 13.95, 0, 2.5, CEL, 1, 0], [8.86, 13.88, .97, 13.88, .05, 2.5, DAY, 0, -1, 3], [5.09, 4.58, 3.91, 4.58, .01, 2.35, CEL, 0, -1], [6.28, 4.58, 5.11, 4.58, .01, 2.35, CEL, 0, -1], [7.49, 4.58, 6.34, 4.58, .01, 2.35, CEL, 0, -1], [2.42, 7.3, 2.42, 7.7, .5, .85, AMB, 0, 0, 1]]
+  };
+  var B0 = {
+    slab: [[0, 0, 10.6, 23.45]], z: 0, box: [0, 0, 10.6, 23.45],
+    inner: [[0, 23.45, 0, 0, 1, 0], [10.6, 0, 10.6, 23.45, -1, 0], [10.6, 23.45, 0, 23.45, 0, -1]],
+    w: [[3.86, 2.86, 4.04, 3.04], [10.14, .85, 10.6, .92], [1.04, 7.75, 1.77, 7.85], [1.77, 7.75, 1.85, 9.6], [0, 9.6, 1.95, 9.75], [3.75, 9.6, 4.18, 9.75], [4.07, 11.52, 4.18, 14], [0, 14.3, 4.18, 14.36], [0, 14, .49, 14.3], [3.71, 14, 4.18, 14.3], [5.7, 8.17, 10.6, 8.22], [5.7, 8.22, 5.8, 14.36], [5.7, 15.54, 5.95, 19.27], [5.97, 21, 6.08, 23.45],
+      [5.8, 10.77, 7.32, 10.87], [8.15, 10.77, 8.7, 10.87], [8.65, 10.87, 8.7, 15.8], [7.2, 12.02, 8.65, 12.1], [7.25, 13.27, 8.65, 13.33], [7.25, 14.47, 8.65, 14.53], [7.2, 15.72, 9.2, 15.88], [10.05, 15.75, 10.6, 15.88], [5.95, 15.8, 6.05, 15.9], [7.0, 15.8, 7.2, 15.88], [7.8, 15.88, 7.9, 17.74], [5.95, 17.65, 7.8, 17.74], [5.95, 19.15, 9.35, 19.27], [10.25, 19.15, 10.6, 19.27]],
+    f: [[7.7, 1.75, 8.5, 6.35, 0, .96], [7.88, 5.55, 8.32, 6.19, .8, .965], [10.24, .92, 10.6, 8.12, 0, .95], [2.55, 7.05, 3.35, 8.45, 0, .3], [2.25, 6.75, 3.65, 8.75, .3, .36], [1.35, 8.6, 1.77, 9.5, .4, .49], [1.65, 11.95, 2.35, 12.45, 0, .3], [1.4, 11.7, 2.6, 12.7, .3, .36], [2.95, 12.3, 3.45, 12.8, 0, .78], [.6, 11, 1.05, 11.45, 0, 1],
+      [2.95, 14.36, 3.75, 14.64, .95, .98], [2.95, 14.36, 3.75, 14.64, 1.4, 1.43], [2.95, 14.36, 3.75, 14.64, 1.85, 1.88], [3.05, 17.65, 3.9, 18.95, .06, .39], [5.24, 18.09, 5.66, 18.51, 0, .46], [1.95, 16.75, 2.4, 17.13, 0, .47], [2.94, 19.86, 3.86, 21.88, .22, .45], [3, 21.52, 3.8, 21.82, .45, .62], [9.96, 20.03, 10.6, 22.47, 0, .93], [10.36, 20.15, 10.6, 22.35, 1.5, 1.53], [10.36, 20.15, 10.6, 22.35, 1.92, 1.95],
+      [10.14, 11.1, 10.58, 15.6, 0, 2.14], [6.04, 18.54, 7.84, 19.15, 0, .9], [7.9, 15.9, 8.61, 17.68, 0, .45], [8.76, 16.2, 9.34, 17.3, .7, .74], [10.16, 17.32, 10.58, 18.22, 0, 2], [5.84, 8.22, 6.7, 8.83, 0, 2.2], [5.86, 10.19, 7.26, 10.77, .3, .92], [5.83, 9.02, 6.19, 9.72, 0, .62], [6.05, 17.19, 6.98, 17.64, .66, .86], [7.63, 16.42, 7.8, 17.64, 0, 1.13], [7.08, 16.76, 7.6, 17.12, .1, .42], [8.2, 10.87, 8.65, 12.02, .1, .96], [5.82, .29, 6.08, .55, 0, .52]].concat(vit(V1), vit(V2), sofa(1.8, 17.28), chair(4.22, 17.33), chair(4.22, 18.43), tea(7.2, 21.05)),
+    c: [[1.8, 20.62, .2, 0, .36], [8, 21.45, .34, 1.72, 2.08], [8.42, 12.5, .15, 0, .44], [8.42, 13.7, .15, 0, .44], [8.42, 14.9, .15, 0, .44]].concat([.65, 1.5, 2.35, 3.4, 4.25, 5.1, 5.95].map(function (y) { return [.4, y, .02, 0, 2.5]; }), [6.35, 7.15, 7.95, 8.7].map(function (x) { return [x, 7.8, .02, 0, 2.5]; })),
+    r: [[.47, 15.45, .47, 17.05, 1.65], [.47, 17.75, .47, 19.35, 1.65], [.47, 20.05, .47, 21.65, 1.65], [7, 8.6, 10.5, 8.6, 1.7]],
+    o: [[4.31, .11, 5.59, 1.35], [0, .03, 10.6, .08], [1.72, 16.45, 5.1, 21.5], [.95, 23.36, 5.93, 23.42], [6.13, 23.36, 10.5, 23.42]],
+    g: [[10.22, 8.12, 10.22, .92, .95, 2.4, CEL, -1, 0], [10.23, 8.12, 10.23, .92, .08, .9, CEL, -1, 0], [4.05, 13.94, 4.05, 11.6, .06, 2.5, AMB, -1, 0], [5.95, 23.39, 5.95, 21.05, .06, 2.5, AMB, -1, 0], [3.65, 14.28, .55, 14.28, .9, 2.15, WARM, 0, -1], [.02, 14.4, .02, 23.4, 0, 2.5, CEL, 1, 0], [5.9, 23.33, .97, 23.33, .05, 2.5, DAY, 0, -1, 3], [10.48, 23.33, 6.15, 23.33, .05, 2.5, DAY, 0, -1, 3], [7.19, 15.69, 7.19, 12.15, .01, 2.35, CEL, -1, 0], [2.17, 16.75, 2.17, 17.1, .5, .85, AMB, 0, 0, 1]]
+  };
+  var flacon = function (x, y, z) { return { f: [[x - .025, y - .025, x + .025, y + .025, z, z + .052]], c: [[x, y, .010, z + .052, z + .062], [x, y, .034, z + .06, z + .074, .008], [x, y, .010, z + .074, z + .092]] }; };
+  var S0 = (function () {
+    var s = { slab: [[-1.05, -1.35, 1.05, .1]], z: 0, box: [-1.05, -1.35, 1.05, .1], inner: [], w: [[-1.05, 0, 1.05, .1]],
+      f: [[-.6, -.47, .6, -.17, .775, .98], [-.47, -.455, .07, -.185, .98, .994], [-.41, -.16, -.31, -.06, 1.42, 1.562], [-.275, -.16, -.175, -.06, 1.42, 1.562], [-.14, -.16, -.04, -.06, 1.42, 1.562], [.243, -.394, .357, -.275, .98, 1.004], [.355, -.322, .475, -.198, .98, 1]],
+      c: [[.135, -.11, .025, 1.401, 1.643], [.22, -.11, .025, 1.401, 1.643], [.305, -.11, .025, 1.401, 1.643], [.44, -.11, .014, 1.405, 1.42], [.44, -.11, .012, 1.42, 1.438, .054]],
+      panel: { x0: -.6, x1: .6, y0: -.17, y1: 0, z0: .776, z1: 2.06, n: [-.52, .52, 1.4, 1.74], back: -.045 }, o: [],
+      g: [[.518, -.05, -.518, -.05, 1.4, 1.74, CEL, 0, -1], [.595, -.32, -.595, -.32, .70, .775, WARM, 0, -1, 2]] };
+    [-.398, -.228, -.058].forEach(function (x) { var b = flacon(x, -.266, .994); s.f = s.f.concat(b.f); s.c = s.c.concat(b.c); });
+    return s;
+  })();
+  var M0 = (function () {
+    var s = { slab: [[-1.6, -1.3, 1.6, 1.3]], z: 0, box: [-1.6, -1.3, 1.6, 1.3], inner: [], w: [], o: [],
+      f: [[-1.2, -1.02, 1.2, -.42, .012, .15], [-1.165, -.985, 1.165, -.455, .15, .212], [-1.2, -1.02, 1.2, -.42, .212, .9], [-1.2, -1.02, 1.2, -.42, .9, .932], [-.916, -1.207, -.184, -1.02, .815, .875], [-.69, -.885, -.15, -.615, .932, .946],
+        [-1.115, -.756, -1.005, -.645, .932, 1.094], [-.998, -.678, -.882, -.562, .932, 1.094], [.159, -.833, .281, -.707, .932, .956], [.278, -.766, .4, -.638, .932, .952],
+        [-.93, .71, -.83, .81, 1.467, 1.63], [-.63, .71, -.53, .81, 1.467, 1.63], [-.33, .71, -.23, .81, 1.467, 1.63], [.47, .74, .57, .84, .992, 1.155], [.605, .74, .705, .84, .992, 1.155], [.74, .74, .84, .84, .992, 1.155], [-.9, .72, -.82, .8, .992, 1.143], [-.76, .72, -.68, .8, .992, 1.143], [.704, .705, .896, .835, 1.467, 1.707], [-1.06, .64, 1.06, .9, 1.457, 1.467]],
+      c: [[.16, .76, .025, 1.469, 1.711], [.27, .76, .025, 1.469, 1.711], [.38, .76, .025, 1.469, 1.711], [.12, .76, .05, .993, 1.056, .09], [-.36, .76, .012, .998, 1.034, .06], [.8, -.69, .1, .932, .942], [.8, -.69, .011, .942, 2], [.8, -.69, .31, 1.977, 2.116, .07], [.8, -.69, .05, 2.116, 2.15, .085], [.8, -.69, .085, 2.15, 2.24, .085], [.8, -.69, .085, 2.24, 2.282, .035]],
+      panel: { x0: -1.2, x1: 1.2, y0: .62, y1: 1.04, z0: .092, z1: 2.352, n: [-1.06, 1.06, .992, 1.932], back: .9, seams: [[-.6, .092, .992], [0, .092, .992], [.6, .092, .992]] },
+      g: [[1.058, .895, -1.058, .895, .992, 1.932, CEL, 0, -1], [1.176, -1.0, -1.176, -1.0, .15, .206, WARM, 0, -1, 2], [1.1, -.69, .5, -.69, 1.95, 1.977, AMB, 0, -1, 2]] };
+    [-.618, -.448, -.278].forEach(function (x) { var b = flacon(x, -.696, .946); s.f = s.f.concat(b.f); s.c = s.c.concat(b.c); });
+    [-.765, -.465, -.165].forEach(function (x) { var b = flacon(x, .73, 1.467); s.f = s.f.concat(b.f); s.c = s.c.concat(b.c); });
+    return s;
+  })();
+
+  // p : téléphone (vertical), l : ordinateur (horizontal). az / el : angle final de la vue. az0 : orientation du plan.
+  var SPACES = {
+    A: { lv: [A0, A1], p: { az: -34, el: 45, az0: -90, up: 11.6 }, l: { az: -40, el: 42, side: 1 }, img: ["plan-a0", "plan-a1"], gap: 1.1 },
+    B: { lv: [B0], p: { az: -13, el: 52 }, l: { az: -54, el: 44, az0: -90 }, img: ["plan-b0"] },
+    S: { lv: [S0], p: { az: -30, el: 24 }, l: { az: -30, el: 24 }, img: ["plan-s"], one: 1 },
+    M: { lv: [M0], p: { az: -32, el: 28 }, l: { az: -32, el: 28 }, img: ["plan-m"], one: 1 }
+  };
+
+  /* ---------- projection ---------- */
+  var D2R = Math.PI / 180;
+  function basis(az, el) {
+    var a = az * D2R, e = el * D2R, c = Math.cos(a), s = Math.sin(a), se = Math.sin(e), ce = Math.cos(e);
+    return { r: [c, s, 0], u: [-s * se, c * se, ce], d: [-s * ce, c * ce, -se] };
+  }
+  function windowOf(box, h, b, m) {
+    var U = [], V = [];
+    [box[0], box[2]].forEach(function (x) { [box[1], box[3]].forEach(function (y) { [0, h].forEach(function (z) {
+      U.push(x * b.r[0] + y * b.r[1]); V.push(x * b.u[0] + y * b.u[1] + z * b.u[2]); }); }); });
+    return [Math.min.apply(0, U) - m, Math.min.apply(0, V) - m, Math.max.apply(0, U) + m, Math.max.apply(0, V) + m];
+  }
+  window.PLANS = { SPACES: SPACES, basis: basis, windowOf: windowOf, H: H };
+
+  /* ---------- géométrie ---------- */
+  function hash0(n) { var s = Math.sin(n * 91.7) * 43758.5; return s - Math.floor(s); }
+  // face : 9 nombres par sommet = position 3, normale 3, sorte, retard, repère
+  // sorte : 0 dalle, 1 mur, 2 dessus de mur, 3 mobilier, 4 lumière
+  function build(L, one) {
+    var F = [], E = [], G = [], n = 0, hash = one ? function () { return .1; } : hash0;
+    function tri(a, b, c, N, k, s) { [a, b, c].forEach(function (p) { F.push(p[0], p[1], p[2], N[0], N[1], N[2], k, s, 0); }); }
+    function quad(a, b, c, d, N, k, s) { tri(a, b, c, N, k, s); tri(a, c, d, N, k, s); }
+    // trait : a 3, b 3, début, fin du tracé, retard, genre (0 toujours, 1 seulement en volume), couche (0 enceinte, 1 mur, 2 mobilier)
+    function line(a, b, t0, t1, s, g, w) { E.push(a[0], a[1], a[2], b[0], b[1], b[2], t0, t1, s, g, w); }
+    function ring(pts, z, s, g, w) {
+      var len = [0], i, m = pts.length; for (i = 0; i < m; i++) { var p = pts[i], q = pts[(i + 1) % m]; len.push(len[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); }
+      for (i = 0; i < m; i++) { var a = pts[i], b = pts[(i + 1) % m]; line([a[0], a[1], z], [b[0], b[1], z], len[i] / len[m], len[i + 1] / len[m], s, g, w); }
+    }
+    function prism(pts, z0, z1, top, k, s, w, round) {
+      var m = pts.length, i, T = top || pts;
+      for (i = 0; i < m; i++) {
+        var j = (i + 1) % m, a = pts[i], b = pts[j], c = T[j], d = T[i], nx = b[1] - a[1], ny = a[0] - b[0], l = Math.hypot(nx, ny) || 1;
+        quad([a[0], a[1], z0], [b[0], b[1], z0], [c[0], c[1], z1], [d[0], d[1], z1], [nx / l, ny / l, 0], k, s);
+        if (!round) line([a[0], a[1], z0], [d[0], d[1], z1], 0, 1, s, 1, w);
+      }
+      for (i = 1; i < m - 1; i++) { tri([T[0][0], T[0][1], z1], [T[i][0], T[i][1], z1], [T[i + 1][0], T[i + 1][1], z1], [0, 0, 1], k === 1 ? 2 : k, s); }
+      ring(T, z1, s, 0, w); ring(pts, z0, s, 1, w);
+    }
+    var R = function (b) { return [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]; };
+    L.slab.forEach(function (r) { quad([r[0], r[1], 0], [r[2], r[1], 0], [r[2], r[3], 0], [r[0], r[3], 0], [0, 0, 1], 0, 0); });
+    L.inner.forEach(function (w) {
+      quad([w[0], w[1], 0], [w[2], w[3], 0], [w[2], w[3], H], [w[0], w[1], H], [w[4], w[5], 0], 5, 0);
+      line([w[0], w[1], H], [w[2], w[3], H], 0, 1, 0, 2, 0); line([w[0], w[1], 0], [w[0], w[1], H], 0, 1, 0, 2, 0); line([w[2], w[3], 0], [w[2], w[3], H], 0, 1, 0, 2, 0); line([w[0], w[1], 0], [w[2], w[3], 0], 0, 1, 0, 2, 0);
+    });
+    L.w.forEach(function (w) { prism(R(w), 0, H, null, 1, hash(++n), 1); });
+    (L.f || []).forEach(function (f) { prism(R(f), f[4], f[5], null, 3, hash(++n), 2); });
+    (L.c || []).forEach(function (c) {
+      var m = c[2] > .15 ? 28 : 14, a = [], b = [], r1 = c[5] === undefined ? c[2] : c[5];
+      for (var i = 0; i < m; i++) { var t = i / m * Math.PI * 2; a.push([c[0] + Math.cos(t) * c[2], c[1] + Math.sin(t) * c[2]]); b.push([c[0] + Math.cos(t) * r1, c[1] + Math.sin(t) * r1]); }
+      prism(a, c[3], c[4], b, 3, hash(++n), 2, true);
+    });
+    (L.r || []).forEach(function (r) { line([r[0], r[1], r[4]], [r[2], r[3], r[4]], 0, 1, hash(++n), 0, 2); });
+    (L.o || []).forEach(function (o) { ring(R(o), .004, hash(++n), 0, 2); });
+    if (L.panel) {
+      var p = L.panel, N = [0, -1, 0], s = .1, x0 = p.x0, x1 = p.x1, a0 = p.n[0], a1 = p.n[1], c0 = p.n[2], c1 = p.n[3], y = p.y0, k = 3;
+      [[x0, x1, p.z0, c0], [x0, x1, c1, p.z1], [x0, a0, c0, c1], [a1, x1, c0, c1]].forEach(function (r) { quad([r[0], y, r[2]], [r[1], y, r[2]], [r[1], y, r[3]], [r[0], y, r[3]], N, k, s); });
+      quad([a0, p.back, c0], [a1, p.back, c0], [a1, p.back, c1], [a0, p.back, c1], N, k, s);
+      quad([a0, y, c0], [a1, y, c0], [a1, p.back, c0], [a0, p.back, c0], [0, 0, 1], k, s);
+      quad([a1, y, c0], [a1, p.back, c0], [a1, p.back, c1], [a1, y, c1], [-1, 0, 0], k, s); quad([a0, y, c0], [a0, p.back, c0], [a0, p.back, c1], [a0, y, c1], [1, 0, 0], k, s);
+      quad([x0, y, p.z1], [x1, y, p.z1], [x1, p.y1, p.z1], [x0, p.y1, p.z1], [0, 0, 1], k, s);
+      quad([x1, y, p.z0], [x1, p.y1, p.z0], [x1, p.y1, p.z1], [x1, y, p.z1], [1, 0, 0], k, s); quad([x0, y, p.z0], [x0, p.y1, p.z0], [x0, p.y1, p.z1], [x0, y, p.z1], [-1, 0, 0], k, s);
+      var bx = [[x0, y], [x1, y], [x1, p.y1], [x0, p.y1]]; ring(bx, p.z1, s, 0, 2); ring(bx, p.z0, s, 1, 2);
+      bx.forEach(function (b) { line([b[0], b[1], p.z0], [b[0], b[1], p.z1], 0, 1, s, 1, 2); });
+      [[a0, c0, a1, c0], [a1, c0, a1, c1], [a1, c1, a0, c1], [a0, c1, a0, c0]].forEach(function (e) { line([e[0], y, e[1]], [e[2], y, e[3]], 0, 1, s, 1, 2); });
+      line([a0, p.back, c0], [a1, p.back, c0], 0, 1, s, 1, 2); line([a1, p.back, c0], [a1, p.back, c1], 0, 1, s, 1, 2); line([a0, p.back, c0], [a0, p.back, c1], 0, 1, s, 1, 2);
+      (p.seams || []).forEach(function (e) { line([e[0], y, e[1]], [e[0], y, e[2]], 0, 1, s, 1, 2); });
+    }
+    L.g.forEach(function (g, i) {
+      if (g[9] === 1) return;
+      var a = [g[0], g[1]], b = [g[2], g[3]], N = [g[7], g[8], 0], len = Math.hypot(b[0] - a[0], b[1] - a[1]) * (g[9] === 3 ? -1 : 1);
+      [[a, 4, 0], [b, 4, 1], [b, 5, 1], [a, 4, 0], [b, 5, 1], [a, 5, 0]].forEach(function (v) { G.push(v[0][0], v[0][1], g[v[1]], N[0], N[1], i, v[2], v[1] - 4, len); });
+    });
+    return { F: new Float32Array(F), E: new Float32Array(E), G: new Float32Array(G) };
+  }
+
+  /* ---------- programmes ---------- */
+  var COMMON = "#version 300 es\nprecision highp float;\nuniform vec3 uR,uU,uD;uniform vec4 uV;uniform vec2 uO;uniform float uRise,uRiseW;\n" +
+    "float st(float p,float s){return smoothstep(0.,1.,clamp((p-s*.45)/.55,0.,1.));}\n" +
+    "vec4 pj(vec3 p){vec2 q=(vec2(dot(p,uR),dot(p,uU))+uO-uV.xy)*uV.zw;return vec4(q,dot(p,uD)*.012,1.);}\n";
+  var VS_F = COMMON + "layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec3 k;out vec3 vN,vP;out vec2 vK;\n" +
+    "void main(){float w=k.x;float r=w<.5?1.:(w>4.5||w<2.5?uRiseW:st(uRise,k.y));vec3 q=vec3(p.xy,p.z*r);if(w>1.5&&w<2.5&&r<.001)q.z=.002;vN=n;vP=q;vK=k.xy;gl_Position=pj(q);}";
+  var LIGHT = "uniform vec4 uS[10];uniform vec4 uC[10];uniform vec2 uN[10];uniform int uL;\n" +
+    "vec3 li(vec3 P,vec3 N){vec3 s=vec3(0.);for(int i=0;i<uL;i++){vec2 a=uS[i].xy,b=uS[i].zw,d=b-a;float t=clamp(dot(P.xy-a,d)/max(dot(d,d),1e-5),0.,1.);vec2 v=P.xy-(a+d*t);float l=length(v);" +
+    "float f=dot(uN[i],uN[i])<.5?1.:smoothstep(-.02,.25*uK,dot(v,uN[i])+.02);float g=N.z>.5?1.:clamp(.35-.65*dot(normalize(v+1e-4),N.xy),0.,1.);s+=uC[i].rgb*uC[i].a*f*g*exp(-l/uK*1.15);}return s;}\n";
+  var FS_F = "#version 300 es\nprecision highp float;in vec3 vN,vP;in vec2 vK;out vec4 o;uniform float uFill,uShade,uDark,uA,uK;uniform vec3 uD;" + LIGHT +
+    "void main(){float k=vK.x;if(k>4.5&&dot(vN,uD)>-.001)discard;vec3 pa=vec3(.929,.914,.882),bl=vec3(.075,.078,.068);" +
+    "float t=vN.z>.5?1.:(abs(vN.x)>abs(vN.y)?.62:.80);if(k<.5)t=1.;float s=mix(1.,t,uShade);vec3 c=pa*s;vec3 dk=vec3(.165,.168,.150)*(vN.z>.5?(k<.5?1.:1.45):(abs(vN.x)>abs(vN.y)?.92:1.15));" +
+    "c=mix(c,dk+li(vP,vN)*(k<.5?.62:.5),uDark);" +
+    "if(k>1.5&&k<2.5){float f=uFill;c=mix(pa,mix(vec3(.72),bl,smoothstep(.45,1.,f)),smoothstep(0.,.4,f));c=mix(c,bl,uDark);}o=vec4(c*uA,uA);}";
+  var VS_E = COMMON + "uniform vec2 uPx;uniform float uW,uDrW,uDrF,uDrS;layout(location=0) in vec3 a;layout(location=1) in vec3 b;layout(location=2) in vec3 t;layout(location=3) in vec2 g;layout(location=4) in vec2 c;out float vA;\n" +
+    "void main(){float w=g.y;float dr=w<.5?uDrS:(w<1.5?uDrW:uDrF);float l=w<.5?dr:clamp((dr-t.z*.6)/.4,0.,1.);float rz=w<1.5?uRiseW:st(uRise,t.z);vA=g.x>.5?smoothstep(0.,.12,rz):1.;" +
+    "vec3 A=vec3(a.xy,a.z*rz),B=vec3(b.xy,b.z*rz);float f=g.x>.5?1.:clamp((l-t.x)/max(t.y-t.x,1e-4),0.,1.);if(l<=0.)f=0.;B=mix(A,B,f);if(f<=0.)vA=0.;" +
+    "vec4 P=pj(A),Q=pj(B);vec2 d=(Q.xy-P.xy)*uPx;float L=length(d);d=L>1e-4?d/L:vec2(1.,0.);vec2 nn=vec2(-d.y,d.x);vec4 r=mix(P,Q,c.x);r.xy+=(nn*c.y+d*(c.x-.5)*.6)*uW/uPx;r.z-=.0011*uV.w*0.+.0006;gl_Position=r;if(vA<=0.)gl_Position=vec4(2.,2.,2.,1.);}";
+  var FS_E = "#version 300 es\nprecision highp float;in float vA;out vec4 o;uniform vec4 uCol;void main(){float a=uCol.a*vA;o=vec4(uCol.rgb*a,a);}";
+  var VS_G = COMMON + "layout(location=0) in vec3 p;layout(location=1) in vec2 n;layout(location=2) in vec4 k;out vec4 vK;out vec2 vN;void main(){vK=k;vN=n;vec4 q=pj(p+vec3(n*.004,0.));q.z-=.0004;gl_Position=q;}";
+  var FS_G = "#version 300 es\nprecision highp float;in vec4 vK;in vec2 vN;out vec4 o;uniform vec4 uC[10];uniform vec3 uD;uniform float uA;void main(){if(dot(vN,uD.xy)>-.001)discard;int i=int(vK.x+.5);float on=uC[i].a;float r=step(vK.y,on*1.02);float L=abs(vK.w),x=vK.y*L;if(vK.w<0.&&fract(x/.17)>.52)discard;float n=max(1.,floor(L/.62+.5)),j=abs(fract(vK.y*n+.5)-.5)*L/n;float sm=vK.w<0.?1.:mix(.72,1.,smoothstep(.0,max(.012,fwidth(j)*1.2),j));vec3 c=mix(uC[i].rgb,vec3(1.,.99,.95),.42-.34*vK.z)*(.98-.22*vK.z)*sm*(.6+.4*on);float a=r*smoothstep(0.,.15,on)*uA;o=vec4(c*a,a);}";
+  var VS_I = COMMON + "uniform vec4 uB;layout(location=0) in vec2 p;out vec2 vT,vU;void main(){vec2 q=mix(uB.xy,uB.zw,p);vU=q;vT=vec2(p.x,1.-p.y);gl_Position=vec4((q+uO-uV.xy)*uV.zw,0.,1.);}";
+  var FS_I = "#version 300 es\nprecision highp float;in vec2 vT,vU;out vec4 o;uniform sampler2D uI;uniform float uP,uK;uniform vec4 uQ[10];uniform int uL;" +
+    "float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}" +
+    "void main(){float m=1e9;for(int i=0;i<uL;i++){vec2 a=uQ[i].xy,d=uQ[i].zw-a;float t=clamp(dot(vU-a,d)/max(dot(d,d),1e-5),0.,1.);m=min(m,length(vU-a-d*t));}m=m/uK+.35*ns(vU/uK*1.6)+.12*ns(vU/uK*7.);float a=max(smoothstep(0.,.9,uP*6.-m),smoothstep(.8,1.,uP));o=texture(uI,vT)*a;}";
+
+  /* ---------- une scène ---------- */
+  function Scene(slide) {
+    var key = slide.getAttribute("data-plan"), S = SPACES[key], cv = slide.querySelector("canvas"), gl = cv.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "high-performance" });
+    if (!gl) return null;
+    function prog(v, f) {
+      var p = gl.createProgram(); [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(function (s) { var o = gl.createShader(s[0]); gl.shaderSource(o, s[1]); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); });
+      gl.linkProgram(p); var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (var i = 0; i < n; i++) { var a = gl.getActiveUniform(p, i).name; u[a.replace("[0]", "")] = gl.getUniformLocation(p, a); } return { p: p, u: u };
+    }
+    var PF = prog(VS_F, FS_F), PE = prog(VS_E, FS_E), PG = prog(VS_G, FS_G), PI = prog(VS_I, FS_I);
+    function vao(data, stride, at, inst) {
+      var v = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      var o = 0; at.forEach(function (n, i) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride * 4, o); if (inst) gl.vertexAttribDivisor(i, 1); o += n * 4; });
+      if (inst) { var c = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, c); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -.5, 1, -.5, 0, .5, 1, .5]), gl.STATIC_DRAW); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 2, gl.FLOAT, false, 0, 0); }
+      return { v: v, n: data.length / stride };
+    }
+    var LV = S.lv.map(function (L) { var g = build(L, S.one); return { L: L, F: vao(g.F, 9, [3, 3, 3]), E: vao(g.E, 11, [3, 3, 3, 2], true), G: g.G.length ? vao(g.G, 9, [3, 2, 4]) : null }; });
+    var QV = vao(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2, [2]);
+    var self = this, W = 0, Hh = 0, dpr = 1, mode = "", tex = {}, texOn = 0, conf;
+    var scaleK = S.one ? .42 : 2.1;
+
+    function loadTex(m) {
+      if (tex[m]) return; tex[m] = []; var left = S.img.length;
+      S.img.forEach(function (n, i) {
+        var im = new Image(); im.decoding = "async"; im.onload = function () {
+          var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          tex[m][i] = t; if (--left === 0) { self.ready = performance.now(); self.dirty = true; }
+        }; im.src = "/mayfair/plans/" + n + (S.one ? "" : "-" + m) + ".webp";
+      });
+    }
+    function layout() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2.5); W = cv.clientWidth; Hh = cv.clientHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+      mode = W / Hh > 1.05 ? "l" : "p"; conf = S[mode]; loadTex(mode); self.dirty = true;
+    }
+    this.layout = layout; this.moved = function () { return W !== cv.clientWidth || Hh !== cv.clientHeight; }; this.dirty = true; this.ready = 0;
+    var ss = function (a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, li = function (a, b, x) { return Math.max(0, Math.min(1, (x - a) / (b - a))); }, mix = function (a, b, t) { return a + (b - a) * t; };
+
+    // intro : 0→1 à l'arrivée sur la page (la dalle se pose seule) ; p : défilement 0→1
+    this.draw = function (p, intro) {
+      if (!W) layout(); self.dirty = false;
+      var az0 = conf.az0 || 0, tilt = ss(.40, .60, p), b = basis(mix(az0, conf.az, tilt), mix(90, conf.el, tilt)), b0 = basis(az0, 90), b1 = basis(conf.az, conf.el);
+      var two = S.lv.length > 1, w0 = S.lv.map(function (L) { return windowOf(L.box, 0, b0, 0); }), w1 = S.lv.map(function (L) { return windowOf(L.box, H, b1, S.one ? .08 : .3); });
+      var o0 = [[0, 0]], o1 = [[0, 0]];
+      if (two) {
+        o0.push(conf.side ? [w0[0][2] - w0[1][0] + S.gap, 0] : [0, w0[0][3] - w0[1][1] + S.gap]);
+        o1.push(conf.side ? [w1[0][2] - w1[1][0] - 1.2, 0] : [0, conf.up]);
+      }
+      var bb = function (w, o) { var r = [1e9, 1e9, -1e9, -1e9]; w.forEach(function (q, i) { r[0] = Math.min(r[0], q[0] + o[i][0]); r[1] = Math.min(r[1], q[1] + o[i][1]); r[2] = Math.max(r[2], q[2] + o[i][0]); r[3] = Math.max(r[3], q[3] + o[i][1]); }); return r; };
+      var fit = function (r, m) { return Math.min(W * m / (r[2] - r[0]), Hh * m / (r[3] - r[1])); };
+      // cadrage : la vue courante tient toujours dans l'écran, du plan au volume
+      var up = ss(.43, .60, p), oc = o0.map(function (o, i) { return [mix(o[0], o1[i][0], tilt), mix(o[1], o1[i][1], tilt)]; });
+      var rc = bb(S.lv.map(function (L) { return windowOf(L.box, S.one ? H * Math.max(up, tilt) : H * up, b, (S.one ? .08 : .3) * tilt); }), oc);
+      var sc = fit(rc, mix(S.one ? .74 : (mode === "l" ? .9 : .88), mode === "l" ? .97 : .96, tilt)), cx = (rc[0] + rc[2]) / 2, cy = (rc[1] + rc[3]) / 2;
+      var V = [cx, cy, 2 * sc / W, 2 * sc / Hh];
+      var drW = li(.02, .15, p), fill = li(.15, .21, p), drF = S.one ? li(.04, .37, p) : li(.20, .40, p), riseW = up, rise = li(.47, .66, p), shade = ss(.60, .69, p), dark = ss(.68, .74, p), lights = li(.725, .84, p), rev = li(.83, .97, p);
+      if (!self.ready) rev = 0; else { var k = Math.min(1, (performance.now() - self.ready) / 900); if (k < 1 && rev > 0) self.dirty = true; rev *= k; }
+      var done = ss(.9, 1, rev);
+
+      gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      LV.forEach(function (lv, i) {
+        var L = lv.L, off = oc[i], nl = Math.min(10, L.g.length);
+        var seg = [], col = [], nor = [];
+        for (var j = 0; j < nl; j++) { var g = L.g[j], on = ss(j / nl * .62, j / nl * .62 + .38, lights); seg.push(g[0], g[1], g[2], g[3]); col.push(g[6][0], g[6][1], g[6][2], on); nor.push(g[7], g[8]); }
+        function common(P) { gl.useProgram(P.p); var u = P.u; gl.uniform3fv(u.uR, b.r); gl.uniform3fv(u.uU, b.u); if (u.uD) gl.uniform3fv(u.uD, b.d); gl.uniform4fv(u.uV, V); gl.uniform2fv(u.uO, off); gl.uniform1f(u.uRise, rise); gl.uniform1f(u.uRiseW, riseW); return u; }
+        if (i) gl.clear(gl.DEPTH_BUFFER_BIT);
+        var u;
+        if (done < 1) {
+          // la dalle se pose : découpe verticale pendant l'intro
+          var it = 1 - Math.pow(1 - Math.max(0, Math.min(1, intro * 1.25 - i * .25)), 3);
+          if (it < 1) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.round(cv.height * (1 - it)), cv.width, Math.round(cv.height * it)); }
+          u = common(PF); gl.uniform1f(u.uFill, fill); gl.uniform1f(u.uShade, shade); gl.uniform1f(u.uDark, dark); gl.uniform1f(u.uA, 1); gl.uniform1f(u.uK, scaleK);
+          gl.uniform4fv(u.uS, seg); gl.uniform4fv(u.uC, col); gl.uniform2fv(u.uN, nor); gl.uniform1i(u.uL, nl);
+          gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 2); gl.bindVertexArray(lv.F.v); gl.drawArrays(gl.TRIANGLES, 0, lv.F.n); gl.disable(gl.POLYGON_OFFSET_FILL);
+          if (lv.G && lights > 0) { u = common(PG); gl.uniform4fv(u.uC, col); gl.uniform1f(u.uA, 1); gl.bindVertexArray(lv.G.v); gl.drawArrays(gl.TRIANGLES, 0, lv.G.n); }
+          u = common(PE); gl.uniform2f(u.uPx, W / 2, Hh / 2); gl.uniform1f(u.uW, W > 700 ? 1.15 : .95); gl.uniform1f(u.uDrW, drW); gl.uniform1f(u.uDrF, drF); gl.uniform1f(u.uDrS, 1);
+          var lc = [mix(.13, .93, dark), mix(.135, .915, dark), mix(.12, .88, dark), mix(.9, .34, dark)]; gl.uniform4fv(u.uCol, lc);
+          gl.bindVertexArray(lv.E.v); gl.depthMask(false); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, lv.E.n); gl.depthMask(true);
+          gl.disable(gl.SCISSOR_TEST);
+        }
+        if (rev > 0 && tex[mode][i]) {
+          u = common(PI); var B = w1[i], Q = [];
+          for (j = 0; j < nl; j++) { var e = L.g[j], z = (e[4] + e[5]) / 2; [[e[0], e[1]], [e[2], e[3]]].forEach(function (c) { Q.push(c[0] * b1.r[0] + c[1] * b1.r[1], c[0] * b1.u[0] + c[1] * b1.u[1] + z * b1.u[2]); }); }
+          gl.uniform4fv(u.uB, B); gl.uniform4fv(u.uQ, Q); gl.uniform1i(u.uL, nl); gl.uniform1f(u.uP, rev); gl.uniform1f(u.uK, scaleK); gl.uniform1i(u.uI, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[mode][i]);
+          gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(QV.v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST);
+        }
+      });
+    };
+  }
+
+  /* ---------- lien avec la présentation ---------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide.draw")), all = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  if (!slides.length) return;
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var st = slides.map(function (s) { return { el: s, k: all.indexOf(s), sc: null, p: -1, t: 0, on: 0, bad: false }; });
+  function ensure(o) {
+    if (o.sc || o.bad || o.lost) return;
+    if (!o.ev) { o.ev = 1; var c = o.el.querySelector("canvas");
+      c.addEventListener("webglcontextlost", function (e) { e.preventDefault(); o.sc = null; o.lost = 1; });
+      c.addEventListener("webglcontextrestored", function () { o.lost = 0; }); }
+    try { o.sc = new Scene(o.el); if (!o.sc.draw) throw 0; } catch (e) { o.sc = null; o.bad = true; o.el.classList.add("nogl"); if (e) console.error(e); }
+  }
+  window.addEventListener("resize", function () { st.forEach(function (o) { if (o.sc && o.sc.moved()) o.sc.layout(); }); });
+  var last = 0, seen = -1, since = 0;
+  function loop(now) {
+    requestAnimationFrame(loop);
+    var dt = Math.min(.05, (now - last) / 1000); last = now;
+    var cur = all.findIndex(function (s) { return s.classList.contains("on"); });
+    if (cur !== seen) { seen = cur; since = now; }
+    st.forEach(function (o) {
+      if (Math.abs(o.k - cur) > 1) { o.on = 0; return; }
+      if (o.k === cur || now - since > 1000) ensure(o);
+      if (!o.sc) return;
+      var m = o.el.scrollHeight - o.el.clientHeight, goal = reduce ? 1 : (m > 0 ? o.el.scrollTop / m : 1), here = o.k === cur;
+      if (here) o.on = Math.min(1, o.on + dt / 1.1); else if (goal > .5) o.on = 1;
+      if (o.p < 0 || !here) o.p = goal;
+      var d = goal - o.p, was = o.p, wi = o.i; o.p = Math.abs(d) < .0004 ? goal : o.p + d * (1 - Math.exp(-dt * 11)); o.i = goal > .02 ? 1 : o.on;
+      if (o.p !== was || o.i !== wi || o.sc.dirty) o.sc.draw(o.p, o.i);
+    });
+  }
+  requestAnimationFrame(loop);
+  window.PLANS.st = st;
+})();
