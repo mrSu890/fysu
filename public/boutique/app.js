@@ -7,6 +7,8 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {LIEUX,PRODUITS} from './catalogue.js';
 import * as SON from './son.js';
 import {site,charge,prix,photo,fiche,sac,demander,h,blocs} from './site.js';
+import {prendre as lire,avance,devant,liste,leger} from './reserve.js';
+import {profondeur,rotations} from './lire.js';
 const $=i=>document.getElementById(i),D=Math.PI/180,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},doux=t=>t*t*t*(t*(6*t-15)+10),V3=(a,b,c)=>new T.Vector3(a,b,c),pause=ms=>new Promise(r=>setTimeout(r,ms));
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches,arcs=(a,b)=>((b-a+540)%360+360)%360-180;
 const cv=$('c');let R;
@@ -16,7 +18,7 @@ let dpr=Math.min(devicePixelRatio||1,2);R.setPixelRatio(dpr);R.toneMapping=T.Cus
 T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }','vec3 CustomToneMapping( vec3 c ){c*=toneMappingExposure;vec3 h=.5+.5*(1.-exp(-(c-.5)/.5));return mix(c,h,step(.5,c));}');
 const S=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.02,60);cam.up.set(0,0,1);
 // ---------- fichiers
-const lus=new Map(),lire=u=>{let p=lus.get(u);if(!p){const f=()=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.blob()});p=f().catch(()=>pause(700).then(f));p.catch(()=>lus.delete(u));lus.set(u,p)}return p};
+const LEGER=leger();
 const json=async u=>JSON.parse(await(await lire(u)).text());
 let fait=0;const total=5,pas=()=>{$('pct').textContent=String(Math.round(++fait/total*100)).padStart(2,'0')};
 const[TOUR,NOMS]=await Promise.all([json('d/tour.json'),json('d/noms.json')]);pas();
@@ -26,15 +28,18 @@ const rectUV=(n,r)=>{const v=VU[n];return new T.Vector4((r[0]+v.w)/(2*v.w),1-(r[
 const octets=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 const image=async b=>{try{return await createImageBitmap(b)}catch{return new Promise((ok,no)=>{const m=new Image;m.onload=()=>ok(m);m.onerror=no;m.src=URL.createObjectURL(b)})}};
 const texte=(i,mip)=>{const t=new T.Texture(i);t.flipY=false;t.generateMipmaps=!!mip;t.minFilter=mip?T.LinearMipmapLinearFilter:T.LinearFilter;t.needsUpdate=true;return t};
-const bmp=async(u,mip)=>texte(await image(await lire(u)),mip);
+// deux ateliers décodent à côté du fil principal ; sans eux, on décode ici
+const ateliers=[],attend_=new Map();let nAt=0;try{for(let i=0;i<2;i++){const w=new Worker(new URL('atelier.js',import.meta.url),{type:'module'});w.onmessage=({data:d})=>{const a=attend_.get(d.id);if(a){attend_.delete(d.id);d.non?a.no(Error(d.non)):a.ok(d)}};w.onerror=()=>{ateliers.length=0;for(const a of attend_.values())a.no(Error('atelier'));attend_.clear()};ateliers.push(w)}}catch{}
+async function decode(u,m){const f=await lire(u);if(ateliers.length)try{return await new Promise((ok,no)=>{const id=++nAt;attend_.set(id,{ok,no});ateliers[id%ateliers.length].postMessage({id,f,m})})}catch{}
+ if(m==='s')return{l:await rotations(f)};const[im,p]=await Promise.all([image(f),m==='z'?profondeur(f):null]);return{im,p}}
+// une texture envoyée par image affichée, jamais plusieurs d'un coup ; ensuite la copie en mémoire est rendue
+let fil=Promise.resolve();const souffle=()=>self.__manual||document.hidden?pause(0):new Promise(requestAnimationFrame);
+const monter=(t,vide)=>fil=fil.then(async()=>{R.initTexture(t);if(vide){t.image?.close?.();if(t.isDataTexture)t.image.data=null}await souffle()}).catch(console.error);
+const bmp=async(u,mip)=>{const t=texte((await decode(u)).im,mip);await monter(t,1);return t};
 const VIDE=new T.DataTexture(new Uint8Array([10,9,8,255]),1,1);VIDE.needsUpdate=true;
-// distance de chaque pixel, rangée à la fin du fichier de la photo : 1/d sur 16 bits, prédiction plane, compressée
-async function profondeur(n){const f=await lire(`v/${n}.jpg`),e=new DataView(await f.slice(-8).arrayBuffer()),l=e.getUint32(0,true),w=e.getUint16(4,true),h=e.getUint16(6,true),b=new Uint8Array(await new Response(f.slice(f.size-8-l,f.size-8).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()),N=w*h,q=new Int32Array(N),o=new Float32Array(N);
- for(let y=0,i=0;y<h;y++){let acc=0;for(let x=0;x<w;x++,i++){const z=b[i]|b[i+N]<<8,r=(z>>1)^-(z&1);acc+=r;q[i]=acc+(y?q[i-w]:0);o[i]=1/Math.max(q[i]*3e-4,1e-3)}}
- const t=new T.DataTexture(o,w,h,T.RedFormat,T.FloatType);t.needsUpdate=true;return t}
 // une vue : photo large, centre net s'il existe, distances
 const vues=new Map();
-function vue(n){let e=vues.get(n);if(e){vues.delete(n);vues.set(n,e);return e.pr}const v=VU[n],lieu=n.length===1&&n!=='J';e={x:null};e.pr=Promise.all([bmp(`v/${n}.jpg`,lieu),v.net?bmp(`v/d_${n}.jpg`,1):null,profondeur(n)]).then(([t,d,z])=>{for(const q of[t,d,z])if(q)R.initTexture(q);return e.x={n,t,d,z,r:d?rectUV(n,v.net):ouvre,f:v.f,p:v.p}});e.pr.catch(()=>vues.delete(n));vues.set(n,e);return e.pr}
+function vue(n){let e=vues.get(n);if(e){vues.delete(n);vues.set(n,e);return e.pr}const v=VU[n],lieu=n.length===1&&n!=='J';e={x:null};e.pr=(async()=>{const[a,b]=await Promise.all([decode(`v/${n}.jpg`,'z'),v.net?decode(`v/d_${n}.jpg`):null]),t=texte(a.im,lieu),d=b&&texte(b.im,1),z=new T.DataTexture(a.p.o,a.p.w,a.p.h,T.RedFormat,T.FloatType);z.needsUpdate=true;for(const q of[z,t,d])if(q)await monter(q,1);return e.x={n,t,d,z,r:d?rectUV(n,v.net):ouvre,f:v.f,p:v.p}})();e.pr.catch(()=>vues.delete(n));vues.set(n,e);return e.pr}
 const jeter=t=>{if(!t)return;for(const u of[U,GU])for(const k in u)if(u[k].value===t)u[k].value=VIDE;t.image?.close?.();t.dispose()};
 const menage=garde=>{for(const[n,e]of[...vues]){if(vues.size<=6)break;if(!garde.includes(n)&&e.x){[e.x.t,e.x.d,e.x.z].forEach(jeter);vues.delete(n)}}};
 // ---------- à l'arrêt : la photo exacte, et par-dessus les images du produit qui tourne
@@ -102,7 +107,7 @@ const mxA=Math.min(8,R.capabilities.getMaxAnisotropy());
 const sol=new T.DirectionalLight(0xfff4e6,1);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);sol.shadow.radius=4;sol.shadow.bias=-.0004;S.add(sol,sol.target);
 const cle=(n,c,r)=>{const L=LIEUX[n]?.lum||[[-.6,-.8,1],1,1];const d=V3(...L[0]).normalize();sol.target.position.copy(c);sol.position.copy(c).addScaledVector(d,r*5);sol.intensity=L[1];sol.color.set(L[3]||0xfff4e6);S.environmentIntensity=L[2];const k=sol.shadow.camera;k.left=k.bottom=-r*1.4;k.right=k.top=r*1.4;k.near=r;k.far=r*9;k.updateProjectionMatrix();sol.shadow.normalBias=r*.004};
 const GL=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const glb=async f=>{const p=await json(`m/${f}.json`);return(await GL.parseAsync(Uint8Array.from(atob(p.join('')),c=>c.charCodeAt(0)).buffer,'')).scene};
+const glb=async f=>(await GL.parseAsync(await(await lire(`m/${f}${LEGER?'-m':''}.glb`)).arrayBuffer(),'')).scene;
 function habille(root,k){
  root.updateMatrixWorld(true);root.traverse(q=>{if(!q.isMesh)return;q.castShadow=q.receiveShadow=true;const m=q.material,n=m.name;
   for(const t of[m.map,m.normalMap,m.roughnessMap])if(t)t.anisotropy=mxA;
@@ -112,8 +117,8 @@ function habille(root,k){
 const Y2Z=new T.Matrix4().makeRotationX(Math.PI/2),modeles=new Map();
 function modele(k){let e=modeles.get(k);if(e){modeles.delete(k);modeles.set(k,e);return e}
  e=(async()=>{const g=new T.Group();g.add(habille(await glb(k),k));const bx=new T.Box3().setFromObject(g),c=bx.getCenter(V3(0,0,0)),s=bx.getSize(V3(0,0,0));g.children[0].position.sub(c);
-  const w=new T.Matrix4().set(...PROD[k].m.flat()).multiply(Y2Z).multiply(new T.Matrix4().makeTranslation(c)),p=V3(0,0,0),q=new T.Quaternion();w.decompose(p,q,V3(1,1,1));return{k,g,s,r:s.length()/2,p,q}})();e.catch(()=>modeles.delete(k));modeles.set(k,e);return e}
-const jette=async garde=>{const l=[...modeles.keys()].filter(k=>!garde.includes(k));while(modeles.size>4&&l.length){const k=l.shift(),e=await modeles.get(k);modeles.delete(k);e.g.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of[o.material].flat()){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose()}}})}};
+  const w=new T.Matrix4().set(...PROD[k].m.flat()).multiply(Y2Z).multiply(new T.Matrix4().makeTranslation(c)),p=V3(0,0,0),q=new T.Quaternion();w.decompose(p,q,V3(1,1,1));const tx=new Set;g.traverse(o=>{if(o.isMesh)for(const v of Object.values(o.material))if(v?.isTexture)tx.add(v)});for(const t of tx)await monter(t);await R.compileAsync(g,cam,S).catch(()=>{});return{k,g,s,r:s.length()/2,p,q}})();e.catch(()=>modeles.delete(k));modeles.set(k,e);return e}
+const jette=async garde=>{const l=[...modeles.keys()].filter(k=>!garde.includes(k));while(modeles.size>(LEGER?2:3)&&l.length){const k=l.shift(),e=await modeles.get(k);modeles.delete(k);e.g.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of[o.material].flat()){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose()}}})}};
 // ---------- état
 const E={lieu:'A',az:4,pi:-4,vaz:0,vpi:0,zoom:1,zc:1,ang:0,va:0,emb:0,embA:0,g:0,gc:0,gd:.7,p:0,off:0,offC:0,feu:1,feuC:1,tenu:null,yaw:0,pitch:0,vy:0,vp:0,gK:0,occupe:false,sac:[],sacA:0,arrive:0,debut:.001,vers:null,vo:0,voC:0,fb:0};
 const deP=n=>PRODUITS[n]?.lieu||n,gros=()=>PRODUITS[E.lieu]&&!E.tenu?E.lieu:null;
@@ -125,7 +130,8 @@ const borne=()=>{const b=bornes(),v=VU[E.lieu];E.az=v.az+clamp(arcs(v.az,E.az),-
 // place du volet : en bas sur téléphone, à droite sur grand écran. L'image se décale pour que le produit reste visible.
 const PH=()=>!(W>=900||H<=480&&W>H);let vuX=0,vuY=0;
 function decale(dt){E.vo+=(E.voC-E.vo)*(calme?1:1-Math.exp(-dt*7));if(Math.abs(E.voC-E.vo)<.001)E.vo=E.voC;if(E.vo>0){const l=Math.min(460,W*.52)*(document.documentElement.dir==='rtl'?-1:1);vuX=PH()?0:l/2*E.vo;vuY=PH()?H*.262*E.vo:0;cam.setViewOffset(W,H,vuX,vuY,W,H)}else if(cam.view?.enabled)cam.clearViewOffset()}
-function taille(){W=innerWidth;H=innerHeight;R.setSize(W,H,false);cam.aspect=W/H;const k=Math.min(dpr,1.6);for(const c of[CA,CB,CC,CD])c.setSize(Math.round(W*k),Math.round(H*k));if(!marche){cam.fov=fov(E.lieu)/E.zoom;const L=regl(E.lieu);if(gros()){E.az=L.az;E.pi=L.pi}}cam.updateProjectionMatrix();borne()}
+let QM=LEGER?1.35:1.6;const tailleM=()=>{const k=Math.min(dpr,QM);for(const c of[CA,CB,CC,CD])c.setSize(Math.round(W*k),Math.round(H*k))};
+function taille(){W=innerWidth;H=innerHeight;R.setSize(W,H,false);cam.aspect=W/H;tailleM();if(!marche){cam.fov=fov(E.lieu)/E.zoom;const L=regl(E.lieu);if(gros()){E.az=L.az;E.pi=L.pi}}cam.updateProjectionMatrix();borne()}
 const dirA=(a,p,o=V3(0,0,0))=>o.set(Math.sin(a*D)*Math.cos(p*D),Math.cos(a*D)*Math.cos(p*D),Math.sin(p*D));
 const vise=(p,a,i)=>{cam.position.copy(p);cam.lookAt(dirA(a,i).add(p));cam.updateMatrixWorld()};
 // ---------- parcours
@@ -143,16 +149,19 @@ function parcours(a,b){const d={[a]:0},pr={},q=[a],vu=new Set;while(q.length){q.
 // le produit revient de face avant qu'on s'éloigne
 async function neutre(){const p=PRODUITS[E.lieu];if(!p||E.tenu)return;E.gc=0;E.va=0;E.zc=1;const T_=p.tour;E.retour=Math.round(E.ang/T_)*T_;if(E.lieu==='lampe'&&E.offC){E.offC=0;SON.declic()}
  for(let i=0;i<120&&(Math.abs(E.ang-E.retour)>.12||E.g>.01||E.off>.01||Math.abs(E.zoom-1)>.01);i++){if(self.__pas)self.__pas();else await pause(16)}E.ang=0;E.g=0;E.retour=null}
+// si l'attente se voit, une ligne fine le dit
+async function patience(p){const t=setTimeout(()=>$('attente').classList.add('on'),260);try{return await p}finally{clearTimeout(t);$('attente').classList.remove('on')}}
 async function aller(n){
  if(marche||E.occupe||n===E.lieu&&!E.tenu)return;V.quitte();E.vers=null;if(PRODUITS[n])vue(deP(n)).catch(()=>{});if(E.tenu)await reposer();if(n===E.lieu)return;E.occupe=true;E.arrive=1;ui(null);
  try{await neutre();const r=parcours(E.lieu,n),L=regl(n);if(!r)throw Error('pas de chemin');
   if(calme){$('noir').style.opacity=1;await Promise.all([pause(260),vue(n)]);pose(n,await vue(n));$('noir').style.opacity=0}
-  else{const v=await Promise.all(r.ph.slice(0,2).map(x=>vue(x.n)));document.body.style.cursor='progress';const m={r,n,v,t:0,d:clamp(r.lon/2.05+1.0,1.25,6.4),az0:E.az,pi0:E.pi,L,f0:cam.fov,f1:fov(n),pas:0};
-   (async()=>{for(let i=2;i<r.ph.length;i++){while(i>(m.i||0)+6&&i<r.ph.length-1)await pause(30);m.v[i]=await vue(r.ph[i].n)}})().catch(e=>m.err=e);
+  else{devant(r.ph.map(x=>`v/${x.n}.jpg`));const n0=Math.min(3,r.ph.length),v=await patience(Promise.all(r.ph.slice(0,n0).map(x=>vue(x.n))));const m={r,n,v,t:0,d:clamp(r.lon/2.05+1.0,1.25,6.4),az0:E.az,pi0:E.pi,L,f0:cam.fov,f1:fov(n),pas:0};
+   {let k=n0;const suite_=async()=>{while(k<r.ph.length){const i=k++;while(i>(m.i||0)+5&&i<r.ph.length-1)await pause(20);m.v[i]=await vue(r.ph[i].n)}};Promise.all([suite_(),suite_(),suite_()]).catch(e=>m.err=e)}
    await new Promise(ok=>{m.fin=ok;marche=m})}
  }catch(e){console.error(e)}
  document.body.style.cursor='';E.occupe=false;ui(E.lieu)}
-function avanceMarche(dt){const m=marche,r=m.r;let t=Math.min(1,m.t+dt/m.d*(m.vite||1)),s=doux(t)*r.lon,i=0;while(i<r.ph.length-2&&s>r.ph[i+1].s)i++;
+function avanceMarche(dt){const m=marche,r=m.r;{let q=m.i||0;while(q<r.ph.length-1&&m.v[q+1])q++;const libre=q===r.ph.length-1?1:clamp((r.ph[q].s-doux(m.t)*r.lon)/.6,.05,1);m.fr=(m.fr??1)+(libre-(m.fr??1))*(1-Math.exp(-dt*(libre<(m.fr??1)?12:3)))}
+ let t=Math.min(1,m.t+dt/m.d*(m.vite||1)*m.fr),s=doux(t)*r.lon,i=0;while(i<r.ph.length-2&&s>r.ph[i+1].s)i++;
  if(!m.v[i+1]){if(m.err){if(!m.secours){m.secours=1;$('noir').style.opacity=1;vue(m.n).then(v=>pose(m.n,v)).catch(()=>location.reload()).finally(()=>$('noir').style.opacity=0)}}t=m.t;s=doux(t)*r.lon;i=0;while(i<r.ph.length-2&&s>r.ph[i+1].s)i++}m.t=t;
  const e=s/r.lon,x=e*r.N,j=Math.min(r.N-1,Math.floor(x)),f=x-j,A=r.X[j],B=r.X[j+1],q=c=>mix(A[c],B[c],f),u0=1-ss(0,Math.min(.55,.25+.6/r.lon),e),u1=ss(1-Math.min(.55,.25+.6/r.lon),1,e);
  cam.fov=mix(m.f0,m.f1,doux(t));cam.updateProjectionMatrix();
@@ -165,8 +174,8 @@ function pose(n,v){if(n!=='lampe')eteinte=null;U.tB.value=VIDE;const L=regl(n);E
 const suites=new Map();
 function suite(k){if(!SQ[k])return null;let e=suites.get(k);if(e){suites.delete(k);suites.set(k,e);return e}
  e={k,...SQ[k],pret:false,ix:[-1,-1],r:rectUV(SQ[k].vue,SQ[k].rect)};suites.set(k,e);
- e.pr=(async()=>{const l=await json(`s/${k}.json`);lus.delete(`s/${k}.json`);e.im=await Promise.all(l.map(b=>image(new Blob([octets(b)],{type:'image/webp'}))));e.tx=[0,1].map(i=>texte(e.im[i%e.im.length]));e.ix=[0,1%e.im.length];e.pret=true})();e.pr.catch(x=>{console.error(x);suites.delete(k)});
- while(suites.size>5){const[o,x]=suites.entries().next().value;if(o===k)break;suites.delete(o);x.pr.then(()=>{x.tx?.forEach(t=>{t.image=null;jeter(t)});x.im?.forEach(i=>i.close?.())})}return e}
+ e.pr=(async()=>{e.im=(await decode(`s/${k}.bin`,'s')).l;e.tx=[0,1].map(i=>texte(e.im[i%e.im.length]));e.ix=[0,1%e.im.length];e.pret=true})();e.pr.catch(x=>{console.error(x);suites.delete(k)});
+ while(suites.size>(LEGER?3:5)){const[o,x]=suites.entries().next().value;if(o===k)break;suites.delete(o);x.pr.then(()=>{x.tx?.forEach(t=>{t.image=null;jeter(t)});x.im?.forEach(i=>i.close?.())})}return e}
 // montre l'image i (à fraction) dans deux calques voisins
 function montre(e,c,x,a,boucle){if(!e?.pret||a<=0){U['a'+c].value=U['a'+(c+1)].value=0;return}const N=e.n;let i=Math.floor(x),f=x-i;if(boucle){i=(i%N+N)%N}else{i=clamp(i,0,N-1)}const j=boucle?(i+1)%N:Math.min(N-1,i+1);if(f<.004)f=0;else if(f>.996&&j!==i){i=j;f=0}
  const prend=(q,autre)=>{let s=e.ix.indexOf(q);if(s<0){s=e.ix[0]===autre?1:0;e.tx[s].image=e.im[q];e.tx[s].needsUpdate=true;e.ix[s]=q}return e.tx[s]};
@@ -191,18 +200,16 @@ function produit(dt){const n=gros(),p=PRODUITS[n];if(!p||marche)return;
  else if(SQ[n+'-o']){const o=suite(n+'-o');montre(o,4,doux(E.g)*(o.n-1),ss(0,.05,E.g),0)}}
 // ce dont on aura besoin se charge pendant qu'on regarde
 async function prechauffe(n){await pause(500);if(self.__manual&&!self.__pre)return;const ok=()=>E.lieu===n&&!marche,L=deP(n);
- try{if(PRODUITS[n]){for(const k of[n,n+'-t',n+'-o',n+'-p'])if(SQ[k])await suite(k)?.pr;if(SQ['b-'+n])lire(`s/b-${n}.json`).catch(()=>{});if(n==='lampe'&&VU['lampe-off']){eteinte=await vue('lampe-off');await suite('lampe-off')?.pr}}
-  if(!ok())return;const f=[];for(const[k,p]of Object.entries(PRODUITS))if(p.lieu===L&&!p.tenu&&VU[k])f.push(`v/${k}.jpg`,`v/d_${k}.jpg`);
-  const c=l=>{for(const x of l.ph)f.push(`v/${x}.jpg`)};if(L==='A')LIENS.filter(l=>!l.court).forEach(c);else LIENS.filter(l=>l.court&&deP(l.de)===L).concat(LIENS.filter(l=>!l.court&&(l.de===L||l.a===L))).forEach(c);
-  for(const[k,p]of Object.entries(PRODUITS))if(p.lieu===L&&SQ[k])f.push(`s/${k}.json`);
-  for(let i=0;i<f.length;i+=4){if(E.lieu!==n)return;await Promise.all(f.slice(i,i+4).map(u=>lire(u).catch(()=>{})))}
-  if(L==='O')for(const k of Object.keys(PRODUITS).filter(k=>PRODUITS[k].tenu)){if(!ok()||E.tenu)return;await creux(k);await modele(k);await pause(200)}
+ try{if(PRODUITS[n]){for(const k of[n,n+'-t',n+'-o',n+'-p'])if(SQ[k])await suite(k)?.pr;if(SQ['b-'+n])lire(`s/b-${n}.bin`).catch(()=>{});if(n==='lampe'&&VU['lampe-off']){eteinte=await vue('lampe-off');await suite('lampe-off')?.pr}}
+  if(!ok())return;
+  const pres=n==='A'?['AC1','AC2']:n==='C'?['C-parfum-sukha-1','C-parfum-saudade-1','C-parfum-limerence-1']:n==='T'?['T-the-sukha-1','T-the-limerence-1']:[];for(const x of pres){if(!ok())return;await vue(x)}
+  if(n==='O')for(const k of LEGER?['kiban-noir']:['kiban-noir','kiban-jaune']){if(!ok()||E.tenu)return;await creux(k);await modele(k);await pause(200)}
  }catch(e){console.error(e)}}
 // ---------- kiban en main
 const vides={},trous=[{k:null},{k:null}],actifs=[];
-async function creux(k){if(!PROD[k].sans)return null;return vides[k]??=bmp(`v/sans-${k}.jpg`)}
+async function creux(k){if(!PROD[k].sans)return null;return vides[k]??=bmp(`v/sans-${k}.jpg`).catch(e=>{delete vides[k];throw e})}
 async function prendre(k){const p=PRODUITS[k];if(!p?.tenu||E.occupe||marche||E.tenu?.k===k||E.lieu!=='O')return;V.quitte();E.occupe=true;E.arrive=1;E.vers=null;document.body.style.cursor='progress';$('pts').classList.add('off');
- try{const[m,c]=await Promise.all([modele(k),creux(k),lumiere('O').then(x=>S.environment=x)]);if(E.tenu)E.tenu.c=0;let t=trous.find(t=>t.k===k)||trous.find(t=>!t.k)||trous[0];t.k=k;if(c)calque(6+trous.indexOf(t),c,rectUV('O',PROD[k].rect),1);
+ try{devant([`m/${k}${LEGER?'-m':''}.glb`,`v/sans-${k}.jpg`]);const[m,c]=await patience(Promise.all([modele(k),creux(k),lumiere('O').then(x=>S.environment=x)]));if(E.tenu)E.tenu.c=0;let t=trous.find(t=>t.k===k)||trous.find(t=>!t.k)||trous[0];t.k=k;if(c)calque(6+trous.indexOf(t),c,rectUV('O',PROD[k].rect),1);
   let a=actifs.find(o=>o.m===m);if(!a){a={k,m,t:0,c:1};actifs.push(a);S.add(m.g)}a.c=1;E.tenu=a;E.yaw=E.pitch=0;E.vy=calme?0:-.55;E.vp=0;E.zc=1;E.gK=0;E.pc=undefined;if(calme)a.t=1;SON.papier(.35,.7);ui('O')}catch(e){console.error(e)}
  E.occupe=false;document.body.style.cursor='';jette([k])}
 async function reposer(){if(!E.tenu)return;const a=E.tenu;a.c=0;if(calme)a.t=0;E.tenu=null;E.gK=0;E.zc=1;ui(E.lieu);await new Promise(r=>{let i=0;const v=()=>a.t<=.02||++i>90?r():self.__pas?(self.__pas(),v()):setTimeout(v,30);v()});SON.poser(.6)}
@@ -351,8 +358,15 @@ function etape(dt){U.tps.value=(U.tps.value+dt)%1000;decale(dt);
  for(const a of[...actifs])place(a,dt);effets(dt);etiquettes();
  U.iP.value.copy(cam.projectionMatrixInverse);U.iV.value.copy(cam.matrixWorld);
  for(const p of pts){v4.copy(p.p).project(cam);const x=(v4.x+1)/2*W,y=(1-v4.y)/2*H,ok=v4.z<1&&x>12&&x<W-12;p.b.classList.toggle('g',x>W*.66);p.b.style.transform=x>W*.66?`translate(${x+22}px,${y}px) translateX(-100%) translateX(22px)`:`translate(${x}px,${y}px)`;p.b.style.opacity=ok?1:0;p.b.style.pointerEvents=ok?'':'none'}}
-function dessine(){const m=marche;ciel.visible=!m;melange.visible=!!m;if(m){const i=m.i||0,st=vues.get(deP(m.n))?.x,s=st&&st!==m.v[i]&&st!==m.v[i+1]?st:null,b=m.v[i+2]||(m.v[i-1]===s?null:s),a=m.v[i-1]||(b===s?null:s);peindre(m.v[i],CA);peindre(m.v[i+1],CB);if(a)peindre(a,CC);if(b)peindre(b,CD);MU.nc.value.set(a?1:0,b?1:0,0);MU.k.value=m.k||0}R.setRenderTarget(null);R.setClearColor(0x0b0a09,1);R.render(S,cam)}
-function boucle(t){requestAnimationFrame(boucle);const dt=Math.min(.05,(t-av)/1000||0);if(av&&!document.hidden){lent=lent*.95+(t-av)*.05;if(lent>40&&dpr>1.25&&t>8000){dpr=Math.max(1.25,dpr-.25);R.setPixelRatio(dpr);taille();lent=20}}av=t;if(document.hidden)return;etape(dt);dessine()}
+function dessine(){const m=marche;ciel.visible=!m;melange.visible=!!m;if(m){const i=m.i||0,st=vues.get(deP(m.n))?.x,s=st&&st!==m.v[i]&&st!==m.v[i+1]?st:null,b=m.v[i+2]||(m.v[i-1]===s?null:s),a=m.v[i-1]||(b===s?null:s);peindre(m.v[i],CA);peindre(m.v[i+1],CB);const plein=QM>.95;if(a&&plein)peindre(a,CC);if(b&&plein)peindre(b,CD);MU.nc.value.set(a&&plein?1:0,b&&plein?1:0,0);MU.k.value=m.k||0}R.setRenderTarget(null);R.setClearColor(0x0b0a09,1);R.render(S,cam)}
+let pair=0,vif=0,lM=0,nM=0;
+function boucle(t){requestAnimationFrame(boucle);if(document.hidden){av=t;return}
+ // au repos sur téléphone : une image sur deux suffit, l'appareil ne chauffe pas
+ if(marche||doigts.size||E.occupe||actifs.length||E.vo!==E.voC||E.lieu==='A'&&!E.arrive||Math.abs(E.va)+Math.abs(E.vaz)+Math.abs(E.vpi)>.5)vif=t;if(LEGER&&t-vif>900&&(++pair&1))return;
+ const brut=t-av,dt=Math.min(.05,brut/1000||0);
+ if(marche&&av){lM+=brut;if(++nM>=14){if(lM/nM>29&&QM>.8){QM=Math.max(.8,QM*.8);tailleM()}lM=nM=0}}
+ else if(av&&t-vif<900){lent=lent*.95+brut*.05;if(lent>34&&dpr>1.25&&t>4000){dpr=Math.max(1.25,dpr-.25);R.setPixelRatio(dpr);taille();lent=18}}
+ av=t;etape(dt);dessine()}
 // ---------- ouverture
 addEventListener('resize',()=>{taille();V.mesure()});
 await MeshoptDecoder.ready;pas();
@@ -367,3 +381,9 @@ if(E.merci){E.vers=[74,-9];aide('thanks');E.merci=false}
 if(PRODUITS[D0]?.tenu)prendre(D0);
 self.__v={E,V,site,sac,etape,draw:dessine,run:(s,p=1/30)=>{for(let i=0;i<s/p;i++)etape(p)},aller,prendre,reposer,voir,faire,agir,touche,cam,taille,U,suites,vues,cadreP,parcours,noms,get marche(){return marche}};
 if(!self.__manual)requestAnimationFrame(boucle);
+// un téléphone peut reprendre la mémoire graphique quand la page passe en arrière-plan : on rouvre au même endroit
+let perdu=false;R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();perdu=true;if(!document.hidden)recharge()});
+document.addEventListener('visibilitychange',()=>{if(perdu&&!document.hidden)recharge()});
+function recharge(){let n=0;try{const t=+sessionStorage.getItem('fysu:perdu')||0;n=Date.now()-t<20000;sessionStorage.setItem('fysu:perdu',Date.now())}catch{}if(!n)location.reload()}
+// le reste de la boutique se télécharge en fond, sans gêner la marche
+if(!self.__manual||self.__pre)avance(true,{libre:()=>!marche});

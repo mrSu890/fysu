@@ -10,8 +10,21 @@
 <meta name="theme-color" content="#0b0a09">
 <link rel="icon" href="/api/favicon">
 <link rel="preload" href="lib/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>@view-transition{navigation:auto}</style>
+<script>for(const n of['pageswap','pagereveal'])addEventListener(n,e=>{const v=e.viewTransition;if(v)for(const p of[v.ready,v.finished])p?.catch?.(()=>{})})</script>
 <link rel="stylesheet" href="style.css">
+<link rel="preload" href="t/arrivee-m.jpg" as="image" media="(max-aspect-ratio:1/1)">
 <script type="importmap">{"imports":{"three":"/boutique/lib/three.module.min.js","three/addons/":"/boutique/lib/"}}</script>
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="site.js">
+<link rel="modulepreload" href="reserve.js">
+<link rel="modulepreload" href="lire.js">
+<link rel="modulepreload" href="catalogue.js">
+<link rel="modulepreload" href="son.js">
+<link rel="modulepreload" href="lib/three.module.min.js">
+<link rel="modulepreload" href="lib/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="lib/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="lib/libs/meshopt_decoder.module.js">
 </head><body>
 <canvas id="c" tabindex="0" role="application" aria-label="FYSU"></canvas>
 <div id="ombre"></div>
@@ -37,7 +50,7 @@
  <div id="v-corps"></div>
  <div id="v-pied"></div>
 </section>
-<div id="noir"></div>
+<div id="noir"></div><div id="attente" aria-hidden="true"></div>
 <div id="load" role="status"><picture><source media="(max-aspect-ratio:1/1)" srcset="t/arrivee-m.jpg"><img id="l-fond" src="t/arrivee.jpg" alt=""></picture><div id="l-info"><img src="t/logo.png" alt="FYSU"><span class="mono" id="pct">00</span></div></div>
 <script type="module" src="app.js"></script>
 </body></html>

@@ -1,0 +1,33 @@
+// La réserve : la boutique se télécharge à l'avance (depuis l'entrée du site), dans l'ordre où l'on en a besoin,
+// et reste gardée dans le navigateur. Rien n'est téléchargé deux fois. Changer VERSION quand un fichier de v, s, m, d ou t change.
+export const VERSION='boutique-2';
+const BASE='/boutique/';
+let boite;const ouvrir=()=>boite??=(async()=>{try{const c=await caches.open(VERSION);for(const k of await caches.keys())if(/^boutique-/.test(k)&&k!==VERSION)caches.delete(k);return c}catch{return null}})();
+const enCours=new Map(),pause=ms=>new Promise(r=>setTimeout(r,ms));
+// un fichier : dans la réserve s'il y est, sinon téléchargé et rangé
+export function prendre(u,pression='high'){let p=enCours.get(u);if(p)return p;p=(async()=>{const c=await ouvrir(),url=BASE+u;try{const r=await c?.match(url);if(r)return await r.blob()}catch{}
+ const f=async()=>{const r=await fetch(url+'?v='+VERSION,{priority:pression});if(!r.ok)throw Error(u+' '+r.status);return r.blob()};const b=await f().catch(()=>pause(700).then(f));
+ try{await c?.put(url,new Response(b,{headers:{'Content-Type':b.type||'application/octet-stream'}}))}catch{}return b})();enCours.set(u,p);p.then(()=>enCours.delete(u),()=>enCours.delete(u));return p}
+const present=async u=>{try{return!!(await(await ouvrir())?.match(BASE+u))}catch{return false}};
+export const leger=()=>matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700;
+// ---------- l'ordre : l'entrée, le comptoir et ses parfums, puis les autres lieux, puis les kiban
+const v=l=>l.map(n=>`v/${n}.jpg`),suite=(p,n)=>[...Array(n)].map((_,i)=>p+(i+1)),objet=(l,k,n=1)=>[...v(suite(`${l}-${k}-`,n)),`v/${k}.jpg`,`v/d_${k}.jpg`];
+const P=['sukha','saudade','limerence'];
+export function liste(tout){const m=leger()?'-m':'';
+ const un=['d/tour.json','d/noms.json','v/A.jpg',...v(suite('AC',7)),'v/C.jpg',...P.flatMap(k=>[...objet('C','parfum-'+k),`s/parfum-${k}.bin`])];
+ if(!tout)return un;
+ return[...un,...v([...suite('AJ',5),'J',...suite('JO',3),'O',...suite('JT',12),'T']),'d/sonde-O.json',...['kiban-noir','kiban-blanc','kiban-jaune','kiban-bleu'].map(k=>`v/sans-${k}.jpg`),
+  ...['sukha','limerence','saudade'].flatMap(k=>[...objet('T','the-'+k),`s/the-${k}.bin`]),...objet('C','coffret'),...v([...suite('CS',4),'S']),...objet('S','soin-gel'),...objet('S','soin-lait'),
+  ...['noir','jaune','bleu','blanc'].map(k=>`m/kiban-${k}${m}.glb`),...objet('O','lampe',3),'v/lampe-off.jpg','v/d_lampe-off.jpg',...objet('O','encens',4),
+  ...v([...suite('parfum-sukha-parfum-saudade-',2),...suite('parfum-saudade-parfum-limerence-',2),...suite('parfum-limerence-coffret-',2),'soin-gel-soin-lait-1',...suite('the-sukha-the-limerence-',2),...suite('the-limerence-the-saudade-',2)]),
+  't/logo.png','t/nom-sukha.png','t/nom-saudade.png','t/nom-limerence.png','t/encre-gel.png','t/encre-lait.png','v/sac.jpg']}
+// ---------- le téléchargement d'avance : discret, il laisse passer ce qu'on demande vraiment
+const CODE=['app.js','site.js','catalogue.js','son.js','reserve.js','atelier.js','lire.js','style.css','lib/three.module.min.js','lib/loaders/GLTFLoader.js','lib/utils/BufferGeometryUtils.js','lib/libs/meshopt_decoder.module.js'];
+let file=[],actifs=0,fini=null,libre=()=>true;
+export const etat=()=>({reste:file.length+actifs});
+function tourne(){while(actifs<3&&file.length){if(!libre()){setTimeout(tourne,250);return}const u=file.shift();actifs++;(async()=>{try{if(u.startsWith('!'))await fetch(BASE+u.slice(1),{priority:'low'}).then(r=>r.blob());else if(!await present(u))await prendre(u,'low')}catch{}finally{actifs--;tourne()}})()}if(!file.length&&!actifs)fini?.()}
+export function avance(tout,o={}){const c=navigator.connection;if(c?.saveData||/2g/.test(c?.effectiveType||''))return Promise.resolve();if(o.libre)libre=o.libre;const n=[...(o.code?CODE.map(x=>'!'+x):[]),...liste(tout)];file=n.filter(u=>!enCours.has(u));tourne();return new Promise(r=>fini=r)}
+// on reste sur le site : on garde l'essentiel, on arrête le reste
+export const alleger=()=>{const u=new Set(liste(false));file=file.filter(x=>x.startsWith('!')||u.has(x))};
+// passer devant tout le monde (le lieu qu'on vient de toucher)
+export const devant=l=>{const s=new Set(l);file=[...l.filter(x=>file.includes(x)),...file.filter(x=>!s.has(x))]};
