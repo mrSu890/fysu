@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import type { IntroMedia } from "@/components/HomeIntro"
 import { gateCopy } from "@/lib/boutiqueCopy"
+import { boutiqueAhead, boutiqueLighten } from "@/lib/boutiqueAhead"
 
 /* ====================================================================
    L'ENTRÉE DU SITE : deux façons de visiter FYSU
@@ -15,9 +16,6 @@ import { gateCopy } from "@/lib/boutiqueCopy"
 export type Rect = { l: number; t: number; w: number; h: number }
 
 const EASE = "cubic-bezier(.32,.72,0,1)"
-// ce que la boutique charge en premier : préparé pendant que la personne choisit
-const AHEAD = ["app.js", "site.js", "catalogue.js", "son.js", "style.css", "d/tour.json", "d/noms.json", "lib/three.module.min.js", "lib/loaders/GLTFLoader.js", "lib/utils/BufferGeometryUtils.js", "lib/libs/meshopt_decoder.module.js", "v/A.jpg"]
-
 export default function ExperienceGate({ media, onSite }: { media: IntroMedia | null; onSite: (from: Rect | null) => void }) {
   const copy = gateCopy(typeof document === "undefined" ? "en" : document.documentElement.lang)
   // le premier plan de la visite, dans le sens de l'écran (affiché seulement dans le navigateur, jamais côté serveur)
@@ -51,23 +49,12 @@ export default function ExperienceGate({ media, onSite }: { media: IntroMedia | 
     ).then(show)
     const safety = window.setTimeout(show, 2500)
 
-    const saver = (navigator as any).connection?.saveData
-    const links: HTMLLinkElement[] = []
-    const ahead = window.setTimeout(() => {
-      if (saver) return
-      for (const f of AHEAD) {
-        const l = document.createElement("link")
-        l.rel = "prefetch"
-        l.href = `/boutique/${f}`
-        document.head.appendChild(l)
-        links.push(l)
-      }
-    }, 900)
+    // la boutique se charge déjà pendant que la personne choisit (les photos de cet écran d'abord)
+    const ahead = window.setTimeout(() => boutiqueAhead("all"), 700)
     return () => {
       page?.removeAttribute("inert")
       window.clearTimeout(safety)
       window.clearTimeout(ahead)
-      links.forEach((l) => l.remove())
     }
   }, [])
 
@@ -84,6 +71,7 @@ export default function ExperienceGate({ media, onSite }: { media: IntroMedia | 
       window.setTimeout(() => window.location.assign("/boutique"), calm() ? 0 : 820)
       return
     }
+    boutiqueLighten()
     const r = siteRef.current?.getBoundingClientRect()
     onSite(media && r && !calm() ? { l: r.left, t: r.top, w: r.width, h: r.height } : null)
   }
@@ -98,6 +86,7 @@ export default function ExperienceGate({ media, onSite }: { media: IntroMedia | 
   return (
     <div ref={rootRef} role="dialog" aria-modal="true" aria-label={copy.ask} data-state={state} className="xp absolute inset-0 overflow-hidden text-left text-[#f3f1ec]">
       <style>{`
+        @view-transition{navigation:auto}
         .xp{isolation:isolate}
         .xp-half{position:absolute;overflow:hidden;cursor:pointer;display:block;text-align:start;color:#f3f1ec!important;background:#22231f}
         .xp-site{inset:0 0 50% 0;clip-path:inset(100% 0 0 0)}

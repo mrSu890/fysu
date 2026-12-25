@@ -25,6 +25,7 @@ import MoodIcon from "./MoodIcon";
 import AdaptiveInk from "./AdaptiveInk";
 import EdgeBlur from "./EdgeBlur";
 import { gateCopy } from "@/lib/boutiqueCopy";
+import { boutiqueAhead } from "@/lib/boutiqueAhead";
 import RowMemory from "./RowMemory";
 
 import { useBackLayer } from "@/lib/nav"
@@ -209,6 +210,7 @@ useBackLayer(isCartOpen, () => setIsCartOpen(false));
   const [stack, setStack] = useState<Layer[]>([]);
   useEffect(() => {
     if (activePanel !== "menu") setStack([]);
+    else boutiqueAhead("core");
   }, [activePanel]);
   const counts = React.useRef<Record<string, { total: number; rows: { id: string; title: string; count: number }[] }>>({});
   const slugOf = (href: string) => href.replace(/^\//, "").split("?")[0];
