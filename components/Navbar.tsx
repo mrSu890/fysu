@@ -24,6 +24,7 @@ import SearchOverlay, { searchLabel } from "./SearchOverlay";
 import MoodIcon from "./MoodIcon";
 import AdaptiveInk from "./AdaptiveInk";
 import EdgeBlur from "./EdgeBlur";
+import { gateCopy } from "@/lib/boutiqueCopy";
 import RowMemory from "./RowMemory";
 
 import { useBackLayer } from "@/lib/nav"
@@ -677,6 +678,17 @@ useBackLayer(isCartOpen, () => setIsCartOpen(false));
                   </AnimatePresence>
                 ) : (
                 <ul className="flex flex-col gap-4 uppercase text-sm tracking-wider px-6 pb-6 [@media(hover:hover)_and_(pointer:fine)]:md:pr-[44%]">
+                  {/* l'autre façon de visiter FYSU : la boutique 3D */}
+                  <li>
+                    <a
+                      href="/boutique"
+                      onPointerEnter={(e) => hoverLink(e, { label: gateCopy(locale).shop, href: "/boutique", image: "/boutique/t/arrivee-m.jpg" })}
+                      className="flex items-center justify-between border-b border-current/20 py-2"
+                    >
+                      {gateCopy(locale).shop}
+                      <span className="font-info text-[11px] font-light opacity-60">3D</span>
+                    </a>
+                  </li>
                   {links.map((link) => {
                     const isProjects = link.href === "#projects";
                     const isClothing = link.href === "#clothing";

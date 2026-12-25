@@ -20,10 +20,12 @@ const GROW = 1600 // durée minimale de la croissance jusqu'à la place du hero
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
-export default function HomeIntro({ media, onDone }: { media: IntroMedia[]; onDone: () => void }) {
+/** from : la première image est déjà affichée à cet endroit (choix de l'entrée, voir ExperienceGate) ; l'intro repart de là. */
+export default function HomeIntro({ media, onDone, from }: { media: IntroMedia[]; onDone: () => void; from?: { l: number; t: number; w: number; h: number } | null }) {
   const layers = useRef<(HTMLDivElement | null)[]>([])
   const boxRef = useRef<HTMLDivElement>(null)
   const doneRef = useRef(onDone)
+  const fromRef = useRef(from)
   doneRef.current = onDone
 
   useEffect(() => {
@@ -46,7 +48,9 @@ export default function HomeIntro({ media, onDone }: { media: IntroMedia[]; onDo
     const vh = window.innerHeight
     const w0 = Math.max(140, Math.min(vw * 0.4, 210))
     const h0 = w0 * 1.25
-    const start = { l: (vw - w0) / 2, t: (vh - h0) / 2, w: w0, h: h0 }
+    const fixed = fromRef.current
+    const start = fixed ?? { l: (vw - w0) / 2, t: (vh - h0) / 2, w: w0, h: h0 }
+    const growAt = fixed ? 0 : GROW_AT
 
     const L = media.length
     const REVEAL_ALL = (L - 1) * STEP + REVEAL
@@ -55,7 +59,8 @@ export default function HomeIntro({ media, onDone }: { media: IntroMedia[]; onDo
     const setLayers = (e: number) => {
       for (let k = 0; k < L; k++) {
         const el = layers.current[k]
-        if (el) el.style.clipPath = `inset(0 0 ${(1 - easeOut(clamp((e - k * STEP) / REVEAL))) * 100}% 0)`
+        if (el && fixed && k === 0) el.style.clipPath = "none"
+        else if (el) el.style.clipPath = `inset(0 0 ${(1 - easeOut(clamp((e - k * STEP) / REVEAL))) * 100}% 0)`
       }
     }
     const set = (r: { l: number; t: number; w: number; h: number }) => {
@@ -80,11 +85,11 @@ export default function HomeIntro({ media, onDone }: { media: IntroMedia[]; onDo
       const target = tr && tr.width > 0 ? { l: tr.left, t: tr.top, w: tr.width, h: tr.height } : { l: 0, t: 0, w: vw, h: vh * 0.5 }
 
       // la boîte grandit sans interruption pendant que les images se superposent (comme sur le site de référence)
-      const GROW_DUR = Math.max(GROW, REVEAL_ALL - GROW_AT + 500)
+      const GROW_DUR = Math.max(GROW, REVEAL_ALL - growAt + 500)
       const tick = (now: number) => {
         const e = now - t0
         setLayers(e)
-        const g = Math.max(0, Math.min(1, (e - GROW_AT) / GROW_DUR))
+        const g = Math.max(0, Math.min(1, (e - growAt) / GROW_DUR))
         const k = easeInOut(g)
         set({
           l: start.l + (target.l - start.l) * k,

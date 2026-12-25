@@ -1,5 +1,6 @@
 "use client"
 
+import { gateCopy } from "@/lib/boutiqueCopy"
 import { lowStockCount, lowStockText } from "@/lib/lowStock"
 import { useParams, notFound, useSearchParams, useRouter } from "next/navigation"
 import { useEffect, useLayoutEffect, useState, useMemo, useRef } from "react"
@@ -58,7 +59,7 @@ import {
 const CROP = "1.8%"
 const CROP_TOP = { top: `-${CROP}`, height: `calc(100% + ${CROP})` }
 
-export default function ProductClient({ initialProduct = null }: { initialProduct?: ProductType | null }) {
+export default function ProductClient({ initialProduct = null, boutiqueKey = null }: { initialProduct?: ProductType | null; boutiqueKey?: string | null }) {
   const t = useTranslations("Product")
   const format = useFormatter()
   const locale = useLocale()
@@ -510,6 +511,12 @@ export default function ProductClient({ initialProduct = null }: { initialProduc
                 </p>
               ) : null
             })()}
+            {/* ce produit est posé dans la boutique 3D */}
+            {boutiqueKey && (
+              <a href={`/boutique#${boutiqueKey}`} style={{ color: "inherit" }} className="font-info inline-block pt-1 text-xs font-light underline underline-offset-4 opacity-60 transition hover:opacity-100">
+                {gateCopy(locale).visit}
+              </a>
+            )}
             {/* FORMATS (100 ml, 10 ml…) : choisis en premier, juste sous le prix */}
             {fmt && hasColors && (
               <div className="pt-3">

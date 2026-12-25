@@ -6,6 +6,7 @@ import { useCart } from "@/context/CartContext";
 import { motion } from "framer-motion";
 import { useLocale, useTranslations } from "next-intl";
 import ReceiptPrinter from "@/components/ReceiptPrinter";
+import { gateCopy } from "@/lib/boutiqueCopy";
 import { buildReceipt, receiptLang, type ReceiptData } from "@/lib/receipt";
 
 export default function SuccessClient() {
@@ -21,6 +22,13 @@ export default function SuccessClient() {
   const [session, setSession] = useState<any>(null);
   const [serverReceipt, setServerReceipt] = useState<ReceiptData | null>(null);
   const [loading, setLoading] = useState(true);
+  // commande commencée dans la boutique 3D : on y retourne, le sac attend au comptoir
+  const [fromBoutique, setFromBoutique] = useState(false);
+  useEffect(() => {
+    try {
+      setFromBoutique(sessionStorage.getItem("fysu:xp") === "boutique");
+    } catch {}
+  }, []);
 
   useEffect(() => {
     if (!sessionId && !paymentIntentId) {
@@ -95,7 +103,8 @@ export default function SuccessClient() {
         receipt={receipt}
         lang={receiptLang(locale)}
         locale={locale}
-        continueLabel={t("continueShopping")}
+        continueLabel={fromBoutique ? gateCopy(locale).back : t("continueShopping")}
+        continueHref={fromBoutique ? "/boutique?merci=1" : "/"}
       />
     </motion.div>
   );

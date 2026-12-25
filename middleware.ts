@@ -195,6 +195,13 @@ export async function middleware(req: NextRequest) {
   const gate = await preLaunchGate(req, res)
   if (gate) return gate
 
+  // Boutique 3D : page à part (public/boutique), reliée au vrai catalogue par /api/boutique
+  if (pathname === "/boutique") {
+    const out = NextResponse.rewrite(new URL("/boutique/index.html", req.url))
+    res.cookies.getAll().forEach((c) => out.cookies.set(c))
+    return out
+  }
+
   // Si la route n'est ni admin ni auth, on laisse passer
   if (!isAdminPage && !isAuthPage) {
     return res
