@@ -69,7 +69,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const startedRef = useRef(false)
   const pendingSeekRef = useRef(0)
   const restoredRef = useRef(false)
-  const lastSavedSecondRef = useRef(-1)
+  const lastSavedRef = useRef("")
 
   // Au rechargement de la page : on retrouve l'album en cours (en pause) pour garder la pastille
   useEffect(() => {
@@ -91,7 +91,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           startedRef.current = true
           pendingSeekRef.current = Number(saved.time) || 0
           const audio = audioRef.current
-          if (audio) audio.src = list[i].audio_url
+          if (audio) {
+            audio.src = list[i].audio_url
+            // on sort de la boutique 3D pendant qu'un album joue : il continue ici (si le téléphone l'autorise)
+            if (saved.from === "boutique" && saved.playing) audio.play()?.catch(() => {})
+          }
         }
       }
     } catch {
@@ -104,17 +108,18 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!restoredRef.current || !album || queue.length === 0) return
     const second = Math.floor(time)
-    if (second === lastSavedSecondRef.current && !collapsed) return
-    lastSavedSecondRef.current = second
+    const state = `${second}|${playing}`
+    if (state === lastSavedRef.current && !collapsed) return
+    lastSavedRef.current = state
     try {
       sessionStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ album, queue, index, time, collapsed })
+        JSON.stringify({ album, queue, index, time, collapsed, playing })
       )
     } catch {
       /* stockage indisponible */
     }
-  }, [album, queue, index, time, collapsed])
+  }, [album, queue, index, time, collapsed, playing])
 
   // Lance le titre n° i. Appelé directement depuis un clic (obligatoire sur iPhone).
   const load = useCallback((i: number) => {
