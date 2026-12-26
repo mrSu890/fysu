@@ -4,35 +4,30 @@ import * as T from '/residencies/maison/three.module.min.js';
 /* ---------- plans des cinq niveaux ---------- */
 const {NIV,plan}=(()=>{// x de gauche à droite, y depuis la façade du lac, en mètres ; les images sont le modèle 3D vu de dessus, plafonds ôtés
 const NIV=[
-{n:'Sous-sol',s:'Les bains, la gym et tout le staff',r:[
+{n:'Sous-sol',s:'Les bains, le cinéma, le bowling et tout le staff',r:[
  ['Gym : force, cardio et parquet de yoga',0,0,11.4,9,'v'],['Piscine intérieure, 11 × 4 m',11.4,0,28.2,9,'e'],['Onsen, bassin chaud et bain froid',28.2,0,36,9,'e'],['Sauna, tout en hinoki',36,0,42,4.5,'h'],['Hammam, carreaux céladon',36,4.5,42,9,'c'],
- ['Allées de jeux, deux pistes',0,9,16.8,13.8,'v'],['Vestiaires et douches, femmes',16.8,9,23.4,13.8,'w'],['Vestiaires et douches, hommes',23.4,9,30,13.8,'w'],['Escalier et ascenseur des bains',30,9,33.6,13.8,'n'],['Repos des bains, pierre de lave et transats',33.6,9,42,13.8,'v'],
- ['Couloir des bains',0,13.8,42,16.2,'g'],['Arrivée des bains',16.8,16.2,25.2,19.2,'v'],['Cuisine de préparation et chambres froides',0,16.2,11.4,24,'t'],['Escalier',11.4,16.2,14.1,24,'n'],['Ascenseur',14.1,16.2,16.8,19.2,'n'],['Local ménage',14.1,19.2,16.8,24,'t'],['Local technique : chauffage, eau, air, piscine',16.8,19.2,25.2,24,'t'],['Couloir du staff',25.2,16.2,36,17.5,'g'],['Couloir du staff',25.2,17.5,26.5,24,'g'],['Buanderie centrale',26.5,17.5,31.2,24,'t'],['Vestiaire et douches du staff',31.2,17.5,36,20.4,'t'],['Salle de repos du staff, avec fenêtre',31.2,20.4,36,24,'t'],['Escalier de service et monte-charge',36,16.2,42,20.1,'n'],['Réserves et déchets',36,20.1,42,24,'t'],['Passage du staff, sous la cour',10,24,26.5,25.5,'g'],['Jardin creusé, avec son mur de pierre',0,-6,42,0,'j']]},
-{n:'Rez-de-chaussée',s:'Recevoir, manger, boire le thé, jouer',r:[
+ ['Caves privées, une par suite',0,9,7.4,13.8,'v'],['Passage de la gym',7.4,9,9.4,13.8,'g'],['Barbier et coiffeur',9.4,9,16.8,13.8,'v'],['Vestiaires et douches, femmes',16.8,9,23.4,13.8,'w'],['Vestiaires et douches, hommes',23.4,9,30,13.8,'w'],['Escalier des bains',30,9,33.6,13.8,'n'],['Repos des bains, pierre de lave et transats',33.6,9,42,13.8,'v'],
+ ['Couloir',0,13.8,42,16.2,'g'],['Foyer et bar',16.8,16.2,25.2,23.4,'v'],['Escalier',11.4,16.2,14.1,24,'n'],['Deux ascenseurs',14.1,16.2,16.8,21.8,'n'],['Cinéma et conférences, 24 places',16.8,23.4,25.2,31.5,'v'],['Salle d’écoute',11.4,24,16.8,31.5,'v'],['Sas de la salle d’écoute',14.1,22.05,16.8,24,'n'],['Bowling, trois pistes',25.2,16.2,33.6,31.5,'v'],
+ ['Cuisine de préparation',0,16.2,11.4,24,'t'],['Vestiaire du staff, femmes',0,24,4.95,27.2,'t'],['Vestiaire du staff, hommes',4.95,24,9.9,27.2,'t'],['Cantine et repos du staff, sous une verrière',0,27.2,9.9,31.5,'v'],['Couloirs du staff',9.9,31.5,35.2,33,'g'],['Buanderie du bâtiment',35.2,20.1,42,27.6,'t'],['Local technique : ballons, pompes de la piscine',35.2,27.6,42,31.5,'t'],['Escalier de service et monte-charge',36,16.2,42,20.1,'n']]},
+{n:'Rez-de-chaussée',s:'Recevoir, lire, manger, boire le thé, travailler',r:[
  ['Salon de cérémonie du thé',0,0,7.2,9,'v'],['Bibliothèque',7.2,0,16.8,11,'v'],['Salon zen : l’arbre, l’eau, trois salons creusés',16.8,0,30,13.8,'v'],['Attente des soins, verre céladon',30,0,35.4,9,'c'],['Cabine de soins 1',35.4,0,42,4.5,'v'],['Cabine de soins 2',35.4,4.5,42,9,'v'],
- ['Préparation du thé',0,9,2.8,14.4,'w'],['Jardin d’entrée du thé',2.8,9,7.2,14.4,'j'],['Petit salon d’écoute, vinyles',7.2,11,11.4,14.4,'v'],['Vestiaire et toilettes, dont un PMR',11.4,11,16.8,14.4,'w'],['Escalier et ascenseur des bains',30,9,33.6,13.8,'n'],['Salon de jeux : billard, échecs, cartes',33.6,9,42,13.8,'v'],
- ['Couloir',0,14.4,16.8,16.2,'g'],['Cuisine ouverte du restaurant',0,16.2,3.9,24,'w'],['Restaurant omakase, 16 places',3.9,16.2,11.4,24,'c'],['Escalier',11.4,16.2,14.1,24,'n'],['Ascenseur, ouvert sur le lobby',14.1,16.2,16.8,19.2,'n'],['Bagagerie',14.1,19.2,16.8,24,'t'],['Lobby et réception',16.8,13.8,25.2,24,'v'],['Alcôve des clés et bureau d’accueil',25.2,16.2,28.2,24,'w'],['Projection et conférences, 24 places',28.2,16.2,36,24,'v'],['Galerie',25.2,13.8,42,16.2,'g'],['Escalier de service et monte-charge',36,16.2,42,20.1,'n'],['Livraisons, descente directe au sous-sol',36,20.1,42,24,'t'],['Terrasse du lac',0,-1.8,42,0,'j'],['Pont du jardin, avec son salon',20.4,-7,26.4,-1.8,'j']]},
+ ['Préparation du thé',0,9,2.8,14.4,'w'],['Jardin d’entrée du thé',2.8,9,7.2,14.4,'j'],['Toilettes femmes',9.05,11,12.4,14.4,'w'],['Toilettes PMR',12.4,11,14.2,14.4,'w'],['Toilettes hommes',14.2,11,16.8,14.4,'w'],['Escalier des bains',30,9,33.6,13.8,'n'],['Salon de jeux : billard, échecs, cartes',33.6,9,42,13.8,'v'],
+ ['Couloir',0,14.4,16.8,16.2,'g'],['Cuisine ouverte du restaurant',0,16.2,3.9,24,'w'],['Restaurant omakase, 16 places',3.9,16.2,11.4,24,'c'],['Escalier',11.4,16.2,14.1,24,'n'],['Deux ascenseurs',14.1,16.2,16.8,21.8,'n'],['Lobby et réception',16.8,13.8,25.2,24,'v'],['Alcôve des clés et bureau d’accueil',25.2,16.2,28.2,24,'w'],['Espace de travail',28.2,16.2,36,24,'v'],['Salle de réunion',28.2,16.2,31.05,19.65,'w'],['Livraisons et escalier de service',36,16.2,42,24,'n'],['Couloir',25.2,13.8,42,16.2,'g'],['Terrasse du lac',-.4,-2,42.4,0,'b'],['Pont du jardin creusé',19.6,-7,26.4,-2,'b']]},
 {n:'Premier étage',s:'Sept suites',r:[
- ...[0,1,2,3,4].map(i=>['Suite '+(i+1),8.4*i,0,8.4*i+8.4,10.8,'s']),
- ['Buanderie des résidents',5.4,10.8,11.4,13.8,'w'],['Petit salon d’étage',13.8,10.8,19.8,13.8,'v'],['Lingerie d’étage',22.2,10.8,28.2,13.8,'t'],['Caves et casiers des résidents',30.6,10.8,36.6,13.8,'w'],
- ...[0,1,2,3,4].map(i=>['Entrée privée de la suite '+(i+1),8.4*i+3,10.8,8.4*i+5.4,13.8,'g']),['Local ménage',0,10.8,3,13.8,'t'],['Rangement',39,10.8,42,13.8,'t'],
- ['Couloir',0,13.8,16.8,16.2,'g'],['Galerie autour du grand arbre',16.8,13.8,25.2,24,'v'],['Couloir',25.2,13.8,42,16.2,'g'],['Suite 6, côté forêt',0,16.2,11.4,24,'q'],['Escalier',11.4,16.2,14.1,24,'n'],['Ascenseur',14.1,16.2,16.8,19.2,'n'],['Réserve d’étage',14.1,19.2,16.8,24,'t'],['Suite 7, côté forêt',25.2,16.2,36,24,'q'],['Escalier de service et monte-charge',36,16.2,42,20.1,'n'],['Linge',36,20.1,42,24,'t']]},
+ ...[0,1,2,3,4].map(i=>['Suite '+(i+1),8.4*i,0,8.4*i+8.4,13.8,'s']),['Couloir',0,13.8,16.8,16.2,'g'],['Galerie autour du grand arbre',16.8,13.8,25.2,24,'v'],['Couloir',25.2,13.8,42,16.2,'g'],['Suite 6, côté forêt',.3,16.2,11.1,24,'q'],['Escalier',11.4,16.2,14.1,24,'n'],['Deux ascenseurs',14.1,16.2,16.8,21.8,'n'],['Suite 7, côté forêt',25.2,16.2,42,24,'q'],['Escalier de service et monte-charge',36,16.2,42,20.1,'n']]},
 {n:'Deuxième étage',s:'Six suites et le jardin zen',r:[
- ...[0,1,2,3,4].map(i=>['Suite '+(i+8),8.4*i,0,8.4*i+8.4,10.8,'s']),
- ['Buanderie des résidents',5.4,10.8,11.4,13.8,'w'],['Petit salon d’étage',13.8,10.8,19.8,13.8,'v'],['Lingerie d’étage',22.2,10.8,28.2,13.8,'t'],['Caves et casiers des résidents',30.6,10.8,36.6,13.8,'w'],
- ...[0,1,2,3,4].map(i=>['Entrée privée de la suite '+(i+8),8.4*i+3,10.8,8.4*i+5.4,13.8,'g']),['Local ménage',0,10.8,3,13.8,'t'],['Rangement',39,10.8,42,13.8,'t'],
- ['Couloir',0,13.8,42,16.2,'g'],['Jardin japonais zen, à ciel ouvert',0,16.2,11.4,24,'z'],['Escalier',11.4,16.2,14.1,24,'n'],['Ascenseur',14.1,16.2,16.8,19.2,'n'],['Réserve d’étage',14.1,19.2,16.8,24,'t'],['Palier vitré de l’ascenseur',16.8,16.2,19,21.4,'g'],['Terrasse plantée, à ciel ouvert',19,16.2,25.2,24,'j'],['Suite 13, côté forêt',25.2,16.2,36,24,'q'],['Escalier de service et monte-charge',36,16.2,42,20.1,'n']]},
-{n:'Troisième étage',s:'Deux présidentielles, deux suites',r:[
- ['Suite présidentielle 1, avec patio',0,0,17.4,13.8,'p'],['Suite 14',17.4,0,24.6,13.8,'s'],['Suite présidentielle 2, avec patio',24.6,0,42,13.8,'p'],
- ['Couloir',0,13.8,42,16.2,'g'],['Escalier',11.4,16.2,14.1,24,'n'],['Ascenseur',14.1,16.2,16.8,19.2,'n'],['Local technique',14.1,19.2,16.8,24,'t'],['Palier vitré de l’ascenseur',16.8,16.2,19,21.4,'g'],['Suite 15, côté forêt',25.2,16.2,36,24,'q'],['Escalier de service et monte-charge',36,16.2,42,20.1,'n']]}];
+ ...[0,1,2,3,4].map(i=>['Suite '+(i+8),8.4*i,0,8.4*i+8.4,13.8,'s']),['Couloir',0,13.8,42,16.2,'g'],['Jardin japonais zen, à ciel ouvert',0,16.2,11.4,24,'z'],['Escalier',11.4,16.2,14.1,24,'n'],['Deux ascenseurs',14.1,16.2,16.8,21.8,'n'],['Palier vitré des ascenseurs',16.8,16.2,19,21.4,'g'],['Terrasse plantée, à ciel ouvert',19,16.2,25.2,24,'j'],['Suite 13, côté forêt',25.2,16.2,42,24,'q'],['Escalier de service et monte-charge',36,16.2,42,20.1,'n']]},
+{n:'Troisième étage',s:'Deux grandes suites, deux suites',r:[
+ ['Grande suite 1, avec patio',0,0,17.4,13.8,'p'],['Suite 14',17.4,0,24.6,13.8,'s'],['Grande suite 2, avec patio',24.6,0,42,13.8,'p'],
+ ['Couloir',0,13.8,42,16.2,'g'],['Escalier',11.4,16.2,14.1,24,'n'],['Deux ascenseurs',14.1,16.2,16.8,21.8,'n'],['Palier vitré des ascenseurs',16.8,16.2,19,21.4,'g'],['Suite 15, côté forêt',25.2,16.2,42,24,'q'],['Escalier de service et monte-charge',36,16.2,42,20.1,'n']]}];
 const K_={bo:'#7a5236',cu:'#1c1b1a',co:'#a4643a',ec:'#d8cfbf',pi:'#8f8a81',no:'#0e0d0c',ce:'#b4d9c8',ea:'#5f9a97',ve:'#5c7a45',or:'#b98a4a',me:'#5a5f62'};
 const R=(x,y,w,h,f,o='')=>`<rect x="${x.toFixed(3)}" y="${y.toFixed(3)}" width="${w.toFixed(3)}" height="${h.toFixed(3)}" fill="${f}" ${o}/>`,C=(x,y,r,f,o='')=>`<circle cx="${x.toFixed(3)}" cy="${y.toFixed(3)}" r="${r}" fill="${f}" ${o}/>`,LG=(d,c='#0e0d0c',w=.05,o='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${o}/>`;
 const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-const FAUX=/^(Local|Escalier de service|Réserve|Bagagerie|Livraisons|Lingerie|Rangement|Linge$)/,CAD=[[-7,26],[-7,28],[-1,24.5],[-1,24.5],[-1,24.5]],DEF=[-1,-4,-1,-1,-1];
+const FAUX=/^(Escalier de service|Livraisons)/,CAD=[[-7,33.7],[-7,28],[-1,24.5],[-1,24.5],[-1,24.5]],DEF=[-1,-4,-1,-1,-1];
 function plan(k){const F=NIV[k],[y0,y1]=CAD[k];let h=`<image href="img/p${k}.jpg" x="-.5" y="${y0}" width="43" height="${y1-y0}" preserveAspectRatio="none"/>`;
  for(const[n,a,b,c,d]of F.r)if(FAUX.test(n))h+=R(a+.12,b+.12,c-a-.24,d-b-.24,'#1b1917','stroke="#3b352f" stroke-width=".06"');
- const D={'Salon zen':[19.2,3.4],'Lobby':[18.6,15.4],'Bibliothèque':[15.2,6.6],'Alcôve':[27.2,20.6],'Piscine':[24.6,7.2],'Allées':[7,11.33],'Restaurant':[9.1,20.1],'Cabine de soins 1':[36.6,2.7],'Cabine de soins 2':[36.6,6.3],'Cuisine ouverte':[3,20],'Cuisine de prép':[3,18.6],'Jardin d’entrée':[5.3,10],'Jardin japonais':[6.0,20.2],'Terrasse plantée':[21.9,17.2],'Terrasse du lac':[17,-.95],'Pont':[23.4,-3],'Galerie autour':[18.4,17.6],'Projection':[29.2,20],'Attente':[32.4,6.1],'Salon de cérémonie':[1.2,8.3],'Petit salon d’écoute':[10.4,11.8],'Vestiaire et toilettes':[14.4,12.0],'Gym':[5.4,6.2],'Onsen':[35.1,3.4],'Hammam':[37.3,6.8],'Repos':[35.2,12.3],'Buanderie centrale':[28.8,18.6],'Arrivée des bains':[19.2,17.2],'Petit salon d’étage':[14.8,11.6],'Buanderie des':[8.4,12.3],'Caves':[33.4,11.6],'Jardin creusé':[40.4,-3],'Salle de repos':[35,20.9],'Salon de jeux':[38.3,12.3],'Vestiaires et douches, femmes':[20.6,11.6],'Vestiaires et douches, hommes':[26.2,11.6]};
- F.r.forEach(([n,a,b,c,d,t],i)=>{let x=(a+c)/2,y=(b+d)/2;for(const q in D)if(n.startsWith(q))[x,y]=D[q];if(t=='s'){x=a+3.9+(k==4?.2:0);y=k==4?9.4:7.0}if(t=='q'){x=a+(k==2&&a<1?6.4:6.1);y=19.1}if(t=='p'){x=a+5.9;y=7.0}if(n.startsWith('Entrée privée'))return;h+=C(x,y,.80,'#12110f','opacity=".88"')+`<text x="${x}" y="${y+.36}">${i+1}</text>`});
+ const D={'Salon zen':[19.2,3.4],'Lobby':[18.6,15.4],'Bibliothèque':[15.2,6.6],'Alcôve':[27.2,20.6],'Piscine':[24.6,7.2],'Allées':[7,11.33],'Restaurant':[9.1,20.1],'Cabine de soins 1':[36.6,2.7],'Cabine de soins 2':[36.6,6.3],'Cuisine ouverte':[3,20],'Cuisine de prép':[3,18.6],'Jardin d’entrée':[5.3,10],'Jardin japonais':[6.0,20.2],'Terrasse plantée':[21.9,17.2],'Terrasse du lac':[17,-.95],'Pont':[23.4,-3],'Galerie autour':[18.4,17.6],'Cinéma':[17.9,29.6],'Salle d’écoute':[12.6,30.2],'Sas':[15.5,23.0],'Bowling':[28.2,18.2],'Foyer':[18.4,20.6],'Barbier':[13.4,12.0],'Caves':[3.4,11.42],'Cantine':[4.3,28.1],'Couloirs du staff':[22,32.25],'Buanderie du':[36.6,21.4],'Local technique':[38.6,30.0],'Vestiaire du staff, f':[2.6,25.8],'Vestiaire du staff, h':[7.3,25.8],'Couloir des':[21,15],'Espace de travail':[32.0,19.4],'Salle de réunion':[30.5,16.95],'Attente':[32.4,6.1],'Salon de cérémonie':[1.2,8.3],'Gym':[5.4,6.2],'Onsen':[35.1,3.4],'Hammam':[37.3,6.8],'Repos':[35.2,12.3],'Jardin creusé':[40.4,-3],'Salon de jeux':[38.3,12.3],'Vestiaires et douches, femmes':[20.6,11.6],'Vestiaires et douches, hommes':[26.2,11.6]};
+ F.r.forEach(([n,a,b,c,d,t],i)=>{let x=(a+c)/2,y=(b+d)/2;for(const q in D)if(n.startsWith(q))[x,y]=D[q];if(t=='s'){x=a+3.8;y=8.1}if(t=='q'){x=a+(a<1?5.0:8.0);y=a<1?19.0:18.3}if(t=='p'){x=a+5.9;y=7.0}if(n.startsWith('Entrée privée'))return;h+=C(x,y,.80,'#12110f','opacity=".88"')+`<text x="${x}" y="${y+.36}">${i+1}</text>`});
  return `<svg viewBox="-.5 ${y0} 43 ${y1-y0}" role="img" aria-label="Plan, ${F.n}">${h}</svg>`}
 // plan du quartier
 function quartier(){const P=Math.PI;let h=R(0,0,210,150,'#3c4a35')+`<path d="M0 0H210V26C180 34 150 22 118 29S50 40 0 27Z" fill="#46706f"/><path d="M0 27C50 40 86 36 118 29S180 34 210 26" fill="none" stroke="#83aaa2" stroke-width=".8"/>`;
@@ -42,7 +37,7 @@ function quartier(){const P=Math.PI;let h=R(0,0,210,150,'#3c4a35')+`<path d="M0 
  let r=7;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;const pts=[];for(let i=0;i<900;i++){const x=rnd()*210,y=32+rnd()*118;if(B.some(([a,b,,s,m])=>Math.abs(x-a)<(m?25:21)*s&&Math.abs(y-b)<(m?16:14)*s))continue;const f=(X,Y)=>Math.hypot(x-X,y-Y);if(Math.abs(y-(112+5*Math.sin(x/28)))<5)continue;if(y<37)continue;if(pts.some(p=>Math.hypot(p[0]-x,p[1]-y)<p[2]*.95))continue;pts.push([x,y,2.2+2.6*rnd()])}
  h+=pts.sort((a,b)=>a[1]-b[1]).map(([x,y,q],i)=>C(x+.7,y+.9,q,'#1d2619','opacity=".5"')+C(x,y,q,['#50683f','#5c7a45','#48603a','#6d7f45','#86703a'][i%11==0?4:i%4])+C(x-q*.25,y-q*.25,q*.5,'#7f9c5c','opacity=".45"')).join('');
  h+=B.map(b=>bat(...b)).join('')+`<g class="q"><text x="106" y="99">Résidence FYSU</text><text x="106" y="14">Le lac</text></g>`;return `<svg viewBox="0 0 210 150" role="img" aria-label="Plan du quartier : la résidence dans un parc boisé, entourée de bâtiments bas du même esprit, au bord du lac">${h}</svg>`}
-const aire=r=>(r[3]-r[1])*(r[4]-r[2]);
+const aire=r=>/^Suite (7|13|15),/.test(r[0])?107:r[0]=='Espace de travail'?51:(r[3]-r[1])*(r[4]-r[2]);
 
 return{NIV,plan}})();
 const $=i=>document.getElementById(i),coarse=matchMedia('(pointer:coarse)').matches,still=matchMedia('(prefers-reduced-motion:reduce)').matches,EYE=1.58;
@@ -207,11 +202,11 @@ function poser(id,S,j){
   scene.add(G,D);G.updateMatrixWorld(true);D.updateMatrixWorld(true);mods[id]=M;lumiere(M,U.mx.value);for(const p in M.feuilles)poserPorte(p);file.push(...j.zn.map((_,i)=>[id,i]));dirty=4;menage();
 }
 function menage(){// garde en mémoire les parties les plus récentes
-  const L=Object.values(mods).filter(m=>!['A','K','F'].includes(m.id)&&!visibles.has(m.id)&&m.id!=ici.m).sort((a,b)=>a.t-b.t);
-  while(Object.keys(mods).filter(m=>!/^[KFE]$/.test(m)).length>MAXI&&L.length)retirer(L.shift().id);
+  const L=Object.values(mods).filter(m=>!['A','K','K2','F'].includes(m.id)&&!visibles.has(m.id)&&m.id!=ici.m).sort((a,b)=>a.t-b.t);
+  while(Object.keys(mods).filter(m=>!/^(K2?|F|E)$/.test(m)).length>MAXI&&L.length)retirer(L.shift().id);
 }
 function retirer(id){const M=mods[id];if(!M)return;scene.remove(M.G,M.D);M.meshes.forEach(m=>m.material.dispose());for(const k in M.env)M.env[k].forEach(t=>t&&t.dispose());delete mods[id];
-  if(--M.j.n<=0){M.j.g.forEach(g=>g.G.dispose());M.j.LU.tJ.value.dispose();M.j.LU.tS.value.dispose();delete cache[M.f]}for(const p in PT)if(PT[p].m.includes(id)){PT[p].k=PT[p].want=0}}
+  if(--M.j.n<=0){M.j.g.forEach(g=>g.G.dispose());M.j.LU.tJ.value.dispose();M.j.LU.tS.value.dispose();delete cache[M.f]}for(const p in PT)if(PT[p].m.includes(id)){PT[p].k=PT[p].want=PT[p].ouvert?1:0}}
 function lumiere(M,k){for(const[c,e,v]of M.emis){const a=v[0]*(1-k)+v[1]*k,w=[1.058,1.12,1.31].map((x,i)=>x*(1-k)+[1.17,1.36,1.85][i]*k);c.setRGB(e[0]*a*w[0],e[1]*a*w[1],e[2]*a*w[2])}}
 function setMix(k){U.mx.value=k;for(const i in mods)lumiere(mods[i],k);dirty=Math.max(dirty,2)}
 /* ---------- reflets d'ambiance : une pièce capturée à la fois ---------- */
@@ -226,33 +221,33 @@ function sonde(id,i){// capture une pièce, une fois par ambiance
 const toutSonder=()=>{file.length=0;const L=[];for(const id in mods)mods[id].j.zn.forEach((_,i)=>L.push([id,i]));L.sort((a,b)=>(b[0]==ici.m)-(a[0]==ici.m));file.push(...L)};
 
 /* ---------- portes ---------- */
-const PT={};let cabZ=0;
-function initPortes(){for(const id in META.por){const p=META.por[id];PT[id]={...p,id,k:0,want:0,man:null,glisse:/^(asc|cab|entree|lac|spa|jz|ons)/.test(id),x:p.ax?(p.a+p.b)/2:p.p,y:p.ax?p.p:(p.a+p.b)/2}}}
+const PT={};const ASC={asc:{lv:0,go:null,m:'K',cab:'cab',p:'asc'},bsc:{lv:0,go:null,m:'K2',cab:'K2_cab',p:'bsc'}},asc=ASC.asc,LIFT=Object.values(ASC),enRoute=()=>LIFT.some(q=>q.go);// deux ascenseurs, deux cabines
+function initPortes(){for(const id in META.por){const p=META.por[id];PT[id]={...p,id,k:p.ouvert?1:0,want:p.ouvert?1:0,man:null,glisse:true,A:/^[ab]sc\d/.test(id)?ASC[id.slice(0,3)]:null,x:p.ax?(p.a+p.b)/2:p.p,y:p.ax?p.p:(p.a+p.b)/2}}}
 const M4=new T.Matrix4(),M5=new T.Matrix4();
 function poserPorte(id){const p=PT[id];if(!p)return;const e=p.k*p.k*(3-2*p.k);
   for(const m of p.m){const M=mods[m];if(!M||!M.feuilles[id])continue;const o=META.mods[m].o;
     for(const[k,f]of M.feuilles[id]){if(k==9)continue;const v=p.v[k]||p.v[0],g=v[2],q=f.userData.piv;
-      if(p.glisse){const d=(g?1:-1)*(v[1]-v[0])*.96*e;q.matrix.makeTranslation(p.ax?d:0,0,p.ax?0:-d)}
+      if(p.glisse){const d=p.ouvert?(g?1:-1)*(p.b-p.a)*(1-e):(g?1:-1)*(v[1]-v[0])*.96*e;q.matrix.makeTranslation(p.ax?d:0,0,p.ax?0:-d)}
       else{const h=g?v[1]:v[0],hx=(p.ax?h:p.p)-o[0],hy=(p.ax?p.p:h)-o[1],s=(p.ax?1:-1)*(g?-1:1)*p.sens,a=s*e*1.5;q.matrix.makeTranslation(hx,0,-hy).multiply(M4.makeRotationY(a)).multiply(M5.makeTranslation(-hx,0,hy))}
       q.matrixWorldNeedsUpdate=true}
     M.D.updateMatrixWorld(true)}
 }
-const prete=p=>p.m.every(m=>mods[m])&&(!/^asc/.test(p.id)||asc.lv==p.lv&&!asc.go);
+const prete=p=>p.m.every(m=>mods[m])&&(!p.A||p.A.lv==p.lv&&!p.A.go);
 function portes(dt){// ouverture à l'approche, fermeture derrière soi
   let att=null;
-  for(const id in PT){const p=PT[id];if(id=='cab'){p.want=asc.go?0:PT['asc'+asc.lv].want;if(p.k!=p.want){p.k=Math.max(0,Math.min(1,p.k+Math.sign(p.want-p.k)*dt/.9));poserPorte('cab');dirty=2}continue}
+  for(const id in PT){const p=PT[id];const cb=LIFT.find(q=>q.cab==id);if(cb){p.want=cb.go?0:PT[cb.p+cb.lv].want;if(p.k!=p.want){p.k=Math.max(0,Math.min(1,p.k+Math.sign(p.want-p.k)*dt/.9));poserPorte(id);dirty=2}continue}
     if(p.verrou)continue;
     const d=p.lv==me.lv&&!me.saut?Math.hypot(p.x-me.x,p.y-me.y):99;
-    if(d>3.6)p.man=null;
-    let w=p.man??(d<1.75?1:d>2.6?0:p.want);if(asc.go&&/^asc/.test(id))w=0;
+    if(d>3.6&&!p.ouvert)p.man=null;
+    let w=p.man??(p.ouvert||d<1.75?1:d>2.6?0:p.want);if(p.A?.go)w=0;
     if(d<5&&!p.pre){p.pre=1;p.m.forEach(m=>charger(m).catch(()=>{p.pre=0}))}
     if(d>9)p.pre=0;
-    if(/^asc/.test(id)&&w&&!asc.go&&asc.lv!=p.lv&&d<9){asc.lv=p.lv;cabine(META.z[p.lv])}
+    if(p.A&&w&&!p.A.go&&p.A.lv!=p.lv&&d<9){p.A.lv=p.lv;cabine(META.z[p.lv],p.A)}
     if(w&&!prete(p)){if(d<2.2)att=p;w=0}
     p.want=w;if(p.k!=w){p.k=Math.max(0,Math.min(1,p.k+Math.sign(w-p.k)*dt/(p.glisse?.9:.75)));poserPorte(id);dirty=2}}
   $('att').textContent=att?'Chargement de la pièce…':'';
 }
-function cabine(z){cabZ=z;const K=mods.K;if(!K)return;for(const g of[K.G,K.D]){g.position.y=z;g.updateMatrix();g.updateMatrixWorld(true)}for(const u of K.zu){for(const n of['bLo','bHi','bC'])u[n].value.y+=z-(K.z0||0)}K.mir.forEach(m=>{m.C.y+=z-(K.z0||0);m.P.y+=z-(K.z0||0)});K.z0=z;dirty=2}
+function cabine(z,q=asc){const K=mods[q.m];if(!K)return;for(const g of[K.G,K.D]){g.position.y=z;g.updateMatrix();g.updateMatrixWorld(true)}for(const u of K.zu){for(const n of['bLo','bHi','bC'])u[n].value.y+=z-(K.z0||0)}K.mir.forEach(m=>{m.C.y+=z-(K.z0||0);m.P.y+=z-(K.z0||0)});K.z0=z;dirty=2}
 
 /* ---------- ce qui est visible depuis ici ---------- */
 let visibles=new Set(),ici={m:'A',n:'',lv:1};const FR=new T.Frustum(),PM=new T.Matrix4(),BX=new T.Box3();
@@ -260,18 +255,19 @@ const VP=new T.Vector4();
 const cadre=(x,f)=>{// emprise de la baie à l'écran, réduite à celle de la baie d'avant
   let a=9,b=-9,c=9,d=-9;for(let i=0;i<8;i++){VP.set(x[i&1?3:0],x[i&2?5:2],-x[i&4?4:1],1).applyMatrix4(PM);if(VP.w<.05)return f;const u=VP.x/VP.w,v=VP.y/VP.w;a=Math.min(a,u);b=Math.max(b,u);c=Math.min(c,v);d=Math.max(d,v)}
   const r=[Math.max(a,f[0]),Math.min(b,f[1]),Math.max(c,f[2]),Math.min(d,f[3])];return r[0]<r[1]&&r[2]<r[3]?r:null};
-const TMP={};let bMat;function cachettes(V){// vantaux et cadres : visibles dès qu'une des deux pièces l'est ; un panneau sombre attend le vrai vantail
+const BR_=new T.Box3(new T.Vector3(21.2,.4,-11),new T.Vector3(25,3.6,-7.4));const TMP={};let bMat;function cachettes(V){// vantaux et cadres : visibles dès qu'une des deux pièces l'est ; un panneau sombre attend le vrai vantail
   for(const id in mods)for(const d of mods[id].D.children){const p=PT[d.userData.p];d.visible=p?p.m.some(m=>V.has(m)):V.has(id)}
-  for(const id in PT){const p=PT[id];if(id=='cab')continue;const faut=p.m.some(m=>V.has(m))&&!p.m.some(m=>mods[m]?.feuilles[id]);let t=TMP[id];if(!faut){if(t)t.visible=false;continue}
+  for(const id in PT){const p=PT[id];if(/cab$/.test(id))continue;const faut=p.m.some(m=>V.has(m))&&!p.m.some(m=>mods[m]?.feuilles[id]);let t=TMP[id];if(!faut){if(t)t.visible=false;continue}
     if(!t){bMat??=new T.MeshBasicMaterial({color:0x1a120c});const w=p.b-p.a,g=new T.BoxGeometry(p.ax?w:.05,p.h,p.ax?.05:w);t=TMP[id]=new T.Mesh(g,bMat);t.position.set(p.x,p.z+p.h/2,-p.y);scene.add(t)}t.visible=true}
 }
 function voir(){// de passage en passage, seulement si la baie est dans le champ et la porte ouverte
   FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
   const V=new Set([ici.m]);let front=[[ici.m,[-1.02,1.02,-1.02,1.02]]];
   for(let k=0;k<4&&front.length;k++){const nx=[];for(const[m,f]of front)for(const[a,b,x,id,vi]of META.pas){const o=a==m?b:b==m?a:null;if(!o||V.has(o)||!mods[o]||m=='A'&&x[2]-me.h>3&&!mods.Z)continue;
-      if(id){const p=PT[id];if(!(p.k>0||vi))continue;if(o=='K'&&asc.lv!=p.lv)continue}
+      if(id){const p=PT[id];if(!(p.k>0||vi))continue;if(p.A&&p.A.lv!=p.lv&&o==p.A.m)continue}
       BX.min.set(x[0]-.1,x[2],-x[4]-.1);BX.max.set(x[3]+.1,x[5],-x[1]+.1);const pr=BX.distanceToPoint(cam.position)<.6;if(!pr&&!FR.intersectsBox(BX))continue;const g=pr?f:cadre(x,f);if(!g||coarse&&k&&(g[1]-g[0])*(g[3]-g[2])<.012)continue;V.add(o);nx.push([o,g])}front=nx}
   if(mods.F&&ici.z&&ici.z.d&&/^[AR]$/.test(ici.m))V.add('F');
+  if(ici.m=='A'&&me.lv==1&&mods.Z&&!V.has('Z')&&FR.intersectsBox(BR_))V.add('Z');// la branche qui passe par la fente appartient au salon zen : elle reste là
   visibles=V;cachettes(V);for(const id in mods){const v=V.has(id);if(mods[id].G.visible!=v)mods[id].G.visible=v;if(v)mods[id].t=++horloge}
 }
 
@@ -291,8 +287,15 @@ const barre=(x,y)=>{for(const i in PT){const p=PT[i];if(p.lv!=me.lv||p.k>.55)con
 const ESC=[{x0:11.4,x1:14.1,y0:-.1,y1:1.55,xm:12.75,bas:0,haut:4},{x0:30,x1:33.6,y0:10.1,y1:11.25,xm:31.8,bas:0,haut:1}];
 function etageSuivant(x0){// dans un escalier, on change de niveau en traversant le palier intermédiaire
   for(const e of ESC)if(me.x>e.x0&&me.x<e.x1&&me.y<e.y1&&me.y>e.y0){if(x0<=e.xm&&me.x>e.xm&&me.lv<e.haut){me.lv++;chgNiv()}else if(x0>e.xm&&me.x<=e.xm&&me.lv>e.bas){me.lv--;chgNiv()}}}
-function pas(dx,dy){const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.05));let mv=false;
-  for(let i=0;i<n;i++){const x0=me.x,t=(a,b)=>libre(a,b)&&!barre(a,b)&&(me.x=a,me.y=b,mv=true),a=dx/n,b=dy/n;t(me.x+a,me.y+b)||(Math.abs(a)>1e-5&&t(me.x+a,me.y))||(Math.abs(b)>1e-5&&t(me.x,me.y+b));etageSuivant(x0)}return mv}
+let cote=1,evite=0;function pas(dx,dy){const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.05));let mv=false;
+  for(let i=0;i<n;i++){const x0=me.x,t=(a,b)=>libre(a,b)&&!barre(a,b)&&(me.x=a,me.y=b,mv=true),a=dx/n,b=dy/n,L=Math.hypot(a,b)||1,u=a/L,v=b/L,voie=(X,Y)=>[.1,.2,.3].every(e=>libre(X+u*e,Y+v*e));let ok=false;
+    if(evite<=0||voie(me.x,me.y))ok=t(me.x+a,me.y+b);
+    if(!ok&&evite<=0)for(const g of[.45,.8,1.15]){for(const s of[cote,-cote]){const c=Math.cos(g),q=Math.sin(g)*s,k=.35+.65*c;if(t(me.x+(a*c-b*q)*k,me.y+(a*q+b*c)*k)){cote=s;ok=true;break}}if(ok)break}
+    // un obstacle qu'on peut contourner (l'arbre, le bassin, un meuble) : on cherche le côté le plus court et on longe ; un mur plein arrête
+    if(!ok){let D_=9,S_=cote,Z_=0;const long=(s,z)=>{for(let d=.05;d<2.45;d+=.05){const r=Math.min(d,z),X=me.x-v*s*d-u*r,Y=me.y+u*s*d-v*r;if(!libre(X,Y)||barre(X,Y))return 9;if(voie(X,Y))return d}return 9};
+      for(const s of[cote,-cote]){for(const z of[0,.16]){const d=long(s,z);if(d<D_-.02){D_=d;S_=s;Z_=z}}if(evite>0&&D_<9)break}
+      if(D_<9){const w=L*(Z_?.6:.85);for(const r of Z_?[1,.5,0]:[0,.3,1])if(t(me.x-v*S_*w-u*w*r,me.y+u*S_*w-v*w*r)){ok=true;cote=S_;evite=12;break}}else evite=0}else evite--;
+    if(!ok)(Math.abs(a)>1e-5&&t(me.x+a,me.y))||(Math.abs(b)>1e-5&&t(me.x,me.y+b));etageSuivant(x0)}return mv}
 function chemin(x,y){
   const g=GR[me.lv],s=pres(me.x,me.y),D=new Float32Array(NX*NY).fill(1e9),pv=new Int32Array(NX*NY).fill(-1);D[s]=0;const bk=[[s]];
   for(let b=0;b<bk.length;b++)for(const k of bk[b]||[]){if(Math.floor(D[k]*4)<b)continue;const i=k%NX,j=Math.floor(k/NX);
@@ -303,25 +306,25 @@ function chemin(x,y){
 }
 let path=[];
 /* ---------- escalier et ascenseur ---------- */
-const asc={lv:0,go:null};
 function commandes(){const c=$('cmd'),z=ici.n;let h='';
-  if(z=='Ascenseur'&&!asc.go)h='<span>Ascenseur</span>'+NOMS.map((n,i)=>`<button data-a="${i}" ${i==me.lv?'disabled':''}>${n}</button>`).join('');
+  if(z=='Ascenseur'&&!enRoute())h='<span>Ascenseur</span>'+NOMS.map((n,i)=>`<button data-a="${i}" ${i==me.lv?'disabled':''}>${n}</button>`).join('');
   else if(/^Escalier/.test(z)){const e=ESC[z=='Escalier'?0:1];h='<span>'+z+'</span>'+(me.lv<e.haut?`<button data-e="1">Monter</button>`:'')+(me.lv>e.bas?`<button data-e="-1">Descendre</button>`:'')}
   if(c.dataset.h!=h){c.dataset.h=h;c.innerHTML=h;c.hidden=!h;$('hint').style.visibility=h?'hidden':''}}
 $('cmd').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a!=null)monterA(+b.dataset.a);else if(ici.n!='Escalier')path=+b.dataset.e>0?[[31.0,14.5],[31.0,10.75],[32.7,10.75],[32.7,14.5],[31.8,14.55]]:[[32.7,14.5],[32.7,10.75],[31.0,10.75],[31.0,14.5],[31.8,14.55]];else if(+b.dataset.e>0)path=[[12.8,6.95],[12.1,6.7],[12.1,.9],[13.4,.9],[13.4,6.75],[12.8,6.95]];else path=[[12.8,6.95],[13.4,6.7],[13.4,.9],[12.1,.9],[12.1,6.75],[12.8,6.95]];b.blur();dirty=2};
 const modAsc=l=>['M','A','A','C2','C3'][l];
-function monterA(l){if(asc.go||l==me.lv)return;path=[];asc.go={de:META.z[me.lv],a:META.z[l],l,t:0,T:1.2+Math.abs(META.z[l]-META.z[me.lv])/3.2,p:charger(modAsc(l)).then(()=>asc.go&&(asc.go.ok=1)).catch(()=>asc.go&&(asc.go.ok=1))};commandes()}
-function ascenseur(dt){const g=asc.go;if(!g)return;const p=PT['asc'+asc.lv];if(p.k>0||PT.cab.k>0){dirty=2;return}
-  g.t=Math.min(g.t+dt,g.ok?g.T:g.T*.8);const u=g.t/g.T,e=u*u*(3-2*u),z=g.de+(g.a-g.de)*e;me.h=z;cabine(z);dirty=2;if(u>=1){me.lv=asc.lv=g.l;asc.go=null;me.h=META.z[me.lv];chgNiv();toutSonder()}}
+function monterA(l){const q=ici.m=='K2'?ASC.bsc:asc;if(enRoute()||l==me.lv)return;path=[];q.go={de:META.z[me.lv],a:META.z[l],l,t:0,T:1.2+Math.abs(META.z[l]-META.z[me.lv])/3.2,p:charger(modAsc(l)).then(()=>q.go&&(q.go.ok=1)).catch(()=>q.go&&(q.go.ok=1))};commandes()}
+function ascenseur(dt){for(const q of LIFT)if(q.go)course(dt,q)}
+function course(dt,q){const g=q.go,p=PT[q.p+q.lv];if(p.k>0||PT[q.cab].k>0){dirty=2;return}
+  g.t=Math.min(g.t+dt,g.ok?g.T:g.T*.8);const u=g.t/g.T,e=u*u*(3-2*u),z=g.de+(g.a-g.de)*e;me.h=z;cabine(z,q);dirty=2;if(u>=1){me.lv=q.lv=g.l;q.go=null;me.h=META.z[me.lv];chgNiv();toutSonder()}}
 
 /* ---------- lieux ---------- */
 const A=(x,y,u,v)=>Math.atan2(-(u-x),v-y);
-const LX=[["Arrivée des bains", 0, 17.7, 8.9, 22.6, 5.4, -0.08, 1], ["Piscine", 0, 13.2, 15.9, 23, 21.5, -0.1], ["Onsen", 0, 29.0, 17.2, 34, 22.6, -0.14], ["Sauna", 0, 36.7, 21.7, 41, 22.7, -0.12], ["Hammam", 0, 36.7, 17.2, 41, 16.8, -0.1], ["Repos", 0, 35.0, 14.2, 41, 12, -0.1], ["Gym", 0, 10.6, 16.4, 3, 22.5, -0.08], ["Allées de jeux", 0, 14.3, 14.2, 3, 12.2, -0.1], ["Vestiaire femmes", 0, 20.1, 10.9, 18.4, 14.2, -0.06], ["Vestiaire hommes", 0, 26.7, 10.9, 28.4, 14.2, -0.06], ["Couloir des bains", 0, 26.6, 9, 41, 9, -0.05], ["Escalier des bains", 0, 31.0, 14.55, 31.0, 11, 0.12], ["Cuisine de préparation", 0, 10.6, 0.9, 2.5, 6.5, -0.08], ["Buanderie", 0, 29.0, 6.0, 27.4, 1, -0.12], ["Repos du staff", 0, 33.6, 3.1, 33, 0.4, -0.1], ["Arrivée", 1, 21, -15.4, 21, 4, 0.15], ["Lobby", 1, 21.6, 0.9, 24.0, 8.6, -0.02, 1], ["Réception", 1, 22.35, 3.1, 25.4, 6.4, -0.06], ["Salon du lobby", 1, 20.4, 3.4, 17.4, 1.3, -0.1], ["Salon zen", 1, 19.2, 11.3, 24.4, 18.6, -0.02], ["Salon creusé", 1, 27.95, 15.5, 22.6, 18.0, -0.02], ["Couloir", 1, 15.6, 8.7, 0, 8.7, -0.06], ["Bibliothèque", 1, 8.4, 13.7, 14.6, 20.4, -0.06], ["Salon d’écoute", 1, 10.4, 10.1, 7.5, 12.0, -0.12], ["Jardin du thé", 1, 5.0, 10.0, 5.4, 15, -0.12], ["Cérémonie du thé", 1, 6.5, 15.7, 3.0, 20.8, -0.1], ["Restaurant", 1, 9.5, 6.9, 5.0, 1.8, -0.12], ["Attente des soins", 1, 30.7, 15.7, 33.9, 23, -0.08], ["Massage 1", 1, 36.0, 23.3, 41, 20.4, -0.12], ["Massage 2", 1, 36.0, 18.9, 41, 16.2, -0.12], ["Salon de jeux", 1, 34.3, 13.6, 40.5, 11.6, -0.12], ["Projection", 1, 35.3, 7.1, 28.6, 3.2, -0.02], ["Terrasse du lac", 1, 21.3, 26.4, 24.6, 34, -0.06], ["Galerie de l’arbre", 2, 17.6, 8.9, 22.6, 2.8, -0.03, 1], ["Couloir", 2, 15.6, 9, 0, 9, -0.05], ["Petit salon", 2, 19.3, 10.7, 15.4, 12.7, -0.12], ["Buanderie des résidents", 2, 8.4, 10.8, 9.4, 13, -0.14], ["Casiers", 2, 33.6, 10.8, 32, 13, -0.08], ["Entrée privée", 2, 4.1, 10.5, 4.7, 13.2, -0.08], ["Suite 1", 2, 3.2, 17.4, 7.0, 23.4, -0.08], ["Suite 2", 2, 11.6, 17.4, 15.4, 23.4, -0.08], ["Suite 3", 2, 20.0, 17.4, 23.8, 23.4, -0.08], ["Suite 4", 2, 28.4, 17.4, 32.2, 23.4, -0.08], ["Suite 5", 2, 36.8, 17.4, 40.6, 23.4, -0.08], ["Suite 6", 2, 3.7, 5.2, 9.3, 0.8, -0.08], ["Suite 7", 2, 28.6, 5.2, 34.2, 0.8, -0.08], ["Palier", 3, 17.9, 7.2, 17.5, 3.0, -0.1, 1], ["Jardin zen", 3, 9.7, 7.2, 3.4, 2.2, -0.18], ["Couloir", 3, 13.6, 9, 34, 9, -0.04], ["Petit salon", 3, 17.4, 10.6, 16.2, 12.7, -0.14], ["Suite 8", 3, 3.2, 17.4, 7.0, 23.4, -0.08], ["Suite 9", 3, 11.6, 17.4, 15.4, 23.4, -0.08], ["Suite 10", 3, 20.0, 17.4, 23.8, 23.4, -0.08], ["Suite 11", 3, 28.4, 17.4, 32.2, 23.4, -0.08], ["Suite 12", 3, 36.8, 17.4, 40.6, 23.4, -0.08], ["Suite 13", 3, 28.6, 5.2, 34.2, 0.8, -0.08], ["Palier", 4, 17.9, 7.2, 17.5, 3.0, -0.1, 1], ["Couloir", 4, 11.0, 9, 30, 9, -0.04], ["Vue sur le jardin zen", 4, 2.6, 8.9, 4.6, 2, -0.42], ["Suite présidentielle 1", 4, 5.9, 19.6, 2.0, 23.4, -0.08], ["Suite présidentielle 2", 4, 36.6, 19.1, 32.6, 14.9, -0.06], ["Suite 14", 4, 20.5, 14.6, 22.9, 22.8, -0.08], ["Suite 15", 4, 28.6, 5.2, 34.2, 0.8, -0.08]];
+const LX=[["Foyer", 0, 17.8, 8.7, 22.4, 3.0, -0.06, 1], ["Cinéma", 0, 17.8, -0.2, 22.4, -7.0, -0.04], ["Salle d’écoute", 0, 15.3, -0.7, 13.7, -7.0, -0.1], ["Bowling", 0, 28.6, 4.9, 29.6, -5.0, -0.08], ["Barbier et coiffeur", 0, 10.6, 11.6, 15.2, 14.4, -0.08], ["Piscine", 0, 13.2, 15.9, 23, 21.5, -0.1], ["Onsen", 0, 29.0, 17.2, 34, 22.6, -0.14], ["Sauna", 0, 36.7, 21.7, 41, 22.7, -0.12], ["Hammam", 0, 36.7, 17.2, 41, 16.8, -0.1], ["Repos", 0, 35.0, 14.2, 41, 12, -0.1], ["Gym", 0, 10.6, 16.4, 3, 22.5, -0.08], ["Passage de la gym", 0, 8.4, 10.6, 8.5, 15, -0.04], ["Vestiaire femmes", 0, 20.1, 10.9, 18.4, 14.2, -0.06], ["Vestiaire hommes", 0, 26.7, 10.9, 28.4, 14.2, -0.06], ["Couloir", 0, 26.6, 9, 41, 9, -0.05], ["Caves privées", 0, 2.8, 12.6, 7, 12.7, -0.06], ["Escalier des bains", 0, 31.0, 14.55, 31.0, 11, 0.12], ["Cantine du staff", 0, 9.2, -4.2, 2.5, -6.6, -0.08], ["Vestiaire du staff", 0, 2.5, -2.7, 2.0, -0.3, -0.08], ["Buanderie du bâtiment", 0, 35.9, 0.9, 41.4, -1.2, -0.1], ["Local technique", 0, 35.8, -5.6, 41, -5.2, -0.04], ["Couloir du staff", 0, 34.4, 3.0, 34.4, -7, -0.04], ["Cuisine de préparation", 0, 10.6, 0.9, 2.5, 6.5, -0.08], ["Arrivée", 1, 21, -15.4, 21, 4, 0.15], ["Lobby", 1, 21.6, 0.9, 24.0, 8.6, -0.02, 1], ["Réception", 1, 22.35, 3.1, 25.4, 6.4, -0.06], ["Salon du lobby", 1, 20.4, 3.4, 17.4, 1.3, -0.1], ["Salon zen", 1, 19.2, 11.3, 24.4, 18.6, -0.02], ["Salon creusé", 1, 27.95, 15.5, 22.6, 18.0, -0.02], ["Couloir", 1, 15.6, 8.7, 0, 8.7, -0.06], ["Bibliothèque", 1, 8.4, 13.7, 14.6, 20.4, -0.06], ["Espace de travail", 1, 33.0, 7.0, 34.6, 1.5, -0.06], ["Salle de réunion", 1, 30.6, 4.8, 28.9, 7.0, -0.1], ["Toilettes femmes", 1, 9.75, 10.2, 11.2, 12.8, -0.05], ["Toilettes hommes", 1, 14.95, 10.2, 16.2, 12.8, -0.05], ["Toilettes PMR", 1, 13.25, 10.2, 13.5, 13, -0.12], ["Jardin du thé", 1, 5.0, 10.0, 5.4, 15, -0.12], ["Cérémonie du thé", 1, 6.5, 15.7, 3.0, 20.8, -0.1], ["Restaurant", 1, 9.5, 6.9, 5.0, 1.8, -0.12], ["Attente des soins", 1, 30.7, 15.7, 33.9, 23, -0.08], ["Massage 1", 1, 36.0, 23.3, 41, 20.4, -0.12], ["Massage 2", 1, 36.0, 18.9, 41, 16.2, -0.12], ["Salon de jeux", 1, 34.3, 13.6, 40.5, 11.6, -0.12], ["Terrasse du lac", 1, 21.3, 26.4, 24.6, 34, -0.06], ["Galerie de l’arbre", 2, 17.6, 8.9, 22.6, 2.8, -0.03, 1], ["Couloir", 2, 15.6, 9, 0, 9, -0.05], ["Suite 1", 2, 3.55, 17.7, 5.9, 23.2, -0.1], ["Suite 1, chambre et bain", 2, 6.95, 19.75, 2.0, 20.3, -0.05], ["Suite 1, bain", 2, 2.2, 18.0, 1.1, 23.4, -0.08], ["Suite 1, dressing", 2, 2.6, 14.3, 0.5, 13.2, -0.1], ["Suite 1, linge", 2, 2.2, 11.95, 1.0, 10.3, -0.18], ["Suite 1, entrée", 2, 4.1, 10.75, 7.6, 12.3, -0.08], ["Suite 2", 2, 11.95, 17.7, 14.3, 23.2, -0.1], ["Suite 3", 2, 20.35, 17.7, 22.700000000000003, 23.2, -0.1], ["Suite 4", 2, 28.750000000000004, 17.7, 31.1, 23.2, -0.1], ["Suite 5", 2, 37.15, 17.7, 39.5, 23.2, -0.1], ["Suite 6", 2, 4.9, 5.35, 3.0, 0.8, -0.08], ["Suite 6, chambre et bain", 2, 6.2, 3.75, 10.3, 3.4, -0.05], ["Suite 7", 2, 32.8, 5.4, 29.799999999999997, 0.6, -0.08], ["Suite 7, chambre et bain", 2, 34.9, 3.45, 40.8, 1.9, -0.08], ["Suite 7, dressing", 2, 34.2, 4.35, 35.5, 5.8, -0.1], ["Palier", 3, 17.9, 7.2, 17.5, 3.0, -0.1, 1], ["Jardin zen", 3, 9.7, 7.2, 3.4, 2.2, -0.18], ["Couloir", 3, 13.6, 9, 34, 9, -0.04], ["Suite 8", 3, 3.55, 17.7, 5.9, 23.2, -0.1], ["Suite 9", 3, 11.95, 17.7, 14.3, 23.2, -0.1], ["Suite 10", 3, 20.35, 17.7, 22.700000000000003, 23.2, -0.1], ["Suite 11", 3, 28.750000000000004, 17.7, 31.1, 23.2, -0.1], ["Suite 12", 3, 37.15, 17.7, 39.5, 23.2, -0.1], ["Suite 13", 3, 32.8, 5.4, 29.799999999999997, 0.6, -0.08], ["Palier", 4, 17.9, 7.2, 17.5, 3.0, -0.1, 1], ["Couloir", 4, 11.0, 9, 30, 9, -0.04], ["Vue sur le jardin zen", 4, 2.6, 8.9, 4.6, 2, -0.42], ["Grande suite 1", 4, 5.9, 19.6, 2.0, 23.4, -0.08], ["Bureau", 4, 6.75, 13.35, 1.2, 12.1, -0.1], ["Chambre et bain", 4, 12.9, 20.2, 16.6, 20.0, -0.05], ["Grand bain", 4, 15.2, 18.6, 16.4, 23.4, -0.08], ["Dressing", 4, 14.15, 13.9, 17.2, 12.0, -0.1], ["Patio", 4, 6.0, 16.6, 9.4, 16.8, -0.06], ["Grande suite 2", 4, 30.5, 19.6, 26.6, 23.4, -0.08], ["Suite 14", 4, 20.95, 17.7, 23.0, 23.2, -0.1], ["Suite 15", 4, 32.8, 5.4, 29.799999999999997, 0.6, -0.08]];
 function aller(s){// s : [nom, niveau, x, y, regarde x, regarde y, tangage]
   path=[];me.saut=1;$('fade').style.opacity=1;const z=zone(s[2],s[3],s[1]),m=z?z.m:'A';
   const t=setTimeout(()=>$('att').textContent='Chargement de '+s[0]+'…',500);
   Promise.all([charger(m),new Promise(r=>setTimeout(r,still?0:270))]).then(()=>{clearTimeout(t);$('att').textContent='';const l=s[1];let x=s[2],y=s[3];if(!libre(x,y,l)){const k=pres(x,y,null,l);x=cx(k%NX);y=cy(Math.floor(k/NX))}
-    for(const i in PT){PT[i].k=PT[i].want=0;PT[i].man=null;poserPorte(i)}asc.go=null;Object.assign(me,{x,y,lv:l,yaw:A(s[2],s[3],s[4],s[5]),pit:s[6]??-.05,saut:0});me.h=sol(x,y,l);chgNiv();situer();toutSonder();voisins();dirty=5;for(let i=0;i<3&&file.length;i++)sonde(...file.shift());$('fade').style.opacity=0},e=>{console.error(e);clearTimeout(t);me.saut=0;$('att').textContent='Cette pièce n’a pas pu se charger. Réessaie.';$('fade').style.opacity=0;setTimeout(()=>$('att').textContent='',3000)});
+    for(const i in PT){PT[i].k=PT[i].want=PT[i].ouvert?1:0;PT[i].man=null;poserPorte(i)}LIFT.forEach(q=>q.go=null);Object.assign(me,{x,y,lv:l,yaw:A(s[2],s[3],s[4],s[5]),pit:s[6]??-.05,saut:0});me.h=sol(x,y,l);chgNiv();situer();toutSonder();voisins();dirty=5;for(let i=0;i<3&&file.length;i++)sonde(...file.shift());$('fade').style.opacity=0},e=>{console.error(e);clearTimeout(t);me.saut=0;$('att').textContent='Cette pièce n’a pas pu se charger. Réessaie.';$('fade').style.opacity=0;setTimeout(()=>$('att').textContent='',3000)});
 }
 function situer(){const z=zone(me.x,me.y);if(z){ici={m:z.m,n:z.n,s:z.s,lv:me.lv,z}}}
 let vz='';function voisins(){// précharge ce qui touche la partie où l'on est
@@ -341,9 +344,9 @@ canvas.addEventListener('pointermove',e=>{if(!drag||e.pointerId!=drag.id)return;
 const up=e=>{if(!drag||e.pointerId!=drag.id)return;const d=drag;drag=null;if(e.type=='pointerup'&&d.m<8&&performance.now()-d.t<450)tap(d.sx,d.sy)};
 canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
 const ray=new T.Raycaster();
-function tap(x,y){hideHint();if(asc.go||me.saut)return;ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam);ray.far=40;const L=[];for(const m of visibles)for(const o of mods[m].meshes)if(!o.userData.piv&&!o.material.transparent)L.push(o);for(const m in mods)for(const d of mods[m].D.children)if(d.visible)L.push(...d.children);const h=ray.intersectObjects(L,false)[0];if(!h)return;
+function tap(x,y){hideHint();if(enRoute()||me.saut)return;ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam);ray.far=40;const L=[];for(const m of visibles)for(const o of mods[m].meshes)if(!o.userData.piv&&!o.material.transparent&&!/^(leaf|bark|voile|baleine)/.test(o.userData.n))L.push(o);for(const m in mods)for(const d of mods[m].D.children)if(d.visible)L.push(...d.children);const h=ray.intersectObjects(L,false)[0];if(!h)return;
   const p=h.object.userData.porte&&PT[h.object.userData.porte],qx=h.point.x,qy=-h.point.z;
-  if(p&&p.id!='cab'){if(p.verrou){$('att').textContent='Réservé au personnel';setTimeout(()=>$('att').textContent='',1600);return}
+  if(p&&!/cab$/.test(p.id)){if(p.verrou){$('att').textContent='Réservé au personnel';setTimeout(()=>$('att').textContent='',1600);return}
     if(h.distance<3.4&&p.k>.5){p.man=0;return}p.man=1;p.m.forEach(m=>charger(m).catch(()=>{}));if(h.distance>1.6){const s=p.ax?Math.sign(me.y-p.p):Math.sign(me.x-p.p);path=chemin(p.ax?p.x:p.p+s*.75,p.ax?p.p+s*.75:p.y)}dirty=2;return}
   const n=h.face.normal.clone().transformDirection(h.object.matrixWorld);if(Math.abs(h.point.y-me.h)>2.6)return;const f=Math.abs(n.y)>.5?0:.35;path=chemin(qx+n.x*f,qy-n.z*f);dirty=2}
 const joy=$('joy'),kn=joy.firstElementChild;
@@ -400,7 +403,7 @@ function sim(dt){
   portes(dt);ascenseur(dt);
   const f=(keys.f||0)-(keys.b||0)-J.y,s=(keys.sr||0)-(keys.sl||0)+J.x*.9,r=(keys.l||0)-(keys.r||0);
   if(r){me.yaw+=r*1.7*dt;dirty=2}
-  if(!asc.go&&!me.saut){
+  if(!enRoute()&&!me.saut){
     if(Math.hypot(f,s)>.05){const v=1.9*dt,c=Math.cos(me.yaw),n=Math.sin(me.yaw);if(pas((-n*f+c*s)*v,(c*f+n*s)*v))dirty=2}
     else if(path.length){let v=1.9*dt;while(path.length&&v>0){const[x,y]=path[0],d=Math.hypot(x-me.x,y-me.y),q=Math.min(d,v),nx=d>1e-6?me.x+(x-me.x)/d*q:x,ny=d>1e-6?me.y+(y-me.y)/d*q:y;if(barre(nx,ny))break;const x0=me.x;me.x=nx;me.y=ny;etageSuivant(x0);if(d<=v+1e-6){path.shift();v-=d}else{v=0;if(!drag&&d>.5){let a=Math.atan2(-(x-me.x),y-me.y)-me.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));me.yaw+=a*Math.min(1,dt*2.4)}}}dirty=2}
     const h=sol(me.x,me.y);if(Math.abs(h-me.h)>.0005){me.h+=(h-me.h)*Math.min(1,dt*(/^Escalier/.test(ici.n)?16:9));dirty=2}
@@ -431,12 +434,12 @@ async function start(){
     if(cible){const z=zone(cible[2],cible[3],cible[1]),m=z?z.m:'A',mo=(META.mods[m].mo*.75+1)*1e6;await charger(m,n=>prog(.12+.7*Math.min(1,n/mo)));prog(.88);$('lt').textContent='Mise en lumière';
       let x=cible[2],y=cible[3];if(!libre(x,y,cible[1])){const k=pres(x,y,null,cible[1]);x=cx(k%NX);y=cy(Math.floor(k/NX))}
       Object.assign(me,{x,y,lv:cible[1],yaw:A(cible[2],cible[3],cible[4],cible[5]),pit:cible[6]??-.05});me.h=sol(x,y,cible[1]);
-      setTimeout(()=>charger('K').then(()=>{cabine(META.z[asc.lv]);return charger('A')}).then(()=>{toutSonder();voisins()}).catch(()=>{}),900);
-    }else{await charger('A',n=>prog(.12+.7*Math.min(1,n/tot)));prog(.88);$('lt').textContent='Mise en lumière';await charger('K');if(META.mods.F)await charger('F').catch(()=>{});cabine(0);
+      setTimeout(()=>Promise.all([charger('K'),charger('K2')]).then(()=>{cabine(META.z[asc.lv]);cabine(META.z[ASC.bsc.lv],ASC.bsc);return charger('A')}).then(()=>{toutSonder();voisins()}).catch(()=>{}),900);
+    }else{await charger('A',n=>prog(.12+.7*Math.min(1,n/tot)));prog(.88);$('lt').textContent='Mise en lumière';await charger('K');await charger('K2');if(META.mods.F)await charger('F').catch(()=>{});cabine(0);cabine(0,ASC.bsc);
     me.yaw=A(21,-15.4,21,5)}
     situer();navig();size();situer();toutSonder();for(let i=0;i<5&&file.length;i++)sonde(...file.shift());for(const m in mods)for(const o of mods[m].meshes)if(o.material.isMeshStandardMaterial&&!o.material.envMap)o.material.envMap=DEFENV;
     prog(1);draw();const L=$('load');L.style.opacity=0;L.style.pointerEvents='none';setTimeout(()=>L.remove(),800);
-    self.__v={cam,me,aller,commandes,draw,sim,charger,mods,PT,META,LX,libre,pres,chemin,zone,sol,GR,NX,NY,cx,cy,asc,monterA,setMix,ambiance,poserPorte,voir,situer,sonde,file,toutSonder,visibles:()=>visibles,ici:()=>ici,R,scene,path:()=>path,setPath:p=>path=p,pas,
+    self.__v={cam,me,aller,commandes,draw,sim,charger,mods,PT,META,LX,libre,pres,chemin,zone,sol,GR,NX,NY,cx,cy,asc,ASC,monterA,setMix,ambiance,poserPorte,voir,situer,sonde,file,toutSonder,visibles:()=>visibles,ici:()=>ici,R,scene,path:()=>path,setPath:p=>path=p,pas,
       async spot(i,k){const s=LX[i],z=zone(s[2],s[3],s[1]);await charger(z.m);ambiance(k);setMix(k);let[x,y]=[s[2],s[3]];if(!libre(x,y,s[1])){const q=pres(x,y,null,s[1]);x=cx(q%NX);y=cy(Math.floor(q/NX))}Object.assign(me,{x,y,lv:s[1],yaw:A(s[2],s[3],s[4],s[5]),pit:s[6]??-.05,saut:0});me.h=sol(x,y,s[1]);situer();toutSonder();while(file.length)sonde(...file.shift());draw();$('rm').textContent=ici.s||ici.n}};
     if(!self.__manual)requestAnimationFrame(loop);
   }catch(e){console.error(e);$('lt').textContent='La visite n’a pas pu se charger. Recharge la page, ou mets ton navigateur à jour.'}
