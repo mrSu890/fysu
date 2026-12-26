@@ -236,8 +236,8 @@
     "vec3 li(vec3 P,vec3 N){vec3 s=vec3(0.);for(int i=0;i<uL;i++){vec2 a=uS[i].xy,b=uS[i].zw,d=b-a;float t=clamp(dot(P.xy-a,d)/max(dot(d,d),1e-5),0.,1.);vec2 v=P.xy-(a+d*t);float l=length(v);" +
     "float f=dot(uN[i],uN[i])<.5?1.:smoothstep(-.02,.25*uK,dot(v,uN[i])+.02);float g=N.z>.5?1.:clamp(.35-.65*dot(normalize(v+1e-4),N.xy),0.,1.);s+=uC[i].rgb*uC[i].a*f*g*exp(-l/uK*1.15);}return s/(1.+.5*max(s.r,max(s.g,s.b)));}\n";
   var FS_F = "#version 300 es\nprecision highp float;in vec3 vN,vP;in vec2 vK;out vec4 o;uniform float uFill,uShade,uDark,uA,uK;uniform vec3 uD;" + LIGHT +
-    "void main(){float k=vK.x;if((k>4.5&&k<5.5||k>5.5&&vN.z<.5)&&dot(vN,uD)>-.001)discard;vec3 pa=vec3(.929,.914,.882),bl=vec3(.075,.078,.068);" +
-    "float t=vN.z>.5?1.:(abs(vN.x)>abs(vN.y)?.62:.80);if(k<.5)t=1.;float s=mix(1.,t,uShade);vec3 c=pa*s;vec3 dk=vec3(.165,.168,.150)*(vN.z>.5?(k<.5?1.:(k>5.5?.8:1.45)):(abs(vN.x)>abs(vN.y)?.92:1.15));" +
+    "void main(){float k=vK.x;if((k>4.5&&k<5.5||k>5.5&&vN.z<.5)&&dot(vN,uD)>-.001)discard;vec3 pa=vec3(.93,.93,.925),bl=vec3(.07,.07,.07);" +
+    "float t=vN.z>.5?1.:(abs(vN.x)>abs(vN.y)?.62:.80);if(k<.5)t=1.;float s=mix(1.,t,uShade);vec3 c=pa*s;vec3 dk=vec3(.165,.165,.162)*(vN.z>.5?(k<.5?1.:(k>5.5?.8:1.45)):(abs(vN.x)>abs(vN.y)?.92:1.15));" +
     "c=mix(c,dk+li(vP,vN)*(k<.5?.62:.5),uDark);" +
     "if(k>1.5&&k<2.5){float f=uFill;c=mix(pa,mix(vec3(.72),bl,smoothstep(.45,1.,f)),smoothstep(0.,.4,f));c=mix(c,bl,uDark);}o=vec4(c*uA,uA);}";
   var VS_E = COMMON + "uniform vec2 uPx;uniform float uW,uDrW,uDrF,uDrS;layout(location=0) in vec3 a;layout(location=1) in vec3 b;layout(location=2) in vec3 t;layout(location=3) in vec2 g;layout(location=4) in vec2 c;out float vA;\n" +
@@ -293,6 +293,7 @@
       var rc = bb(S.lv.map(function (L) { return windowOf(L.box, S.one ? H * Math.max(up, tilt) : H * up, b, (S.one ? .08 : .3) * tilt); }), oc);
       var sc = fit(rc, mix(S.one ? .74 : (mode === "l" ? .9 : .88), mode === "l" ? .97 : .96, tilt)), cx = (rc[0] + rc[2]) / 2, cy = (rc[1] + rc[3]) / 2;
       var V = [cx, cy, 2 * sc / W, 2 * sc / Hh];
+      self.at = function (x, y, z, i) { var o = oc[i || 0]; return [(1 + (x * b.r[0] + y * b.r[1] + z * b.r[2] + o[0] - cx) * V[2]) / 2 * W, (1 - (x * b.u[0] + y * b.u[1] + z * b.u[2] + o[1] - cy) * V[3]) / 2 * Hh]; };
       var drW = li(.02, .15, p), fill = li(.15, .21, p), drF = S.one ? li(.04, .37, p) : li(.20, .40, p), riseW = up, rise = li(.47, .66, p), shade = ss(.60, .69, p), dark = ss(.68, .74, p), lights = li(.725, .84, p);
 
       gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -324,8 +325,8 @@
 
   /* ---------- lien avec la présentation ---------- */
   var slides = Array.prototype.slice.call(document.querySelectorAll(".slide.draw")), all = Array.prototype.slice.call(document.querySelectorAll(".slide"));
-  if (!slides.length) return;
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!slides.length) return page();
   var st = slides.map(function (s) { return { el: s, k: all.indexOf(s), sc: null, p: -1, t: 0, on: 0, bad: false }; });
   function ensure(o) {
     if (o.sc || o.bad || o.lost) return;
@@ -358,4 +359,36 @@
   }
   requestAnimationFrame(loop);
   window.PLANS.st = st;
+
+  /* ---------- pages qui défilent normalement (residencies/page.js) ----------
+     .scrub : le plan avance avec le défilement. Les autres se dessinent seuls en quelques secondes, dès qu'on les voit. */
+  function page() {
+    // un niveau seul : BAT:2 = troisième niveau du bâtiment
+    Object.keys(SPACES).forEach(function (k) { var S = SPACES[k]; if (S.lv.length > 1) S.lv.forEach(function (L, i) { SPACES[k + ":" + i] = { lv: [L], K: S.K, p: { az: -30, el: 56 }, l: { az: -30, el: 56 } }; }); });
+    var P = Array.prototype.slice.call(document.querySelectorAll("[data-plan]")).map(function (e) {
+      var o = { el: e, sc: null, p: -1, t: 0, on: 0, scrub: e.classList.contains("scrub"), pts: Array.prototype.slice.call(e.querySelectorAll("i[data-x]")) };
+      e.addEventListener("rejouer", function () { o.t = 0; o.p = -1; e.classList.remove("fini"); }); return o;
+    });
+    if (!P.length) return;
+    window.addEventListener("resize", function () { P.forEach(function (o) { if (o.sc && o.sc.moved()) o.sc.layout(); }); });
+    var last = 0;
+    requestAnimationFrame(function tour(now) {
+      requestAnimationFrame(tour);
+      var dt = Math.min(.05, (now - last) / 1000), H = window.innerHeight; last = now;
+      P.forEach(function (o) {
+        var e = o.el, r = e.getBoundingClientRect(), vis = r.width > 0 && getComputedStyle(e).visibility !== "hidden" && r.bottom > 0 && r.top < H;
+        if (!vis) { if (o.sc && (r.width === 0 || r.bottom < -2 * H || r.top > 3 * H || !o.scrub && (o.away = (o.away || 0) + dt) > 4)) { drop(o); o.away = 0; } return; }
+        o.away = 0; ensure(o); if (!o.sc) return;
+        if (o.sc.moved()) o.sc.layout();
+        var was = o.p, on = o.on, goal;
+        if (o.scrub) { goal = reduce ? 1 : Math.max(0, Math.min(1, -(r.top - 52) / Math.max(1, r.height - H))); o.on = Math.min(1, o.on + dt / 1.1); if (o.p < 0) o.p = goal; var d = goal - o.p; o.p = Math.abs(d) < .0004 ? goal : o.p + d * (1 - Math.exp(-dt * 11)); }
+        else { if (r.top < H * .72 && r.bottom > H * .28) o.t += dt; o.on = Math.min(1, o.t / .8); var x = Math.max(0, Math.min(1, (o.t - .5) / 5.2)); o.p = reduce ? 1 : x; if (reduce) o.on = 1; }
+        if (o.p !== was || o.on !== on || o.sc.dirty) {
+          o.sc.draw(o.p, o.on);
+          if (o.pts.length && o.p > .7) { o.pts.forEach(function (q) { var a = o.sc.at(+q.getAttribute("data-x"), +q.getAttribute("data-y"), .4); q.style.transform = "translate(" + a[0].toFixed(1) + "px," + a[1].toFixed(1) + "px)"; }); e.classList.toggle("fini", o.p > .99); }
+        }
+      });
+    });
+    window.PLANS.st = P;
+  }
 })();
