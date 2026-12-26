@@ -6,11 +6,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter+Tight:wght@300;400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#22231f;--ink:#f1f0ea;--soft:rgba(241,240,234,.72);--line:rgba(241,240,234,.2);--cel:#a9cdbd}
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--soft:rgba(255,255,255,.7);--line:rgba(255,255,255,.2);--cel:#a9cdbd}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:300 17px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-weight:800;line-height:1;letter-spacing:-.03em;margin:0}h3{font-weight:600;font-size:19px;line-height:1.25;margin:0}
-p{margin:0;max-width:56ch}img{display:block;width:100%;height:auto;background:#191a17}
+h1,h2{font-weight:600;line-height:1;letter-spacing:-.03em;margin:0}h3{font-weight:600;font-size:19px;line-height:1.25;margin:0}
+p{margin:0;max-width:56ch}img{display:block;width:100%;height:auto;background:#141414}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}a{color:inherit}
 :focus-visible{outline:2px solid var(--cel);outline-offset:3px}[hidden]{display:none!important}
 .w{max-width:1240px;margin:auto;padding:0 20px}
@@ -20,12 +20,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .fyback{position:fixed;z-index:5;top:calc(10px + env(safe-area-inset-top));left:12px;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:99px;background:rgba(20,21,18,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(241,240,234,.25);font:400 11px "DM Mono",monospace;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:#f1f0ea}
 .hero{position:relative;height:min(100svh,980px);min-height:560px;overflow:hidden}
 .hero img{position:absolute;inset:0;height:100%;object-fit:cover;object-position:62% 50%}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(24,25,22,.9))}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.9))}
 .hero div{position:absolute;z-index:1;left:20px;right:20px;bottom:calc(34px + env(safe-area-inset-bottom));max-width:1200px;margin:auto}
 .hero h1{font-size:clamp(52px,11vw,120px)}.hero p{margin-top:14px;font-size:18px}
 .hero nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-top:20px}.hero nav a{min-height:44px;display:flex;align-items:center;font-weight:600;text-underline-offset:6px;text-decoration-thickness:1px}
 </style>
-<a class="fyback" href="/fygrances-vision#23">&larr; FY&rsquo;grances</a><header class="hero"><img src="r/m1_ensemble.jpg" alt="Îlot FYSU dans un centre commercial : comptoir en bois brûlé, mur d’enduit taupe et niche en verre céladon"><div><h1>Stands FYSU</h1><p>Un même meuble en trois tailles, de l’étagère au mur à la petite boutique.</p><nav><a href="#etagere">Étagère, 1,20 m</a><a href="#ilot">Îlot, 8 m²</a><a href="#boutique">Boutique, 30 m²</a></nav></div></header>
+<a class="fyback" href="/fygrances-vision#stands">&larr; FY&rsquo;grances</a><header class="hero"><img src="r/m1_ensemble.jpg" alt="Îlot FYSU dans un centre commercial : comptoir en bois brûlé, mur d’enduit taupe et niche en verre céladon"><div><h1>Stands FYSU</h1><p>Un même meuble en trois tailles, de l’étagère au mur à la petite boutique.</p><nav><a href="#etagere">Étagère, 1,20 m</a><a href="#ilot">Îlot, 8 m²</a><a href="#boutique">Boutique, 30 m²</a></nav></div></header>
 <style>
 #fil{padding:110px 0 30px}#fil h2{font-size:clamp(34px,6vw,60px);max-width:14ch}#fil p{margin-top:22px;color:var(--soft)}
 #fil svg{width:100%;height:auto;display:block;margin-top:44px;overflow:visible}#fil text{fill:var(--ink);font:400 15px "Inter Tight",sans-serif}#fil .m{font:13px "DM Mono",monospace;fill:var(--soft)}
@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <section id="fil"><div class="w"><h2>Le comptoir reprend le flacon, dix fois plus grand</h2><p>Le pied, la gorge et le corps du 100 ml donnent le profil de tous les meubles. Le bouchon devient la lampe kiban. Pour un nouveau lieu, on change la longueur, jamais le dessin.</p><div id="prof"></div></div></section>
 <style>
 .st{padding:100px 0 0}.st h2{font-size:clamp(46px,9vw,92px)}.st .in{margin:18px 0 34px;color:var(--soft)}
-.big{position:relative}.big>img{cursor:zoom-in}.go{display:inline-flex;align-items:center;min-height:56px;padding:0 28px;margin:22px 0 0;background:var(--ink);color:#1b1c18;font-weight:600}
+.big{position:relative}.big>img{cursor:zoom-in}.go{display:inline-flex;align-items:center;min-height:56px;padding:0 28px;margin:22px 0 0;background:var(--ink);color:#000;font-weight:600}
 .gal{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;margin-top:46px}.gal button{display:block;overflow:hidden;cursor:zoom-in;text-align:left}.gal button{grid-column:span 12}
 .gal img{height:100%;object-fit:cover}
 @media(min-width:800px){.gal .l{grid-column:span 7}.gal .h{grid-column:span 5}.gal button:last-child:nth-child(odd){grid-column:span 12}.gal{gap:16px}}
@@ -53,7 +53,7 @@ dl{margin:44px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min
 </dl></div></section>
 <footer id="fin"><div class="w"><p>Avant-projet. Les dimensions viennent de la 3D. La structure, l’électricité, la sécurité incendie et l’accessibilité sont à valider avec le fabricant et chaque lieu. Le mall, l’aéroport et la parfumerie autour des stands sont imaginaires.</p></div></footer>
 <style>
-#lb{position:fixed;inset:0;z-index:20;background:#141512}#lb .s{height:100%;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}#lb .s::-webkit-scrollbar{display:none}#lb figure{flex:0 0 100%;height:100%;margin:0;scroll-snap-align:center;display:grid;place-items:center;padding:64px 0 76px}#lb img{width:100%;height:100%;object-fit:contain;background:none}
+#lb{position:fixed;inset:0;z-index:20;background:#000}#lb .s{height:100%;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}#lb .s::-webkit-scrollbar{display:none}#lb figure{flex:0 0 100%;height:100%;margin:0;scroll-snap-align:center;display:grid;place-items:center;padding:64px 0 76px}#lb img{width:100%;height:100%;object-fit:contain;background:none}
 #lb button{position:absolute;min-height:48px;min-width:48px;padding:0 20px;z-index:1}#lx{right:0;top:env(safe-area-inset-top)}#lp{left:0;bottom:calc(10px + env(safe-area-inset-bottom))}#ln{right:0;bottom:calc(10px + env(safe-area-inset-bottom))}
 #visite{position:fixed;inset:0;z-index:30;background:#0e0f0d;overflow:hidden}#c3{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
 #voile{position:absolute;inset:0;background:#0e0f0d;opacity:0;pointer-events:none;transition:opacity .25s}

@@ -4,37 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#22231f">
+<meta name="theme-color" content="#ffffff">
 <title>FYSU Residencies</title>
+<meta name="description" content="Deux résidences au bord d’un lac.">
 <meta property="og:title" content="FYSU Residencies">
-<meta property="og:image" content="/residencies/p/res-arrivee.jpg">
-<link rel="preload" as="image" href="/residencies/p/res-arrivee.jpg">
+<meta property="og:image" content="/residencies/p/lac-facade.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;600;800&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/residencies/deck.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/residencies/page.css">
 </head>
-<body>
-<header class="choix-h"><img src="/residencies/fysu-white.png" alt="FYSU"><p class="mono">Quelle résidence&nbsp;?</p></header>
-<main class="choix" id="choix">
-  <a href="/residencies/fysu"><div class="show" aria-hidden="true"><img src="/residencies/p/res-arrivee.jpg" alt="" style="object-position:50% 78%"><img data-src="/residencies/p/res-lac.jpg" alt="" style="object-position:70% 50%"><img data-src="/residencies/p/res-zen.jpg" alt=""><img data-src="/residencies/p/res-jzen.jpg" alt=""></div>
-    <span class="t"><span class="mono">17 suites · 5 niveaux</span><h2>Résidence FYSU</h2><span class="enter sm">Découvrir <span aria-hidden="true">&rarr;</span></span></span></a>
-  <a href="/residencies/maison-du-lac"><div class="show" aria-hidden="true"><img src="/residencies/p/maison-allee-soir.jpg" alt=""><img data-src="/residencies/p/maison-terrasse.jpg" alt=""><img data-src="/residencies/p/maison-jardin.jpg" alt=""><img data-src="/residencies/p/maison-salon.jpg" alt=""></div>
-    <span class="t"><span class="mono">Une maison · 3 niveaux</span><h2>Maison du lac</h2><span class="enter sm">Découvrir <span aria-hidden="true">&rarr;</span></span></span></a>
-</main>
-<script>
-(function () {
-  var c = document.getElementById("choix"), S = [].map.call(c.querySelectorAll(".show"), function (s) { var im = s.querySelectorAll("img"); im[0].classList.add("a"); return { im: im, k: 0 }; }), t = 0;
-  requestAnimationFrame(function () { requestAnimationFrame(function () { c.classList.add("on"); }); });
-  // les deux moitiés changent à tour de rôle
-  function pret(x) { if (x.dataset.src) { x.src = x.dataset.src; delete x.dataset.src; } return x.complete && x.naturalWidth; }
-  setTimeout(function () { S.forEach(function (s) { pret(s.im[1]); }); }, 700);
-  setInterval(function () {
-    if (document.hidden) return;
-    var s = S[t++ % 2], q = (s.k + 1) % s.im.length; if (!pret(s.im[q])) return;
-    s.im[s.k].classList.remove("a"); s.im[q].classList.add("a"); s.k = q; pret(s.im[(q + 1) % s.im.length]);
-  }, 1900);
-})();
-</script>
+<body class="blanc">
+<header class="top"><div><span class="lg"><img src="/residencies/fysu-white.png" alt="FYSU"></span></div></header>
+<div class="w" style="padding-top:clamp(20px,3vw,40px)"><h1>Résidences</h1></div><main class="w choix"><a href="/residencies/fysu"><div class="im"><img src="/residencies/p/res-arrivee-jour.jpg" alt="Résidence FYSU"></div><h2>Résidence FYSU</h2><p>Un immeuble de suites à habiter quelques jours ou quelques semaines, avec des bains, un restaurant, une bibliothèque et un cinéma.</p><dl class="chiffres"><div><dt>intérieurs</dt><dd>4 900 m²</dd></div><div><dt>suites</dt><dd>17</dd></div><div><dt>niveaux</dt><dd>5</dd></div></dl></a><a href="/residencies/maison-du-lac"><div class="im"><img src="/residencies/p/lac-facade.jpg" alt="Maison du lac"></div><h2>Maison du lac</h2><p>Une maison entière en terre cuite, autour d’un jardin intérieur, avec piscine, sauna et cinéma.</p><dl class="chiffres"><div><dt>intérieurs</dt><dd>1 090 m²</dd></div><div><dt>chambres</dt><dd>4</dd></div><div><dt>niveaux</dt><dd>3</dd></div></dl></a></main><footer class="w pied">Avant-projets. Les surfaces sont mesurées sur les modèles 3D.</footer>
+<script src="/residencies/page.js"></script>
 </body>
 </html>

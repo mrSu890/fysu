@@ -57,7 +57,7 @@
       if (track.animate && !reduce) track.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-out" });
     } else place(0, true);
     slides.forEach(function (s, j) { s.classList.toggle("on", j === i); });
-    pret(i); document.body.classList.toggle("nu", slides[i].classList.contains("cover"));
+    pret(i); document.body.classList.toggle("nu", slides[i].classList.contains("cover")); document.body.classList.toggle("blanc", slides[i].classList.contains("blanc"));
     count.textContent = pad(i + 1) + " / " + pad(n);
     prev.disabled = i === 0; next.disabled = i === n - 1;
     try { history.replaceState(null, "", i ? "#" + (slides[i].getAttribute("data-id") || i + 1) : location.pathname); } catch (e) {}
