@@ -5,7 +5,7 @@
   var $ = function (s, r) { return [].slice.call((r || D).querySelectorAll(s)); }, cl = function (x, a, b) { return Math.max(a === undefined ? 0 : a, Math.min(b === undefined ? 1 : b, x)); }, mix = function (a, b, t) { return a + (b - a) * t; }, ss = function (a, b, x) { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 
   /* ---------- les transitions ---------- */
-  var MODE = { fondu: 0, nuit: 1, fentes: 2, ombrelle: 3, onde: 4, brume: 5, gouttes: 6, soie: 7, portes: 8, verre: 9, vent: 10 };
+  var MODE = { fondu: 0, nuit: 1, fentes: 2, ombrelle: 3, onde: 4, brume: 5, gouttes: 6, soie: 7, portes: 8, verre: 9, vent: 10, approche: 11 };
   var VS = "attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}";
   var FS = "precision highp float;varying vec2 v;uniform sampler2D tA,tB;uniform vec4 cA,cB;uniform vec2 R,C;uniform float p,T;uniform int M;" +
     "vec3 A(vec2 u){return texture2D(tA,clamp(u,0.,1.)*cA.xy+cA.zw).rgb;}vec3 B(vec2 u){return texture2D(tB,clamp(u,0.,1.)*cB.xy+cB.zw).rgb;}" +
@@ -37,6 +37,8 @@
     "else if(M==9){float w=.46,x=mix(-w-.02,1.02,p*p*(3.-2.*p)),l=u.x-x;if(l<0.)c=B(u);else if(l>w)c=A(u);else{float k=fract(l*R.x/m*22.)-.5;vec2 o=vec2(k*.03,0.);float t=smoothstep(.0,1.,1.-l/w);vec3 a=mix(bA(u+o,.05),bB(u+o,.05),step(.5,1.-l/w)*0.+t);c=mix(a,vec3(.66,.82,.74)*(.72+.45*L(a)),.62)*(1.+k*.10);float ed=min(l,w-l)*R.x;c=mix(vec3(.05,.06,.055),c,smoothstep(3.,5.,ed));float hd=step(abs(l-w+.05*m/R.x*2.),1.6/R.x)*step(abs(u.y-.5),.09);c=mix(c,vec3(.12),hd);}}" +
     // le paysage qui défile
     "else if(M==10){float s=sin(p*3.1416),r=.55*s*s;vec3 a=vec3(0.);float t=smoothstep(.28,.72,p+(.12*(n(vec2(u.y*14.,2.))-.5)));for(int i=0;i<18;i++){float k=(float(i)+h(u*R*.37))/18.-.5;float x=u.x+k*r;a+=mix(A(vec2(x+p*.25,u.y)),B(vec2(x-(1.-p)*.25,u.y)),t);}c=a/18.;}" +
+    // on s'approche : le regard avance vers un point, la photo suivante s'ouvre depuis ce point
+    "else if(M==11){float e=p*p*(3.-2.*p),s=sin(p*3.1416),t=smoothstep(.30,.78,p-.22*length(q)+.10);vec3 a=vec3(0.),b=vec3(0.);for(int i=0;i<12;i++){float k=(float(i)+h(u*R*.37))/12.;a+=A(z(u,1.+1.9*e+k*.34*s));b+=B(z(u,mix(.66,1.,e)+k*.16*s*(1.-p)));}c=mix(a,b,t)/12.;}" +
     "else c=mix(A(u),B(u),smoothstep(0.,1.,p));gl_FragColor=vec4(c,1.);}";
   var G = (function () {
     var cv = D.createElement("canvas"), gl, tex = {}, u = {}, ok = false, host = null, ordre = [];
