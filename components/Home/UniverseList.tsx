@@ -6,6 +6,7 @@ import { useLocale } from "next-intl";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { useBackLayer } from "@/lib/nav"
+import SectionTitle from "@/components/SectionTitle"
 
 /* ====================================================================
    « DISCOVER THE UNIVERSE » (bas de l'accueil)
@@ -73,9 +74,9 @@ export default function UniverseList({ items }: { items?: Universe[] | null }) {
   }, [open]);
 
   return (
-    <section aria-label={TITLE[lang] ?? TITLE.en} className="mx-auto w-[88vw] max-w-[1080px] pb-28 pt-4 sm:pb-40">
+    <section data-nav={TITLE[lang] ?? TITLE.en} aria-label={TITLE[lang] ?? TITLE.en} className="mx-auto w-[88vw] max-w-[1080px] pb-28 pt-4 sm:pb-40">
       <div className="flex items-end justify-between border-b border-foreground/20 pb-4">
-        <h2 className="text-[22px] font-light tracking-tight sm:text-[28px]">{TITLE[lang] ?? TITLE.en}</h2>
+        <SectionTitle line={false} className="text-[clamp(38px,5.6vw,80px)] font-semibold leading-none tracking-[-0.05em]">{TITLE[lang] ?? TITLE.en}</SectionTitle>
       </div>
 
       <LayoutGroup>
@@ -95,7 +96,7 @@ export default function UniverseList({ items }: { items?: Universe[] | null }) {
                     <Media src={u.image} className="absolute inset-0 h-full w-full" />
                   </motion.div>
                 )}
-                <span className="min-w-0 flex-1 truncate text-[15px] font-light tracking-tight sm:text-[17px]">{u.label}</span>
+                <span className="min-w-0 flex-1 truncate text-[clamp(22px,2.6vw,34px)] font-medium leading-[1.15] tracking-[-0.035em]">{u.label}</span>
                 {u.text && <span className="hidden min-w-0 flex-1 truncate text-[13px] font-light text-foreground/65 md:block">{u.text}</span>}
                 <span aria-hidden="true" className="shrink-0 pr-1 text-foreground/58 transition-transform duration-300 group-hover:translate-x-1">→</span>
               </button>
@@ -133,7 +134,7 @@ export default function UniverseList({ items }: { items?: Universe[] | null }) {
                   exit={{ opacity: 0, transition: { duration: 0.12 } }}
                 >
                   <div>
-                    <h3 className="text-[26px] font-light leading-[1.05] tracking-tight">{cur.label}</h3>
+                    <h3 className="text-[clamp(32px,4vw,48px)] font-semibold leading-[1] tracking-[-0.045em]">{cur.label}</h3>
                     {cur.text && <p className="mt-4 max-w-[36ch] text-[13px] font-light leading-relaxed text-foreground/70">{cur.text}</p>}
                   </div>
                   <Link href={cur.href} className="font-info mt-6 w-fit text-[12px] lowercase tracking-[0.08em] text-foreground/72 transition-colors hover:text-foreground">

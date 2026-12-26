@@ -52,8 +52,8 @@ const Footer: React.FC = () => {
       <footer
         className={
           isWave
-            ? "relative liquid-glass px-6 py-10 text-sm md:text-base font-dior"
-            : "relative bg-[#154733] text-white px-6 py-10 text-sm md:text-base font-dior"
+            ? "relative liquid-glass px-6 pb-[calc(110px+env(safe-area-inset-bottom))] pt-10 text-sm md:text-base font-dior"
+            : "relative bg-[#154733] text-white px-6 pb-[calc(110px+env(safe-area-inset-bottom))] pt-10 text-sm md:text-base font-dior"
         }
         style={isWave ? WAVE_GLASS : undefined}
       >

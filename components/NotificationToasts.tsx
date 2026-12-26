@@ -507,7 +507,7 @@ export default function NotificationToasts() {
       </AnimatePresence>
 
       {/* BAS : gris clair */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-40 flex justify-end px-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-40 flex justify-end px-4">
         <AnimatePresence>
           {toast === "shipping" && (
             <ToastCard

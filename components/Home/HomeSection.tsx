@@ -54,12 +54,12 @@ export default function HomeSection({
   if (!products.length) return null;
 
   return (
-       <section className={`relative top-6 mx-auto w-11/12 sm:mb-24 ${index === 1 ? "mt-20 sm:mt-28" : ""}`}>
+       <section data-nav={title || undefined} className={`relative top-6 mx-auto w-11/12 sm:mb-24 ${index === 1 ? "mt-20 sm:mt-28" : ""}`}>
       <Fold
         label={title}
         meta={`( ${String(products.length).padStart(2, "0")} )`}
         header={
-          <SectionTitle lineAbove className="text-[28px] font-extrabold leading-none tracking-[-0.045em] sm:text-[44px]">{title}</SectionTitle>
+          <SectionTitle lineAbove className="text-[clamp(38px,5.6vw,80px)] font-semibold leading-none tracking-[-0.05em]">{title}</SectionTitle>
         }
       >
         {/* vue à plat / modèle (et homme / femme), valable pour tout le site */}

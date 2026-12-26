@@ -1,277 +1,305 @@
 "use client";
 
 import { sectionTexts } from "@/lib/rayonsCopy";
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import {
-  motion,
-  AnimatePresence,
-  animate,
-  useMotionValue,
-} from "framer-motion";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
+import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowLeft, Search, ShoppingBag, UserRound } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useBrandPage } from "@/lib/useBrandPage";
 import { usePopupClaim } from "@/lib/popups";
-import { ChevronDown, ArrowUpRight, UserRound, ShoppingBag, Search } from "lucide-react";
-import Image from "next/image";
-import CartDrawer from "./CartDrawer";
 import { useCart } from "@/context/CartContext";
-import { useLocale, useTranslations } from "next-intl";
-import LocaleSwitcher from "./LocaleSwitcher";
-import CroppedLogo from "./CroppedLogo";
 import { useMusicCopy } from "@/lib/musicCopy";
 import { gamesCopyFor } from "@/lib/games";
+import { gateCopy } from "@/lib/boutiqueCopy";
+import { boutiqueAhead } from "@/lib/boutiqueAhead";
+import { useBackLayer } from "@/lib/nav";
+import { useNavAction } from "@/lib/navBar";
+import { haptic } from "@/lib/haptics";
+import CartDrawer from "./CartDrawer";
+import LocaleSwitcher from "./LocaleSwitcher";
+import CroppedLogo from "./CroppedLogo";
 import SearchOverlay, { searchLabel } from "./SearchOverlay";
 import MoodIcon from "./MoodIcon";
 import AdaptiveInk from "./AdaptiveInk";
 import EdgeBlur from "./EdgeBlur";
-import { gateCopy } from "@/lib/boutiqueCopy";
-import { boutiqueAhead } from "@/lib/boutiqueAhead";
 import RowMemory from "./RowMemory";
 
-import { useBackLayer } from "@/lib/nav"
-// Un lien du menu ; « image » = l'aperçu qui s'ouvre quand la souris passe dessus
-/** children : un sous-menu (FY'grances, Vêtements, Kiban) qui demande ce qu'on veut voir, avec « Tout voir » en dernier */
-type MenuLink = { label: string; href: string; image?: string | null; children?: MenuLink[] };
+/* ====================================================================
+   NAVIGATION « LE FIL »
+   - en haut : seulement le logo et l'ambiance, posés sur la page (seulement tout en haut de la page)
+   - en bas, sous le pouce : une seule pastille de verre. Elle dit où l'on est (repères data-nav="…"), porte le panier,
+     et l'action de la page quand il y en a une (« Précommander » sur une fiche produit, voir lib/navBar.ts)
+   - toucher la pastille : elle s'ouvre en plein écran, de grands mots sur l'image de chaque univers
+   - RESTER APPUYÉ ET GLISSER : les mots viennent sous le pouce, l'image change à chaque mot, on relâche pour y aller
+   Les liens viennent de l'admin (pages, rayons & rubriques, collections).
+   Styles : globals.css, « LE FIL ».
+   ==================================================================== */
+
+type MenuLink = { label: string; href: string; image?: string | null; info?: string; dur?: boolean; children?: MenuLink[]; rows?: boolean };
 
 // Images de secours (si la page n'a pas de photo dans l'admin)
-const FALLBACK_PREVIEW: Record<string, string> = {
-  "/kiban-collector": "/images/kiban-collector.jpg",
+const SECOURS: Record<string, string> = {
+  "/boutique": "/boutique/t/arrivee-m.jpg",
+  "/fygrances": "/fygrances-vision/p/saudade-ombelles.jpg",
+  "/kiban-collector": "/images/kiban-collector-portrait.jpg",
   "/thewave": "/images/the-wave-hero.jpg",
-  "/fygrances": "/images/Fygrances-hero.JPG",
+  "/clothing": "/images/home-feature.jpeg",
+  "/collections": "/images/home-feature.jpeg",
+  "/music": "/images/oken-06.jpg",
+  "/projects": "/images/oken-06.jpg",
 };
 
 const logoWhite = "/images/fysu-light.png";
-const logoBlack = "/images/fysu-dark.png";
 
 // Logos de la page Kiban Collector (à déposer dans public/images)
 const KIBAN_LOGO_LIGHT = "/images/kiban-logo-light"; // logo clair (mode clair)
 const KIBAN_LOGO_DARK = "/images/kiban-logo-dark"; // logo foncé (mode sombre)
 const KIBAN_LOGO_EXTENSIONS = ["png", "PNG", "jpg", "JPG", "jpeg", "JPEG", "webp", "svg"];
 
-// Animation "vivante" : ressort souple et élastique, mais sombre et chic
-const SPRING = { type: "spring", stiffness: 140, damping: 19, mass: 1.1 } as const;
-const PILL_RADIUS = 30;
-const HEADER_H = 42; // hauteur de la ligne avec les icônes
-const GAP = 12; // écart entre les deux pastilles
-const ICONS_W = 60; // largeur approximative du groupe d'icônes (panier + menu)
-const ICONS_PAD = 24; // marge à droite des icônes quand le panneau est ouvert
+const DOUX = [0.32, 0.72, 0, 1] as const;
 
-/* Icône du menu : trois traits très fins qui se transforment en croix */
-function MenuIcon({ open }: { open: boolean }) {
-  const line = "absolute left-0 block h-[1.25px] w-full rounded-full bg-current";
-  const spring = { type: "spring" as const, stiffness: 420, damping: 30 };
+const GESTE: Record<string, string> = {
+  fr: "Reste appuyé et glisse pour choisir",
+  en: "Press, hold and slide to choose",
+  nl: "Houd ingedrukt en schuif om te kiezen",
+  de: "Gedrückt halten und schieben",
+  es: "Mantén pulsado y desliza para elegir",
+  it: "Tieni premuto e scorri per scegliere",
+  pt: "Mantenha premido e deslize para escolher",
+  ja: "長押ししてスライドで選ぶ",
+};
+const FERMER: Record<string, string> = { fr: "Fermer", en: "Close", nl: "Sluiten", de: "Schließen", es: "Cerrar", it: "Chiudi", pt: "Fechar", ja: "閉じる" };
+const RETOUR: Record<string, string> = { fr: "Retour", en: "Back", nl: "Terug", de: "Zurück", es: "Volver", it: "Indietro", pt: "Voltar", ja: "戻る" };
+const dire = (l: Record<string, string>, locale: string) => l[locale] ?? l[locale.split("-")[0]] ?? l.en;
+
+function a11yLabel(locale: string) {
+  if (locale === "fr") return "Accessibilité";
+  if (locale === "nl") return "Toegankelijkheid";
+  if (locale === "ja") return "アクセシビリティ";
+  return "Accessibility";
+}
+
+/* ---------- les liens du menu ---------- */
+function useLiens(): MenuLink[] {
+  const locale = useLocale();
+  const t = useTranslations("Navigation");
+  const musicCopy = useMusicCopy();
+  const [links, setLinks] = useState<MenuLink[]>([]);
+  const [collections, setCollections] = useState<MenuLink[]>([]);
+
+  useEffect(() => {
+    let off = false;
+    const loadPages = async () => {
+      const res = await fetch("/api/pages");
+      const data = await res.json();
+
+      // pages masquées dans l'admin : elles ne doivent plus apparaître dans le menu
+      let vis: { kibanCollector?: boolean; thewave?: boolean } = {};
+      try {
+        const v = await fetch("/api/collectionPages?visibility=1", { cache: "no-store" });
+        if (v.ok) vis = await v.json();
+      } catch {}
+
+      const rawLinks: MenuLink[] = data.map((p: any) => ({ label: p.title, href: `/${p.slug}`, image: p.hero_image ?? null }));
+
+      // FOR HIM / FOR HER sont regroupés sous un seul mot : Clothing
+      const isHim = (l: MenuLink) => /for.?him/i.test(l.href + l.label);
+      const isHer = (l: MenuLink) => /for.?her/i.test(l.href + l.label);
+      const him = rawLinks.find(isHim);
+      const her = rawLinks.find(isHer);
+      const firstIdx = rawLinks.findIndex((l) => isHim(l) || isHer(l));
+      const pageLinks: MenuLink[] = rawLinks.filter((l) => !isHim(l) && !isHer(l) && l.href !== "/kiban-collector" && l.href !== "/thewave");
+      const group = [him, her].filter(Boolean) as MenuLink[];
+      if (group.length) pageLinks.splice(Math.min(Math.max(firstIdx, 0), pageLinks.length), 0, { label: "Clothing", href: "#clothing", image: him?.image ?? her?.image ?? null });
+
+      // "Kiban Collector" et "TheWave" sont placés juste au-dessus de Fy'grances
+      const kibanLink = { label: "Kiban Collector", href: "/kiban-collector" };
+      const waveLink = { label: "TheWave", href: "/thewave" };
+      const fyIndex = pageLinks.findIndex((l: MenuLink) => /fy.?grances/i.test(l.href + l.label));
+      const brandLinks: MenuLink[] = [];
+      if (vis.kibanCollector !== false) brandLinks.push(kibanLink);
+      if (vis.thewave !== false) brandLinks.push(waveLink);
+      if (fyIndex === -1) pageLinks.push(...brandLinks);
+      else pageLinks.splice(fyIndex, 0, ...brandLinks);
+
+      // RAYONS : FY'GRANCES, CLOTHING, KIBAN COLLECTOR. Chacun propose ses rubriques (Admin > Rayons & rubriques)
+      // puis « Tout voir » ; un rayon avec une seule rubrique mène directement à sa page.
+      let menu: Record<string, { id: string; title: string }[]> = {};
+      try {
+        const r = await fetch("/api/rayons");
+        if (r.ok) menu = (await r.json()).menu ?? {};
+      } catch {}
+      const all = t("viewAll");
+      const rayonLink = (base: MenuLink, rayon: string, path: string, href: (id: string) => string): MenuLink => {
+        const list = menu[rayon] ?? [];
+        if (list.length < 2) return { ...base, href: path };
+        return {
+          ...base,
+          href: `#${rayon}`,
+          children: [...list.map((x) => ({ label: sectionTexts(x, locale).title, href: href(x.id) })), { label: all, href: path }],
+        };
+      };
+
+      const fy = pageLinks.findIndex((l) => /fy.?grances/i.test(l.href + l.label));
+      const fyBase: MenuLink = fy >= 0 ? pageLinks[fy] : { label: "FY'grances", href: "/fygrances" };
+      if (fy >= 0) pageLinks[fy] = rayonLink(fyBase, "fygrances", "/fygrances", (id) => `/univers/${id}`);
+      else if ((menu.fygrances ?? []).length) pageLinks.unshift(rayonLink(fyBase, "fygrances", "/fygrances", (id) => `/univers/${id}`));
+
+      const clothingIdx = pageLinks.findIndex((l) => l.href === "#clothing");
+      const clothingBase: MenuLink = { label: "Clothing", href: "/clothing", image: him?.image ?? her?.image ?? null };
+      if ((menu.clothing ?? []).length) {
+        const link = rayonLink(clothingBase, "clothing", "/clothing", (id) => `/univers/${id}`);
+        if (clothingIdx >= 0) pageLinks[clothingIdx] = link;
+        else pageLinks.splice(Math.max(fy, 0) + 1, 0, link);
+      } else if (clothingIdx >= 0) {
+        pageLinks[clothingIdx] = { ...pageLinks[clothingIdx], children: group };
+      }
+
+      const kIdx = pageLinks.findIndex((l) => l.href === "/kiban-collector");
+      if (kIdx >= 0) pageLinks[kIdx] = rayonLink(pageLinks[kIdx], "kiban", "/kiban-collector", (id) => `/kiban-collector#r-${id}`);
+
+      // ordre voulu : FY'GRANCES en premier, CLOTHING à sa place (on échange les deux)
+      const fyAt = pageLinks.findIndex((l) => /fy.?grances/i.test(l.href + l.label));
+      const clAt = pageLinks.findIndex((l) =>  l.href === "/clothing" || l.href === "#clothing");
+      if (fyAt >= 0 && clAt >= 0 && clAt < fyAt) [pageLinks[fyAt], pageLinks[clAt]] = [pageLinks[clAt], pageLinks[fyAt]];
+
+      if (!off) setLinks(pageLinks);
+    };
+
+    const loadCollections = async () => {
+      const res = await fetch("/api/collectionPages");
+      const data = await res.json();
+      if (!off) setCollections(data.map((c: any) => ({ label: c.title, href: `/collections/${c.slug}`, image: c.hero_image ?? null })));
+    };
+
+    loadPages().catch(() => {});
+    loadCollections().catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, [t, locale]);
+
+  // Projets hors catégories de produits (la musique et les jeux)
+  const projects: MenuLink[] = [
+    { label: musicCopy.musicTitle, href: "/music" },
+    { label: gamesCopyFor(locale).title, href: "/games" },
+  ];
+  return [
+    ...links,
+    ...(collections.length ? [{ label: t("collections"), href: "#collections", image: collections[0]?.image ?? SECOURS["/collections"], children: collections }] : []),
+    { label: musicCopy.projects, href: "#projects", image: SECOURS["/projects"], children: projects },
+    // l'autre façon de visiter FYSU : la boutique 3D (page à part, vrai chargement)
+    { label: gateCopy(locale).shop, href: "/boutique", info: "3D", dur: true },
+  ];
+}
+
+const imageDe = (l?: MenuLink | null): string | null => {
+  if (!l) return null;
+  const all = l.children?.find((c) => !c.href.includes("#") && SECOURS[c.href]);
+  return l.image || SECOURS[l.href] || (all && SECOURS[all.href]) || l.children?.find((c) => c.image)?.image || null;
+};
+// où mène un mot quand on relâche le pouce dessus : sa page, ou sa page « Tout voir »
+const pageDe = (l: MenuLink) => (l.children ? l.children[l.children.length - 1].href : l.href);
+
+/* ---------- où est-on ? le nom de la section à l'écran ---------- */
+function useIci(liens: MenuLink[], defaut: string) {
+  const pathname = usePathname() ?? "/";
+  const [ici, setIci] = useState<string | null>(null);
+  useEffect(() => {
+    let raf = 0;
+    const lire = () => {
+      raf = 0;
+      let nom: string | null = null;
+      document.querySelectorAll<HTMLElement>("[data-nav]").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.height && r.top < window.innerHeight * 0.55 && r.bottom > window.innerHeight * 0.2) nom = el.dataset.nav || null;
+      });
+      setIci(nom);
+    };
+    const go = () => {
+      if (!raf) raf = requestAnimationFrame(lire);
+    };
+    lire();
+    const t = [300, 1200].map((d) => window.setTimeout(lire, d));
+    window.addEventListener("scroll", go, { passive: true });
+    window.addEventListener("resize", go);
+    return () => {
+      cancelAnimationFrame(raf);
+      t.forEach((x) => window.clearTimeout(x));
+      window.removeEventListener("scroll", go);
+      window.removeEventListener("resize", go);
+    };
+  }, [pathname]);
+  if (ici) return ici;
+  if (pathname === "/") return defaut;
+  const tous = liens.flatMap((l) => [...(l.children ?? []), l]);
+  return tous.find((l) => l.href === pathname && !l.children && !/^(tout voir|view all)$/i.test(l.label))?.label ?? liens.find((l) => l.children && pageDe(l) === pathname)?.label ?? defaut;
+}
+
+/** Un mot qui en remplace un autre : l'ancien monte, le nouveau arrive d'en dessous, la largeur suit. */
+function MotQuiRoule({ children }: { children: string }) {
+  const mesure = useRef<HTMLSpanElement>(null);
+  const [w, setW] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    const lire = () => mesure.current && setW(Math.ceil(mesure.current.getBoundingClientRect().width) + 1);
+    lire();
+    document.fonts?.ready.then(lire).catch(() => {});
+  }, [children]);
   return (
-    <span className="relative block h-[16px] w-[22px]" aria-hidden="true">
-      <motion.span
-        className={line}
-        style={{ top: 0 }}
-        animate={{ y: open ? 7.4 : 0, rotate: open ? 45 : 0 }}
-        transition={spring}
-      />
-      <motion.span
-        className={line}
-        style={{ top: 7.4 }}
-        animate={{ opacity: open ? 0 : 1, scaleX: open ? 0.2 : 1 }}
-        transition={{ duration: 0.2 }}
-      />
-      <motion.span
-        className={line}
-        style={{ top: 14.8 }}
-        animate={{ y: open ? -7.4 : 0, rotate: open ? -45 : 0 }}
-        transition={spring}
-      />
+    <span className="fil-mot" style={{ width: w }}>
+      <span ref={mesure} className="invisible absolute whitespace-nowrap" aria-hidden="true">
+        {children}
+      </span>
+      <AnimatePresence initial={false} mode="popLayout">
+        <motion.span
+          key={children}
+          className="block truncate whitespace-nowrap"
+          initial={{ y: "110%" }}
+          animate={{ y: 0 }}
+          exit={{ y: "-110%" }}
+          transition={{ duration: 0.5, ease: DOUX }}
+        >
+          {children}
+        </motion.span>
+      </AnimatePresence>
     </span>
   );
 }
 
-
-type LayerItem = { label: string; href: string; count?: number | null; rows?: boolean };
-type Layer = { title: string; items: LayerItem[] };
-
-/* Couche du menu : même liste que le menu principal (mêmes lignes, même police) ;
-   seuls les textes changent, en cascade, dans la même fenêtre */
-function MenuLayer({
-  layer,
-  onBack,
-  onPick,
-  onNavigate,
-  backLabel,
-}: {
-  layer: Layer;
-  onBack: () => void;
-  onPick: (item: LayerItem) => void;
-  onNavigate: () => void;
-  backLabel: string;
-}) {
-  const ease = [0.22, 1, 0.36, 1] as const;
-  const line = "block w-full overflow-hidden border-b border-current/20 py-2 text-left";
-  const text = (i: number, children: React.ReactNode) => (
-    <motion.span
-      initial={{ y: "110%", opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.5, ease, delay: 0.04 + i * 0.05 }}
-      className="flex items-baseline gap-2"
-    >
-      {children}
-    </motion.span>
-  );
-  return (
-    <motion.ul
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.12 } }}
-      className="flex flex-col gap-4 px-6 pb-6 text-sm uppercase tracking-wider [@media(hover:hover)_and_(pointer:fine)]:md:pr-[44%]"
-    >
-      <li>
-        <button type="button" onClick={onBack} className={`${line} opacity-70`}>
-          {text(
-            0,
-            <>
-              <ChevronDown size={14} className="rotate-90 self-center" /> {backLabel}
-            </>
-          )}
-        </button>
-      </li>
-      {layer.items.map((item, i) => (
-        <li key={item.href + item.label}>
-          {item.rows ? (
-            <button type="button" onClick={() => onPick(item)} className={line}>
-              {text(
-                i + 1,
-                <>
-                  {item.label}
-                  {typeof item.count === "number" && (
-                    <sup className="text-[9px] tracking-normal opacity-60">{item.count}</sup>
-                  )}
-                </>
-              )}
-            </button>
-          ) : (
-            <Link href={item.href} onClick={onNavigate} className={line}>
-              {text(
-                i + 1,
-                <>
-                  {item.label}
-                  {typeof item.count === "number" && (
-                    <sup className="text-[9px] tracking-normal opacity-60">{item.count}</sup>
-                  )}
-                </>
-              )}
-            </Link>
-          )}
-        </li>
-      ))}
-    </motion.ul>
-  );
-}
-
-function MobileMenu({
-  activePanel,
-  setActivePanel,
-  collectionOpen,
-  clothingOpen,
-  setClothingOpen,
-  clothing,
-  setCollectionOpen,
-  handleMobileLinkClick,
-  links,
-  collections,
-  projectsOpen,
-  setProjectsOpen,
-  projects,
-}: {
-  activePanel: "menu" | null;
-  setActivePanel: (v: "menu" | null) => void;
-  collectionOpen: boolean;
-  clothingOpen: boolean;
-  setClothingOpen: (v: boolean) => void;
-  clothing: MenuLink[];
-  setCollectionOpen: (v: boolean) => void;
-  handleMobileLinkClick: () => void;
-  links: MenuLink[];
-  collections: MenuLink[];
-  projectsOpen: boolean;
-  setProjectsOpen: (v: boolean) => void;
-  projects: MenuLink[];
-}) {
+export default function Navbar() {
+  const locale = useLocale();
   const t = useTranslations("Navigation");
+  const router = useRouter();
   const { cart, isCartOpen, setIsCartOpen } = useCart();
-  const [isDark, setIsDark] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const action = useNavAction();
+  const liens = useLiens();
+  const ici = useIci(liens, t("menu"));
+
+  const [ouvert, setOuvert] = useState(false);
+  const [glisse, setGlisse] = useState(false); // on choisit sans lever le pouce
+  const [niveau, setNiveau] = useState<MenuLink | null>(null); // un mot ouvert sur ses rubriques
+  const [vise, setVise] = useState(-1); // le mot sous le pouce ou la souris
   const [searchOpen, setSearchOpen] = useState(false);
-useBackLayer(isCartOpen, () => setIsCartOpen(false));
+  const [mounted, setMounted] = useState(false);
+  const [astuce, setAstuce] = useState(false);
+  const [comptes, setComptes] = useState<Record<string, number>>({});
+
+  useBackLayer(ouvert && !niveau, () => fermer());
+  useBackLayer(ouvert && !!niveau, () => setNiveau(null));
+  useBackLayer(isCartOpen, () => setIsCartOpen(false));
   usePopupClaim("search", searchOpen);
   usePopupClaim("cart", isCartOpen);
-  const locale = useLocale();
+  usePopupClaim("menu", ouvert);
+  useEffect(() => setMounted(true), []);
 
   const brandPage = useBrandPage();
   const isKiban = brandPage === "kiban";
   const isWave = brandPage === "thewave";
+  const isDark = false; // le logo est toujours recolorié selon ce qu'il y a derrière lui
   const [kibanLogoSrc, setKibanLogoSrc] = useState<string | null>(null);
-  const [stack, setStack] = useState<Layer[]>([]);
-  useEffect(() => {
-    if (activePanel !== "menu") setStack([]);
-    else boutiqueAhead("core");
-  }, [activePanel]);
-  const counts = React.useRef<Record<string, { total: number; rows: { id: string; title: string; count: number }[] }>>({});
-  const slugOf = (href: string) => href.replace(/^\//, "").split("?")[0];
-  const loadRows = async (href: string) => {
-    const slug = slugOf(href);
-    if (counts.current[slug]) return counts.current[slug];
-    try {
-      const r = await fetch(`/api/pages/${slug}/rows`);
-      const j = await r.json();
-      counts.current[slug] = { total: j.total ?? 0, rows: j.rows ?? [] };
-    } catch {
-      counts.current[slug] = { total: 0, rows: [] };
-    }
-    return counts.current[slug];
-  };
-  const openLayer = async (title: string, items: MenuLink[], withRows: boolean) => {
-    setStack((st) => [...st, { title, items: items.map((i) => ({ label: i.label, href: i.href, rows: withRows })) }]);
-    if (!withRows) return;
-    const filled = await Promise.all(items.map(async (i) => ({ ...i, c: await loadRows(i.href) })));
-    setStack((st) =>
-      st.map((l) =>
-        l.title === title ? { ...l, items: l.items.map((it, k) => ({ ...it, count: filled[k]?.c.total ?? null })) } : l
-      )
-    );
-  };
-  const pickItem = async (item: LayerItem) => {
-    const c = await loadRows(item.href);
-    setStack((st) => [
-      ...st,
-      {
-        title: item.label,
-        items: [
-          { label: "View all", href: item.href, count: c.total },
-          ...c.rows.map((r) => ({ label: r.title, href: `${item.href}?cat=${r.id}`, count: r.count })),
-        ],
-      },
-    ]);
-  };
-
-  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
-
-  useEffect(() => {
-    const update = () => {
-      setIsDark(document.documentElement.classList.contains("dark"));
-    };
-
-    update();
-
-    const observer = new MutationObserver(update);
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // Cherche le logo Kiban Collector (peu importe son extension)
   useEffect(() => {
@@ -340,630 +368,409 @@ useBackLayer(isCartOpen, () => setIsCartOpen(false));
     };
   }, [isKiban, isDark]);
 
-  // aperçu au survol (souris uniquement : sur écran tactile, pas de survol)
-  const [preview, setPreview] = useState<{ label: string; image: string } | null>(null);
-  const hoverLink = (e: React.PointerEvent, link: MenuLink) => {
-    if (e.pointerType !== "mouse") return;
-    const image = link.image || FALLBACK_PREVIEW[link.href];
-    setPreview(image ? { label: link.label, image } : null);
-  };
 
-  const panel: "menu" | "cart" | null = isCartOpen
-    ? "cart"
-    : activePanel === "menu"
-    ? "menu"
-    : null;
-  const open = panel !== null;
+  const total = cart.reduce((s, i) => s + i.quantity, 0);
+  const mots = niveau ? (niveau.children ?? []) : liens;
+  const cible = vise >= 0 ? mots[vise] : null;
+  const image = imageDe(cible) ?? imageDe(niveau) ?? imageDe(liens[0]);
 
-  useEffect(() => {
-    if (!open) setPreview(null);
-  }, [open]);
-
-  const toggleCart = () => {
-    if (isCartOpen) {
-      setIsCartOpen(false);
-      return;
-    }
-    setActivePanel(null);
-    setIsCartOpen(true);
-  };
-
-  const toggleMenu = () => {
-    if (activePanel === "menu") {
-      setActivePanel(null);
-      return;
-    }
+  /* ---------- ouvrir, fermer, partir ---------- */
+  const fil = useRef<HTMLDivElement>(null);
+  const liste = useRef<HTMLUListElement>(null);
+  const [depart, setDepart] = useState("inset(88% 24% 2% 24% round 28px)");
+  const ouvrir = (enGlissant = false) => {
+    const r = fil.current?.getBoundingClientRect();
+    if (r) setDepart(`inset(${r.top}px ${window.innerWidth - r.right}px ${window.innerHeight - r.bottom}px ${r.left}px round ${r.height / 2}px)`);
     setIsCartOpen(false);
-    setActivePanel("menu");
+    setNiveau(null);
+    setVise(-1);
+    setGlisse(enGlissant);
+    setOuvert(true);
+    boutiqueAhead("core");
+    try {
+      const n = Number(localStorage.getItem("fysu-fil") || 0);
+      setAstuce(!enGlissant && n < 3 && window.matchMedia("(pointer: coarse)").matches);
+      localStorage.setItem("fysu-fil", String(enGlissant ? 9 : n + 1));
+    } catch {}
   };
-
-  /* ---------- Animation des pastilles (largeur / hauteur / position réelles) ---------- */
-  const rowRef = useRef<HTMLDivElement>(null);
-  const logoRef = useRef<HTMLDivElement>(null);
-  const [rowW, setRowW] = useState(0);
-  const [topH, setTopH] = useState(HEADER_H);
-  const [contentH, setContentH] = useState(0);
-  const readyRef = useRef(false);
-
-  // Valeurs de départ en CSS (avant la mesure), puis en pixels
-  const logoWidth = useMotionValue<any>("calc(70% - 6px)");
-  const rightWidth = useMotionValue<any>("calc(30% - 6px)");
-  const rightHeight = useMotionValue<any>(HEADER_H);
-  const rightX = useMotionValue<any>(0);
-  const rightY = useMotionValue<any>(0);
-  const iconsRight = useMotionValue<any>(`calc(50% - ${ICONS_W / 2}px)`);
-
-  // Mesure la largeur disponible et la hauteur de la pastille du logo
-  useEffect(() => {
-    const row = rowRef.current;
-    const logo = logoRef.current;
-    if (!row || !logo) return;
-
-    const measure = () => {
-      setRowW(row.offsetWidth);
-      if (logo.offsetHeight > 0) setTopH(logo.offsetHeight);
-    };
-    measure();
-
-    const ro = new ResizeObserver(measure);
-    ro.observe(row);
-    ro.observe(logo);
-    return () => ro.disconnect();
+  const fermer = useCallback(() => {
+    setOuvert(false);
+    setGlisse(false);
   }, []);
-
-  // Mesure la hauteur du contenu (menu ou panier) affiché dans le panneau
-  const contentObserver = useRef<ResizeObserver | null>(null);
-  const setContentEl = useCallback((el: HTMLDivElement | null) => {
-    if (contentObserver.current) {
-      contentObserver.current.disconnect();
-      contentObserver.current = null;
-    }
-    if (!el) return;
-    const measure = () => {
-      if (el.offsetHeight > 0) setContentH(el.offsetHeight);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    contentObserver.current = ro;
-  }, []);
-
-  useEffect(() => {
-    if (!rowW) return;
-
-    const closedRightW = rowW * 0.3 - GAP / 2;
-    const targets: [any, number][] = [
-      [logoWidth, open ? rowW : rowW * 0.7 - GAP / 2],
-      [rightWidth, open ? rowW : closedRightW],
-      [rightX, open ? 0 : rowW - closedRightW],
-      [rightY, open ? topH + GAP : 0],
-      [rightHeight, open ? HEADER_H + contentH : HEADER_H],
-      [iconsRight, open ? ICONS_PAD : (closedRightW - ICONS_W) / 2],
-    ];
-
-    if (!readyRef.current) {
-      // Première mesure : on place tout d'un coup, sans animation
-      targets.forEach(([mv, v]) => mv.jump(v));
-      readyRef.current = true;
+  const partir = (l: MenuLink) => {
+    const href = pageDe(l);
+    if (l.dur) {
+      window.location.href = href;
       return;
     }
+    fermer();
+    const handled = (window as unknown as { __fysuNavigate?: (p: string) => boolean }).__fysuNavigate?.(href);
+    if (!handled) router.push(href);
+  };
+  const choisir = (l: MenuLink) => {
+    if (!l.children) return partir(l);
+    setNiveau(l);
+    setVise(-1);
+    if (l.href === "#clothing" || l.href === "#collections") compter(l.children);
+  };
+  // nombre de pièces à côté de chaque collection
+  const compter = async (l: MenuLink[]) => {
+    l.forEach(async (c) => {
+      const slug = c.href.replace(/^\//, "").split("?")[0];
+      if (comptes[c.href] !== undefined || slug.startsWith("univers")) return;
+      try {
+        const j = await (await fetch(`/api/pages/${slug}/rows`)).json();
+        if (typeof j.total === "number") setComptes((x) => ({ ...x, [c.href]: j.total }));
+      } catch {}
+    });
+  };
 
-    targets.forEach(([mv, v]) => animate(mv, v, SPRING));
-  }, [rowW, topH, open, contentH, logoWidth, rightWidth, rightX, rightY, rightHeight, iconsRight]);
-
-  /* Barre qui se cache pendant le défilement et revient dès qu'on s'arrête */
-  const [hiddenBar, setHiddenBar] = useState(false);
-  const keepBarRef = useRef(false);
-  keepBarRef.current = open || searchOpen;
+  // la page ne défile pas derrière le menu ; Échap le ferme
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let lastY = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      const moved = Math.abs(y - lastY) > 2;
-      lastY = y;
-      if (!moved) return;
-      // sur l'accueil, la barre ne se cache pas pendant l'intro du logo
-      const limit = Math.max(80, Number(document.documentElement.dataset.introEnd) || 0);
-      if (y <= limit) {
-        setHiddenBar(false);
-        if (timer) clearTimeout(timer);
-        return;
-      }
-      if (y > limit && !keepBarRef.current) setHiddenBar(true);
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => setHiddenBar(false), 450);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    if (!ouvert) return;
+    const html = document.documentElement;
+    const avant = html.style.overflow;
+    html.style.overflow = "hidden";
+    const key = (e: KeyboardEvent) => e.key === "Escape" && fermer();
+    window.addEventListener("keydown", key);
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (timer) clearTimeout(timer);
+      html.style.overflow = avant;
+      window.removeEventListener("keydown", key);
     };
-  }, []);
-  useEffect(() => {
-    if (open || searchOpen) setHiddenBar(false);
-  }, [open, searchOpen]);
+  }, [ouvert, fermer]);
 
-  const openSearch = () => {
-    setIsCartOpen(false);
-    setActivePanel(null);
-    setSearchOpen(true);
+  // les images des univers sont prêtes avant qu'on les survole
+  useEffect(() => {
+    if (!ouvert) return;
+    liens.forEach((l) => {
+      const src = imageDe(l);
+      if (src) new window.Image().src = src;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ouvert]);
+
+  /* ---------- le geste : appuyer, glisser, relâcher ---------- */
+  const g = useRef<{ x: number; y: number; id: number; timer: number; actif: boolean; k: number } | null>(null);
+  const sansClic = useRef(false);
+  const sous = (x0: number, y: number) => {
+    const li = Array.from(liste.current?.children ?? []) as HTMLElement[];
+    if (!li.length) return -1;
+    const tous = li.map((e) => e.getBoundingClientRect());
+    const haut = Math.min(...tous.map((r) => r.top)) - 24;
+    const bas = Math.max(...tous.map((r) => r.bottom)) + 6;
+    const colonnes = tous.some((r) => Math.abs(r.left - tous[0].left) > 20); // téléphone couché : deux colonnes
+    if (y < haut || y > bas) return -1;
+    let k = -1;
+    let d = Infinity;
+    tous.forEach((r, i) => {
+      const x = Math.abs(y - (r.top + r.height / 2)) + (colonnes && (x0 < r.left || x0 > r.right + 40) ? 400 : 0);
+      if (x < d) [d, k] = [x, i];
+    });
+    return k;
   };
+  const appui = (e: React.PointerEvent) => {
+    sansClic.current = false;
+    if (ouvert || e.button) return;
+    const id = e.pointerId;
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(id);
+    } catch {}
+    const demarre = () => {
+      if (!g.current || g.current.actif) return;
+      g.current.actif = true;
+      sansClic.current = true;
+      haptic(12);
+      ouvrir(true);
+    };
+    g.current = { x: e.clientX, y: e.clientY, id, actif: false, k: -1, timer: window.setTimeout(demarre, 260) };
+    (g.current as unknown as { demarre: () => void }).demarre = demarre;
+  };
+  const bouge = (e: React.PointerEvent) => {
+    const s = g.current;
+    if (!s) return;
+    if (!s.actif && s.y - e.clientY > 14) (s as unknown as { demarre: () => void }).demarre();
+    if (!s.actif) return;
+    const k = sous(e.clientX, e.clientY);
+    if (k !== s.k) {
+      s.k = k;
+      setVise(k);
+      if (k >= 0) haptic(6);
+    }
+  };
+  const relache = () => {
+    const s = g.current;
+    g.current = null;
+    if (!s) return;
+    window.clearTimeout(s.timer);
+    if (!s.actif) return;
+    setGlisse(false);
+    if (s.k >= 0 && liens[s.k]) partir(liens[s.k]);
+    // relâché ailleurs que sur un mot : le menu reste ouvert, on choisit en touchant
+  };
+
+  /* ---------- le haut (logo, ambiance) n'existe qu'en haut de la page : ensuite, rien ne se pose sur le contenu ---------- */
+  const [hiddenBar, setHiddenBar] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setHiddenBar(window.scrollY > 60);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // la pastille large (avec l'action) prend toute la largeur du téléphone : l'heure s'efface
+  useEffect(() => {
+    const html = document.documentElement;
+    if (action) html.setAttribute("data-fil-large", "1");
+    else html.removeAttribute("data-fil-large");
+    return () => html.removeAttribute("data-fil-large");
+  }, [action]);
+
+  const petits = "flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white transition active:scale-90";
 
   return (
     <>
-    <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
-    <AdaptiveInk />
-    <EdgeBlur />
-    <RowMemory />
-    <div
-      className="navbar-root fixed top-2 left-1/2 -translate-x-1/2 z-50 w-11/12 max-w-3xl transition-[transform,opacity] duration-500 ease-out"
-      style={hiddenBar ? { transform: "translateY(-140%)", opacity: 0, pointerEvents: "none" } : undefined}
-    >
-      <div ref={rowRef} className="relative">
-        {/* Pastille du logo : elle s'étend pour combler le vide laissé par l'autre pastille */}
-        <motion.div
-          ref={logoRef}
-          style={{ width: logoWidth, borderRadius: PILL_RADIUS }}
-          className="relative liquid-glass flex justify-start"
-        >
-          <Link href="/" className="flex items-center justify-start">
-            <div
-              className={
-                isKiban || isWave
-                  ? "relative"
-                  : "relative h-[16px] w-[105px] my-[13px] sm:h-[20px] sm:w-[132px] sm:my-[.65rem]"
-              }
-              data-nav-logo={!isKiban && !isWave ? "" : undefined}
-            >
-              {isKiban ? (
-                kibanLogoSrc ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={kibanLogoSrc}
-                    alt="Kiban Collector"
-                    className="block h-[26px] sm:h-[30px] w-auto max-w-full my-[8px] sm:my-[6px]"
-                    style={{
-                      filter: isDark
-                        ? "brightness(0)"
-                        : "brightness(0) invert(1)",
-                    }}
-                  />
-                ) : (
-                  <span className="block my-[10px] whitespace-nowrap text-sm sm:text-lg font-medium tracking-[0.25em] uppercase">
-                    Kiban Collector
-                  </span>
-                )
-              ) : isWave ? (
-                <CroppedLogo
-                  bases={["/images/the-wave-logo"]}
-                  alt="TheWave"
-                  className="block h-[26px] sm:h-[30px] w-auto max-w-full my-[8px] sm:my-[6px]"
-                  style={{ marginLeft: 18 }}
-                />
-              ) : (
-                <Image
-                  src={isDark ? logoBlack : logoWhite}
-                  alt="FYSU Logo"
-                  fill
-                  priority
-                  sizes="132px"
-                  className="object-contain"
-                />
-              )}
-            </div>
-          </Link>
+      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <AdaptiveInk />
+      <EdgeBlur />
+      <RowMemory />
 
-          {/* Icône d'ambiance : ouvre le cadran de l'horloge */}
+      {/* ================= EN HAUT : le logo, l'ambiance ================= */}
+      <header className={`nav-haut${hiddenBar && !ouvert ? " cache" : ""}${ouvert ? " sur-menu" : ""}`} data-ink-root={ouvert ? undefined : ""}>
+        <Link href="/" onClick={fermer} aria-label="FYSU" className="flex h-11 items-center">
+          {isKiban ? (
+            kibanLogoSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={kibanLogoSrc} alt="Kiban Collector" className="block h-[26px] w-auto max-w-full sm:h-[30px]" />
+            ) : (
+              <span className="block whitespace-nowrap text-sm font-medium uppercase tracking-[0.25em] sm:text-lg">Kiban Collector</span>
+            )
+          ) : isWave ? (
+            <CroppedLogo bases={["/images/the-wave-logo"]} alt="TheWave" className="block h-[26px] w-auto max-w-full sm:h-[30px]" />
+          ) : (
+            <span className="relative block h-[17px] w-[62px] sm:h-[21px] sm:w-[78px]" data-nav-logo="">
+              <Image src={logoWhite} alt="FYSU" fill priority sizes="132px" className="object-contain object-left" />
+            </span>
+          )}
+        </Link>
+        <span className="relative h-11 w-11">
           <MoodIcon label={locale.startsWith("fr") ? "Ambiance et heure" : "Mood and time"} />
-        </motion.div>
+        </span>
+      </header>
 
-        {/* Pastille panier / menu : elle descend et s'agrandit en panneau */}
-        <motion.div
-          style={{
-            width: rightWidth,
-            height: rightHeight,
-            x: rightX,
-            y: rightY,
-            borderRadius: PILL_RADIUS,
-          }}
-          className="absolute top-0 left-0 liquid-glass overflow-hidden text-[var(--menu)]"
-        >
-          <div className="relative" style={{ height: HEADER_H }}>
-            <motion.div
-              style={{ right: iconsRight, width: ICONS_W }}
-              className="absolute top-1/2 -translate-y-1/2 flex items-center justify-between"
-            >
-              <motion.button
-                onClick={toggleCart}
-                className="relative cursor-pointer"
-                type="button"
-                aria-label="Cart"
-                whileHover={{ scale: 1.1, y: -1.5 }}
-                whileTap={{ scale: 0.88 }}
-                transition={{ type: "spring", stiffness: 400, damping: 18 }}
-              >
-                <ShoppingBag size={17} strokeWidth={1.1} />
-
-                {totalItems > 0 && (
-                  <motion.span
-                    key={totalItems}
+      {/* ================= LE MENU, plein écran ================= */}
+      <AnimatePresence>
+        {ouvert && (
+          <motion.div
+            key="menu"
+            role="dialog"
+            aria-label={t("menu")}
+            data-no-reveal
+            className={`menu-plein${glisse ? " glisse" : ""}`}
+            initial={{ clipPath: depart }}
+            animate={{ clipPath: "inset(0px 0px 0px 0px round 0px)" }}
+            exit={{ clipPath: depart, transition: { duration: 0.45, ease: DOUX } }}
+            transition={{ duration: glisse ? 0.42 : 0.6, ease: DOUX }}
+          >
+            {/* l'image de l'univers visé : la nouvelle se découvre par-dessus l'ancienne */}
+            <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+              <AnimatePresence initial={false}>
+                {image && (
+                  <motion.img
+                    key={image}
+                    src={image}
+                    alt=""
                     data-keep-color
-                    initial={{ scale: 1.6 }}
-                    animate={{ scale: 1 }}
-                    transition={{ type: "spring", stiffness: 500, damping: 16 }}
-                    className="absolute -top-1.5 -right-1.5 bg-[#4eac6c] text-black text-[8px] font-normal leading-none px-1 py-0.5 rounded-full"
-                  >
-                    {totalItems}
-                  </motion.span>
+                    className="absolute inset-0 h-full w-full object-cover"
+                    initial={{ clipPath: "inset(100% 0% 0% 0%)", scale: 1.12 }}
+                    animate={{ clipPath: "inset(0% 0% 0% 0%)", scale: 1 }}
+                    exit={{ opacity: 0.999, transition: { duration: 0.75 } }}
+                    transition={{ duration: 0.75, ease: DOUX }}
+                  />
                 )}
-              </motion.button>
+              </AnimatePresence>
+              <div className="menu-ombre" />
+            </div>
 
-              <motion.button
-                onClick={toggleMenu}
-                className="text-[var(--menu)] cursor-pointer"
-                type="button"
-                aria-label="Menu"
-                whileHover={{ scale: 1.08 }}
-                whileTap={{ scale: 0.88 }}
-                transition={{ type: "spring", stiffness: 400, damping: 18 }}
-              >
-                <MenuIcon open={panel === "menu"} />
-              </motion.button>
-            </motion.div>
-          </div>
+            <div className="relative flex h-full flex-col justify-end px-6 pb-[calc(98px+env(safe-area-inset-bottom))] sm:px-12 lg:px-[6vw]" onClick={(e) => e.target === e.currentTarget && fermer()}>
+              <div className="absolute right-3 top-[calc(8px+env(safe-area-inset-top))] flex items-center sm:right-8 sm:top-4">
+                <button
+                  type="button"
+                  className={petits}
+                  aria-label={searchLabel(locale)}
+                  title={searchLabel(locale)}
+                  onClick={() => {
+                    fermer();
+                    setSearchOpen(true);
+                  }}
+                >
+                  <Search size={21} strokeWidth={1.4} />
+                </button>
+                <Link href="/profile" className={petits} data-tip="myfysu" aria-label={t("myFysu")} title={t("myFysu")} onClick={fermer}>
+                  <UserRound size={21} strokeWidth={1.4} />
+                </Link>
+              </div>
 
-          <AnimatePresence mode="wait" initial={false}>
-            {panel === "cart" && mounted && (
-              <motion.div
-                key="cart"
-                data-nav-cart
-                ref={setContentEl}
-                style={{ width: rowW || "100%" }}
-                initial={{ opacity: 0 }}
-                animate={{
-                  opacity: 1,
-                  transition: { delay: 0.18, duration: 0.35 },
-                }}
-                exit={{ opacity: 0, transition: { duration: 0.15 } }}
-              >
-                <CartDrawer />
-              </motion.div>
-            )}
-
-            {panel === "menu" && (
-              <motion.div
-                key="menu"
-                ref={setContentEl}
-                style={{ width: rowW || "100%" }}
-                initial={{ opacity: 0 }}
-                animate={{
-                  opacity: 1,
-                  transition: { delay: 0.18, duration: 0.35 },
-                }}
-                exit={{ opacity: 0, transition: { duration: 0.15 } }}
-                className="relative max-h-[calc(100dvh-7rem)] overflow-y-auto"
-                onPointerLeave={() => setPreview(null)}
-              >
-                <div className="flex items-start justify-between px-6 pb-4">
-                  <p className="text-5xl font-bold tracking-tighter">{t("menu")}</p>
-                  <motion.button
-                    type="button"
-                    onClick={() => {
-                      setActivePanel(null);
-                      openSearch();
-                    }}
-                    aria-label={searchLabel(locale)}
-                    title={searchLabel(locale)}
-                    whileHover={{ scale: 1.1, rotate: -8 }}
-                    whileTap={{ scale: 0.88 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 18 }}
-                    className="mt-1 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full"
-                  >
-                    <Search size={20} strokeWidth={1.25} />
-                  </motion.button>
-                </div>
-
-                {stack.length > 0 ? (
-                  <AnimatePresence mode="wait" initial={false}>
-                    <MenuLayer
-                      key={stack.length}
-                      layer={stack[stack.length - 1]}
-                      backLabel="Back"
-                      onBack={() => setStack((st) => st.slice(0, -1))}
-                      onPick={pickItem}
-                      onNavigate={() => {
-                        setStack([]);
-                        handleMobileLinkClick();
-                      }}
-                    />
-                  </AnimatePresence>
-                ) : (
-                <ul className="flex flex-col gap-4 uppercase text-sm tracking-wider px-6 pb-6 [@media(hover:hover)_and_(pointer:fine)]:md:pr-[44%]">
-                  {/* l'autre façon de visiter FYSU : la boutique 3D */}
-                  <li>
-                    <a
-                      href="/boutique"
-                      onPointerEnter={(e) => hoverLink(e, { label: gateCopy(locale).shop, href: "/boutique", image: "/boutique/t/arrivee-m.jpg" })}
-                      className="flex items-center justify-between border-b border-current/20 py-2"
-                    >
-                      {gateCopy(locale).shop}
-                      <span className="font-info text-[11px] font-light opacity-60">3D</span>
-                    </a>
-                  </li>
-                  {links.map((link) => {
-                    const isProjects = link.href === "#projects";
-                    const isClothing = link.href === "#clothing";
-                    const isAccordion = link.href === "#" || isProjects || isClothing || !!link.children;
-                    const items = link.children ?? (isProjects ? projects : isClothing ? clothing : collections);
-                    return isAccordion ? (
-                      <li key={link.href}>
-                        <button
-                          onPointerEnter={(e) => hoverLink(e, link)}
-                          onClick={() => openLayer(link.label, items, isClothing && !link.children)}
-                          className="flex items-center justify-between w-full py-2 border-b border-current/20"
-                          type="button"
-                        >
-                          {link.label}
-                          <ChevronDown size={16} className="-rotate-90" />
+              {niveau && (
+                <button type="button" onClick={() => setNiveau(null)} className="mb-3 flex h-11 w-fit cursor-pointer items-center gap-2 text-[15px] font-medium text-white/85" aria-label={dire(RETOUR, locale)}>
+                  <ArrowLeft size={18} strokeWidth={1.6} /> {niveau.label}
+                </button>
+              )}
+              <ul ref={liste} key={niveau?.href ?? "tout"} className={`menu-mots${vise >= 0 ? " vise" : ""}`} onPointerLeave={() => !glisse && setVise(-1)}>
+                {mots.map((l, i) => {
+                  const dedans = (
+                    <span className="mot-ligne" style={{ animationDelay: `${(glisse ? 0.04 : 0.12) + i * 0.035}s` }}>
+                      <b>{l.label}</b>
+                      {(l.info || comptes[l.href] !== undefined) && <small>{l.info ?? comptes[l.href]}</small>}
+                    </span>
+                  );
+                  const commun = {
+                    onPointerEnter: (e: React.PointerEvent) => e.pointerType === "mouse" && setVise(i),
+                    onFocus: () => setVise(i),
+                    className: i === vise ? "vu" : "",
+                  };
+                  return (
+                    <li key={l.href + l.label}>
+                      {l.children ? (
+                        <button type="button" onClick={() => choisir(l)} aria-haspopup="true" {...commun}>
+                          {dedans}
                         </button>
-                      </li>
-                    ) : (
-                      <li key={link.href}>
-                        <Link
-                          href={link.href}
-                          onPointerEnter={(e) => hoverLink(e, link)}
-                          onClick={handleMobileLinkClick}
-                          className="block py-2 border-b border-current/20"
-                        >
-                          {link.label}
+                      ) : l.dur ? (
+                        <a href={l.href} {...commun}>
+                          {dedans}
+                        </a>
+                      ) : (
+                        <Link href={l.href} onClick={fermer} {...commun}>
+                          {dedans}
                         </Link>
-                      </li>
-                    );
-                  })}
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
 
-                  <li>
-                    <Link
-                      href="/about"
-                      onPointerEnter={() => setPreview(null)}
-                      onClick={handleMobileLinkClick}
-                      className="block py-2 border-b border-current/20"
-                    >
-                      {t("about")}
-                    </Link>
-                  </li>
+              <div className="menu-petits">
+                <Link href="/about" onClick={fermer}>
+                  {t("about")}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    fermer();
+                    window.setTimeout(() => window.dispatchEvent(new Event("open-accessibility")), 250);
+                  }}
+                >
+                  {a11yLabel(locale)}
+                </button>
+                <LocaleSwitcher />
+              </div>
+              {astuce && <p className="menu-astuce">{dire(GESTE, locale)}</p>}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-                  <li>
-                    <button
-                      type="button"
-                      onPointerEnter={() => setPreview(null)}
-                      onClick={() => {
-                        handleMobileLinkClick();
-                        window.setTimeout(() => window.dispatchEvent(new Event("open-accessibility")), 250);
-                      }}
-                      className="block w-full py-2 text-left border-b border-current/20"
-                    >
-                      {a11yLabel(locale)}
-                    </button>
-                  </li>
+      {/* ================= LE PANIER, au-dessus de la pastille ================= */}
+      <AnimatePresence>
+        {isCartOpen && mounted && (
+          <>
+            <motion.button
+              key="fond"
+              type="button"
+              aria-label={dire(FERMER, locale)}
+              tabIndex={-1}
+              className="fixed inset-0 z-[49] cursor-default bg-black/25"
+              onClick={() => setIsCartOpen(false)}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: { duration: 0.2 } }}
+            />
+            <div className="navbar-root pointer-events-none fixed inset-x-0 bottom-[calc(80px+env(safe-area-inset-bottom))] z-50 flex justify-center px-3">
+              <motion.div
+                key="panier"
+                role="dialog"
+                aria-label="Cart"
+                className="fil-verre liquid-glass pointer-events-auto relative w-full max-w-[460px] overflow-hidden rounded-[30px] text-[var(--menu)]"
+                style={{ transformOrigin: "50% 100%" }}
+                initial={{ opacity: 0, y: 40, scale: 0.92 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 30, scale: 0.95, transition: { duration: 0.2 } }}
+                transition={{ type: "spring", bounce: 0, duration: 0.5 }}
+              >
+                <div data-nav-cart className="pt-4">
+                  <CartDrawer />
+                </div>
+              </motion.div>
+            </div>
+          </>
+        )}
+      </AnimatePresence>
 
-                  <li>
-                    <LocaleSwitcher />
-                  </li>
+      {/* ================= EN BAS : la pastille ================= */}
+      <div className="navbar-root nav-bas">
+        <div ref={fil} className="fil-verre liquid-glass fil">
+          <button
+            type="button"
+            aria-label={ouvert ? dire(FERMER, locale) : `${t("menu")}${ici !== t("menu") ? ` · ${ici}` : ""}`}
+            aria-expanded={ouvert}
+            className="fil-menu"
+            onPointerDown={appui}
+            onPointerMove={bouge}
+            onPointerUp={relache}
+            onPointerCancel={relache}
+            onContextMenu={(e) => e.preventDefault()}
+            onClick={() => {
+              if (sansClic.current) {
+                sansClic.current = false;
+                return;
+              }
+              if (ouvert) fermer();
+              else ouvrir();
+            }}
+          >
+            <span className={`fil-traits${ouvert ? " croix" : ""}`} aria-hidden="true">
+              <i />
+              <i />
+            </span>
+            <MotQuiRoule>{ouvert ? dire(FERMER, locale) : ici}</MotQuiRoule>
+          </button>
 
-                  <li className="mt-24">
-                    <Link
-                      href="/profile"
-                      data-tip="myfysu"
-                      onClick={handleMobileLinkClick}
-                      className="flex items-center gap-2"
-                    >
-                      <UserRound size={20} /> {t("myFysu")}
-                    </Link>
-                  </li>
-                </ul>
-
-                )}
-
-                {/* aperçu : s'ouvre au survol, se referme quand la souris s'éloigne (grand écran seulement) */}
-                <AnimatePresence>
-                  {preview && (
-                    <motion.div
-                      key="menu-preview"
-                      initial={{ opacity: 0, scale: 0.96, y: 6 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
-                      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                      className="pointer-events-none absolute right-6 top-0 hidden w-[38%] [@media(hover:hover)_and_(pointer:fine)]:md:block"
-                    >
-                      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-black/5">
-                        <AnimatePresence mode="popLayout" initial={false}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <motion.img
-                            key={preview.image}
-                            src={preview.image}
-                            alt=""
-                            data-keep-color
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.25 }}
-                            className="absolute inset-0 h-full w-full object-cover"
-                          />
-                        </AnimatePresence>
-                        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-black/55 to-transparent p-4 text-white">
-                          <span className="text-sm font-bold uppercase tracking-wider">{preview.label}</span>
-                          <ArrowUpRight size={18} strokeWidth={1.5} />
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+          <AnimatePresence initial={false}>
+            {action && !ouvert && (
+              <motion.div
+                key="action"
+                className="shrink-0 overflow-hidden rounded-full"
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: "auto", opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={{ type: "spring", bounce: 0, duration: 0.55 }}
+              >
+                <button type="button" data-no-green data-keep-color onClick={action.onClick} className="fil-action">
+                  <span data-keep-color>{action.label}</span>
+                  {action.sub && <small data-keep-color>{action.sub}</small>}
+                </button>
               </motion.div>
             )}
           </AnimatePresence>
-        </motion.div>
+
+          <button
+            type="button"
+            aria-label={total ? `Cart (${total})` : "Cart"}
+            aria-expanded={isCartOpen}
+            className="fil-sac"
+            onClick={() => {
+              if (ouvert) fermer();
+              setIsCartOpen(!isCartOpen);
+            }}
+          >
+            <ShoppingBag size={19} strokeWidth={1.4} />
+            {total > 0 && (
+              <motion.span key={total} data-keep-color initial={{ scale: 1.6 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 16 }} className="fil-compte">
+                {total}
+              </motion.span>
+            )}
+          </button>
+        </div>
       </div>
-    </div>
     </>
-  );
-}
-
-function a11yLabel(locale: string) {
-  if (locale === "fr") return "Accessibilité";
-  if (locale === "nl") return "Toegankelijkheid";
-  if (locale === "ja") return "アクセシビリティ";
-  return "Accessibility";
-}
-
-export default function Navbar() {
-  const locale = useLocale();
-  const t = useTranslations("Navigation");
-  const [activePanel, setActivePanel] = useState<"menu" | null>(null);
-useBackLayer(activePanel === "menu", () => setActivePanel(null));
-  const [collectionOpen, setCollectionOpen] = useState(false);
-  const [projectsOpen, setProjectsOpen] = useState(false);
-  const [clothingOpen, setClothingOpen] = useState(false);
-  const musicCopy = useMusicCopy();
-  // Projets hors catégories de produits (la musique pour l'instant)
-  const gamesCopy = gamesCopyFor(locale);
-  const projects = [
-    { label: musicCopy.musicTitle, href: "/music" },
-    { label: gamesCopy.title, href: "/games" },
-  ];
-
-  const [links, setLinks] = useState<MenuLink[]>([]);
-  const [collections, setCollections] = useState<MenuLink[]>([]);
-  const [clothing, setClothing] = useState<MenuLink[]>([]);
-
-  useEffect(() => {
-    const loadPages = async () => {
-      const res = await fetch("/api/pages");
-      const data = await res.json();
-
-      // pages masquées dans l'admin : elles ne doivent plus apparaître dans le menu
-      let vis: { kibanCollector?: boolean; thewave?: boolean } = {};
-      try {
-        const v = await fetch("/api/collectionPages?visibility=1", { cache: "no-store" });
-        if (v.ok) vis = await v.json();
-      } catch {}
-
-      const rawLinks = data.map((p: any) => ({
-        label: p.title.toUpperCase(),
-        href: `/${p.slug}`,
-        image: p.hero_image ?? null,
-      }));
-
-      // FOR HIM / FOR HER sont regroupés sous un seul mot : CLOTHING
-      const isHim = (l: MenuLink) => /for.?him/i.test(l.href + l.label);
-      const isHer = (l: MenuLink) => /for.?her/i.test(l.href + l.label);
-      const him = rawLinks.find(isHim);
-      const her = rawLinks.find(isHer);
-      const firstIdx = rawLinks.findIndex((l: MenuLink) => isHim(l) || isHer(l));
-      const pageLinks: MenuLink[] = rawLinks.filter((l: MenuLink) => !isHim(l) && !isHer(l));
-      const group = [him, her].filter(Boolean) as MenuLink[];
-      setClothing(group);
-      if (group.length) pageLinks.splice(Math.min(Math.max(firstIdx, 0), pageLinks.length), 0, { label: "CLOTHING", href: "#clothing" });
-
-      // "Kiban Collector" et "TheWave" sont placés juste au-dessus de Fy'grances
-      const kibanLink = { label: "KIBAN COLLECTOR", href: "/kiban-collector" };
-      const waveLink = { label: "THEWAVE", href: "/thewave" };
-      const fyIndex = pageLinks.findIndex((l: MenuLink) =>
-        /fy.?grances/i.test(l.href + l.label)
-      );
-      const brandLinks: MenuLink[] = [];
-      if (vis.kibanCollector !== false) brandLinks.push(kibanLink);
-      if (vis.thewave !== false) brandLinks.push(waveLink);
-      if (fyIndex === -1) pageLinks.push(...brandLinks);
-      else pageLinks.splice(fyIndex, 0, ...brandLinks);
-
-      // RAYONS : FY'GRANCES, CLOTHING, KIBAN COLLECTOR. Chacun propose ses rubriques (Admin > Rayons & rubriques)
-      // puis « Tout voir » ; un rayon avec une seule rubrique mène directement à sa page.
-      let menu: Record<string, { id: string; title: string }[]> = {};
-      try {
-        const r = await fetch("/api/rayons");
-        if (r.ok) menu = (await r.json()).menu ?? {};
-      } catch {}
-      const all = t("viewAll").toUpperCase();
-      const rayonLink = (base: MenuLink, rayon: string, path: string, href: (id: string) => string): MenuLink => {
-        const list = menu[rayon] ?? [];
-        if (list.length < 2) return { ...base, href: path };
-        return {
-          ...base,
-          href: `#${rayon}`,
-          children: [...list.map((x) => ({ label: sectionTexts(x, locale).title.toUpperCase(), href: href(x.id) })), { label: all, href: path }],
-        };
-      };
-
-      const fy = pageLinks.findIndex((l) => /fy.?grances/i.test(l.href + l.label));
-      const fyBase: MenuLink = fy >= 0 ? pageLinks[fy] : { label: "FY'GRANCES", href: "/fygrances" };
-      if (fy >= 0) pageLinks[fy] = rayonLink(fyBase, "fygrances", "/fygrances", (id) => `/univers/${id}`);
-      else if ((menu.fygrances ?? []).length) pageLinks.unshift(rayonLink(fyBase, "fygrances", "/fygrances", (id) => `/univers/${id}`));
-
-      const clothingIdx = pageLinks.findIndex((l) => l.href === "#clothing");
-      const clothingBase: MenuLink = { label: "CLOTHING", href: "/clothing" };
-      if ((menu.clothing ?? []).length) {
-        const link = rayonLink(clothingBase, "clothing", "/clothing", (id) => `/univers/${id}`);
-        if (clothingIdx >= 0) pageLinks[clothingIdx] = link;
-        else pageLinks.splice(Math.max(fy, 0) + 1, 0, link);
-      } else if (clothingIdx >= 0) {
-        pageLinks[clothingIdx] = { ...pageLinks[clothingIdx], children: group };
-      }
-
-      const kIdx = pageLinks.findIndex((l) => l.href === "/kiban-collector");
-      if (kIdx >= 0) pageLinks[kIdx] = rayonLink(pageLinks[kIdx], "kiban", "/kiban-collector", (id) => `/kiban-collector#r-${id}`);
-
-      // ordre voulu : FY'GRANCES en premier, CLOTHING à sa place (on échange les deux)
-      const fyAt = pageLinks.findIndex((l) => /fy.?grances/i.test(l.href + l.label));
-      const clAt = pageLinks.findIndex((l) => l.label === "CLOTHING" || l.href === "/clothing" || l.href === "#clothing");
-      if (fyAt >= 0 && clAt >= 0 && clAt < fyAt) [pageLinks[fyAt], pageLinks[clAt]] = [pageLinks[clAt], pageLinks[fyAt]];
-
-      setLinks([
-        ...pageLinks,
-        { label: t("collections").toUpperCase(), href: "#" },
-        { label: musicCopy.projects.toUpperCase(), href: "#projects" },
-      ]);
-    };
-
-    const loadCollections = async () => {
-      const res = await fetch("/api/collectionPages");
-      const data = await res.json();
-
-      setCollections(
-        data.map((c: any) => ({
-          label: c.title,
-          href: `/collections/${c.slug}`,
-          image: c.hero_image ?? null,
-        }))
-      );
-    };
-
-    loadPages();
-    loadCollections();
-  }, [t, musicCopy.projects, locale]);
-
-  const handleMobileLinkClick = () => {
-    setCollectionOpen(false);
-    setProjectsOpen(false);
-    setClothingOpen(false);
-    setActivePanel(null);
-  };
-
-  return (
-    <MobileMenu
-      activePanel={activePanel}
-      setActivePanel={setActivePanel}
-      collectionOpen={collectionOpen}
-      setCollectionOpen={setCollectionOpen}
-      clothingOpen={clothingOpen}
-      setClothingOpen={setClothingOpen}
-      clothing={clothing}
-      handleMobileLinkClick={handleMobileLinkClick}
-      links={links}
-      collections={collections}
-      projectsOpen={projectsOpen}
-      setProjectsOpen={setProjectsOpen}
-      projects={projects}
-    />
   );
 }

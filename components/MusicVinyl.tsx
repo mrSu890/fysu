@@ -145,7 +145,7 @@ export default function MusicVinyl({ onClose }: { onClose: () => void }) {
         background: "rgba(0,0,0,0.72)",
         backdropFilter: "blur(6px)",
         WebkitBackdropFilter: "blur(6px)",
-        paddingBottom: "calc(104px + env(safe-area-inset-bottom))",
+        paddingBottom: "calc(168px + env(safe-area-inset-bottom))",
       }}
       onClick={onClose}
       role="dialog"

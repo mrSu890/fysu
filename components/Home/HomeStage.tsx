@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useSiteCopy } from "@/lib/siteCopy";
 import { Tile, type Slide } from "@/components/Home/HomeShowcase";
 import type { ProductType } from "@/types/product";
+import Lettres from "@/components/Lettres";
 
 /* ====================================================================
    HAUT DE L'ACCUEIL : LA PILE QUI S'OUVRE
@@ -21,6 +22,16 @@ import type { ProductType } from "@/types/product";
 
 const MOVE = 850;
 const CURVE = "cubic-bezier(0.32, 0.72, 0, 1)";
+
+/** Un titre dont les lettres montent dès qu'il arrive dans la page. */
+function LettresAuMontage({ children }: { children: string }) {
+  const [vu, setVu] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setVu(true), 260);
+    return () => window.clearTimeout(t);
+  }, []);
+  return <Lettres vu={vu}>{children}</Lettres>;
+}
 
 const BLOOM_IMAGE = "/images/home-feature.jpeg";
 const BLOOM_LINK = "/collections/when-the-flowers-bloom";
@@ -258,6 +269,21 @@ export default function HomeStage({
                     </svg>
                   </button>
                 ))}
+              {/* le nom de l'image de devant : il change lettre après lettre quand on tourne la pile */}
+              <button
+                type="button"
+                onClick={() => choose(front)}
+                className="absolute left-1/2 top-[calc(100%+clamp(18px,3.4vh,34px))] w-[92vw] max-w-[1100px] -translate-x-1/2 cursor-pointer text-center [@media(max-height:520px)]:hidden"
+              >
+                <span key={slides[front].key} className="block text-[clamp(38px,min(10.5vw,10vh),92px)] font-semibold leading-[0.95] tracking-[-0.055em]">
+                  <Lettres vu={peek}>{slides[front].label}</Lettres>
+                </span>
+                {slides[front].kind && (
+                  <span className="mt-2 block text-[15px] font-normal text-foreground/75 transition-opacity duration-700 sm:text-[17px]" style={{ opacity: peek ? 1 : 0 }}>
+                    {slides[front].kind}
+                  </span>
+                )}
+              </button>
             </div>
           </div>
         ) : (
@@ -311,13 +337,15 @@ export default function HomeStage({
                       animate={{ opacity: 1, y: 0, transition: { delay: 0.35, duration: 0.4, ease: "easeOut" } }}
                       exit={{ opacity: 0, transition: { duration: 0.15 } }}
                     >
-                      <h2 className="text-[19px] font-light leading-[1.1] tracking-tight text-foreground md:text-[22px]">{cur!.label}</h2>
-                      {cur!.kind && <p className="font-info mt-2.5 text-[9.5px] uppercase tracking-[0.22em] text-foreground/62">{cur!.kind}</p>}
-                      {cur!.text && <p className="mt-5 max-w-[34ch] text-[12px] font-light leading-[1.7] text-foreground/75">{cur!.text}</p>}
+                      <h2 className="text-[clamp(34px,9.4vw,46px)] !font-semibold leading-[0.98] tracking-[-0.05em] text-foreground md:text-[clamp(38px,4.2vw,60px)]">
+                        <LettresAuMontage>{cur!.label}</LettresAuMontage>
+                      </h2>
+                      {cur!.kind && <p className="mt-3 text-[15px] !font-medium text-foreground sm:text-[17px]">{cur!.kind}</p>}
+                      {cur!.text && <p className="mt-3 max-w-[34ch] text-[15px] !font-normal leading-[1.5] text-foreground/80">{cur!.text}</p>}
                       <button
                         type="button"
                         onClick={() => go(cur!)}
-                        className="font-info mt-6 cursor-pointer text-[12px] lowercase tracking-[0.08em] text-foreground/72 transition-colors hover:text-foreground"
+                        className="mt-5 min-h-11 cursor-pointer text-[15px] font-medium text-foreground"
                       >
                         <span
                           className="bg-gradient-to-r from-current to-current bg-no-repeat pb-[3px] transition-[background-size] duration-500 ease-out"

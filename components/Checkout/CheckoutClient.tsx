@@ -165,7 +165,7 @@ export default function CheckoutClient() {
         {t("summary")}
       </h1>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
         {/* ARTICLES */}
         <ul className="overflow-hidden rounded-[28px]" style={{ background: CARD, border: `1px solid ${LINE}` }}>
           {cart.map((item, index) => (

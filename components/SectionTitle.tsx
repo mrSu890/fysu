@@ -3,10 +3,11 @@
 import { useRef } from "react"
 import { motion, useInView, useReducedMotion } from "framer-motion"
 import { usePageVisible } from "@/lib/usePageVisible"
+import Lettres from "@/components/Lettres"
 
 /* ====================================================================
    GROS TITRE AVEC TRAIT FIN
-   - le texte monte du « sol » (il glisse depuis un cache, pas de fondu)
+   - le texte monte du « sol », lettre après lettre (il glisse depuis un cache, pas de fondu)
    - le trait part d'un point au centre et s'étend des deux côtés en même temps
    - se joue une seule fois, quand le titre entre à l'écran
    ==================================================================== */
@@ -54,15 +55,19 @@ export default function SectionTitle({
     // data-no-reveal : l'ancien fondu automatique ne s'applique pas ici
     <div ref={ref} data-no-reveal>
       {line && lineAbove && lineEl}
-      <div className="overflow-hidden pb-[0.14em] -mb-[0.14em]">
-        <motion.div
-          initial={calm ? false : { y: "115%" }}
-          animate={show ? { y: 0 } : undefined}
-          transition={{ duration: 1, ease: EASE, delay }}
-        >
-          <Tag className={className}>{children}</Tag>
-        </motion.div>
-      </div>
+      {typeof children === "string" ? (
+        <Tag className={className}>{calm ? children : <Lettres vu={show} delay={delay}>{children}</Lettres>}</Tag>
+      ) : (
+        <div className="overflow-hidden pb-[0.14em] -mb-[0.14em]">
+          <motion.div
+            initial={calm ? false : { y: "115%" }}
+            animate={show ? { y: 0 } : undefined}
+            transition={{ duration: 1, ease: EASE, delay }}
+          >
+            <Tag className={className}>{children}</Tag>
+          </motion.div>
+        </div>
+      )}
       {line && !lineAbove && lineEl}
     </div>
   )

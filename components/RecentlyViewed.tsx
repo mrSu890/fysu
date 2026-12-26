@@ -64,7 +64,7 @@ export default function RecentlyViewed({
         label={fr ? "Récemment consulté" : "Recently viewed"}
         meta={`( ${String(items.length).padStart(2, "0")} )`}
         header={
-          <SectionTitle lineAbove className="text-[28px] font-extrabold leading-none tracking-[-0.045em] sm:text-[44px]">
+          <SectionTitle lineAbove className="text-[clamp(38px,5.6vw,80px)] font-semibold leading-none tracking-[-0.05em]">
             {fr ? "Récemment consulté" : "Recently viewed"}
           </SectionTitle>
         }

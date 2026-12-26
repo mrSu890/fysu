@@ -110,7 +110,7 @@ export default function InstallPrompt() {
   const steps = plat === "ios" ? t.ios : t.android
 
   return (
-    <div role="dialog" aria-label={t.title} className="fixed inset-x-3 bottom-3 z-[90] mx-auto max-w-md border border-foreground/20 bg-background p-5 shadow-2xl">
+    <div role="dialog" aria-label={t.title} className="fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[90] mx-auto max-w-md border border-foreground/20 bg-background p-5 shadow-2xl">
       <button type="button" aria-label={t.close} onClick={() => close(false)} className="absolute right-3 top-3 p-1 opacity-60"><X size={16} strokeWidth={1.4} /></button>
       <p className="pr-6 text-[11px] font-light uppercase tracking-[0.22em]">{t.title}</p>
       <p className="mt-2 text-sm font-light text-foreground/65">{t.why}</p>

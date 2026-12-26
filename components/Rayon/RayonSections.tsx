@@ -5,6 +5,8 @@ import { useLocale } from "next-intl"
 import Product from "@/components/Product"
 import SectionTitle from "@/components/SectionTitle"
 import { sectionTexts } from "@/lib/rayonsCopy"
+import { ObjetVue } from "@/components/ObjetScene"
+import { OBJET_RUBRIQUE } from "@/lib/objets"
 
 /* ====================================================================
    RUBRIQUES D'UN RAYON : la même mise en page pour FY'grances, Clothing et Kiban Collector.
@@ -45,21 +47,24 @@ export function ChapterBlock({
   children: React.ReactNode
 }) {
   const flip = index % 2 === 1
+  // parfums, thés, soins : l'objet se construit à la place de l'image, puis l'image (si elle existe) prend le relais
+  const objet = OBJET_RUBRIQUE[id?.replace(/^r-/, "") ?? ""] ?? null
   return (
-    <section id={id} className="scroll-mt-24 py-14 sm:py-24">
-      <div className={`mx-auto grid w-11/12 max-w-6xl grid-cols-1 gap-8 md:items-center md:gap-14 ${image ? "md:grid-cols-2" : ""}`}>
-        {image && (
-          <div className={`relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-neutral-200/60 ${flip ? "md:order-2" : ""}`}>
+    <section id={id} data-nav={title} className="scroll-mt-24 py-14 sm:py-24">
+      <div className={`mx-auto grid w-11/12 max-w-6xl grid-cols-1 gap-8 md:items-center md:gap-14 ${image || objet ? "md:grid-cols-2" : ""}`}>
+        {objet ? (
+          <div className={`relative aspect-[4/5] w-full overflow-hidden ${flip ? "md:order-2" : ""}`}>
+            <ObjetVue key={objet.objet} de={objet} photo={image} alt={title} />
+          </div>
+        ) : image && (
+          <div className={`relative aspect-[4/5] w-full overflow-hidden bg-neutral-200/60 ${flip ? "md:order-2" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={image} alt={title} className="absolute inset-0 h-full w-full object-cover" />
           </div>
         )}
         <div className={`min-w-0 ${flip ? "md:order-1" : ""}`}>
-          <p className="text-[11px] uppercase tracking-[0.3em] opacity-60">{String(index + 1).padStart(2, "0")}</p>
-          <div className="mt-3">
-            <SectionTitle className="break-words text-3xl font-light tracking-tight sm:text-5xl">{title}</SectionTitle>
-          </div>
-          {body && <p className="mt-6 max-w-md whitespace-pre-line break-words text-sm leading-relaxed opacity-80 sm:text-base">{body}</p>}
+          <SectionTitle line={false} className="break-words text-[clamp(46px,7.4vw,104px)] font-semibold leading-[0.95] tracking-[-0.055em]">{title}</SectionTitle>
+          {body && <p className="mt-5 max-w-[30em] whitespace-pre-line break-words text-[17px] !font-normal leading-[1.5] sm:text-[19px]">{body}</p>}
         </div>
       </div>
       <div className="mx-auto mt-12 w-11/12 max-w-6xl">{children}</div>

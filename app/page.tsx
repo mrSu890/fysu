@@ -12,6 +12,7 @@ import { localize } from "@/lib/translate";
 
 import HomeSection from "@/components/Home/HomeSection";
 import RecentlyViewed from "@/components/RecentlyViewed";
+import ObjetScene from "@/components/ObjetScene";
 import { GET as getSectionRoute } from "@/app/api/sections/[slug]/route";
 import { internalRequest, readRoute } from "@/lib/serverData";
 
@@ -104,14 +105,16 @@ export default async function Home() {
       <HomeStage initialSlides={carousel} slideProducts={slideProducts} />
       {/* 2. bloc texte FYSU */}
       <HomeIntroText />
-      {/* 3. rangées de produits */}
+      {/* 3. le flacon se construit pendant qu'on défile, puis mène à FY'grances */}
+      <ObjetScene de={{ objet: "parfum", nom: "saudade" }} lien="/fygrances" repere="FY'grances" />
+      {/* 4. rangées de produits */}
       <div className="mt-20 flex flex-col gap-36 sm:mt-28 sm:gap-48">
         <HomeSection slug="solos" index={1} initialSection={solos} />
         {/* « Recently viewed » : toujours juste sous la rangée New in */}
         <RecentlyViewed />
         <HomeSection slug="duos" index={2} initialSection={duos} />
       </div>
-      {/* 4. « Discover the universe » : liste qui se déplie en carte, puis pied de page */}
+      {/* 5. « Discover the universe » : liste qui se déplie en carte, puis pied de page */}
       <div className="mt-36 sm:mt-48" />
       <UniverseList items={chapters} />
       <FooterPanel />

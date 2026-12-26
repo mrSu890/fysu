@@ -12,7 +12,7 @@ export default function FooterPanel() {
   return (
     <footer
       className="font-dior flex w-full flex-col justify-end bg-[#154733] px-6 pt-16 text-sm text-white md:text-base"
-      style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 2rem)" }}
+      style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 112px)" }}
     >
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 md:grid-cols-2 md:gap-16">
         <div>
