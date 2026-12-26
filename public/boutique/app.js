@@ -27,16 +27,20 @@ const PROD=TOUR.prod,SQ=TOUR.sq,ouvre=new T.Vector4(0,0,1,1);
 const rectUV=(n,r)=>{const v=VU[n];return new T.Vector4((r[0]+v.w)/(2*v.w),1-(r[3]-v.b)/(v.h-v.b),(r[2]+v.w)/(2*v.w),1-(r[1]-v.b)/(v.h-v.b))};
 const octets=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 // deux ateliers décodent à côté du fil principal ; sans eux, on décode ici
-const ateliers=[],attend_=new Map();let nAt=0;try{for(let i=0;i<2;i++){const w=new Worker(new URL('atelier.js',import.meta.url),{type:'module'});w.onmessage=({data:d})=>{const a=attend_.get(d.id);if(a){attend_.delete(d.id);d.non?a.no(Error(d.non)):a.ok(d)}};w.onerror=()=>{ateliers.length=0;for(const a of attend_.values())a.no(Error('atelier'));attend_.clear()};ateliers.push(w)}}catch{}
-async function decode(u,m,o){const f=typeof u==='string'?await lire(u):u;if(ateliers.length)try{return await new Promise((ok,no)=>{const id=++nAt;attend_.set(id,{ok,no});ateliers[id%ateliers.length].postMessage({id,f,m,o})})}catch{}
+// une file à nous : un clic passe devant tout ce qui se prépare, et rien d'autre ne démarre tant qu'il attend
+const ateliers=[],attend_=new Map(),FA=[];let nAt=0;try{for(let i=0;i<2;i++){const w=new Worker(new URL('atelier.js',import.meta.url),{type:'module'});w.n=0;w.onmessage=({data:d})=>{const a=attend_.get(d.id);if(!a)return;attend_.delete(d.id);w.n--;d.non?a.no(Error(d.non)):a.ok(d);distribue()};w.onerror=()=>{ateliers.length=0;for(const a of[...attend_.values(),...FA])a.no(Error('atelier'));attend_.clear();FA.length=0};ateliers.push(w)}}catch{}
+function distribue(){while(FA.length&&ateliers.length){const w=ateliers.reduce((a,b)=>b.n<a.n?b:a),t=ateliers.reduce((q,x)=>q+x.n,0);let i=FA.findIndex(x=>!x.e?.lent&&!x.e?.tour);if(i<0){if(t>=2||route&&!marche)return;i=FA.findIndex(x=>!x.e?.lent);if(i<0)i=0}else if(w.n>=3)return;
+ const x=FA.splice(i,1)[0];if(x.e?.mort?.()){x.no(Error('inutile'));continue}const id=++nAt;attend_.set(id,x);w.n++;w.postMessage({id,f:x.f,m:x.m,o:x.o})}}
+async function decode(u,m,o,e){const f=typeof u==='string'?await lire(u):u;if(ateliers.length)try{return await new Promise((ok,no)=>{FA.push({f,m,o,e,ok,no});distribue();setTimeout(()=>{if(!e?.lent&&!e?.tour)no(Error('lent'))},9000)})}catch(q){if(e?.mort?.())throw q}
  return(await travail(f,m,o))[0]}
+let marche=null,route=null;
 // ce qui part vers la carte graphique part par petits morceaux : jamais plus de quelques millisecondes par image affichée.
 // Ce qu'on attend passe devant ce qu'on prépare, et rien ne se prépare pendant qu'on bouge.
 const gl=R.getContext(),souffle=()=>self.__manual||document.hidden?pause(0):new Promise(requestAnimationFrame),F_=[[],[]];let envoi=0;
 const monter=(f,e)=>new Promise((ok,no)=>{F_[e?.lent?1:0].push({f,ok,no,e});if(!envoi)envoyer()});
 const enMouvement=()=>marche||doigts.size||E.film||Math.abs(E.va)+Math.abs(E.vph)>4;
 async function envoyer(){envoi=1;await 0;while(F_[0].length||F_[1].length){const b=enMouvement(),t0=performance.now();while((F_[0].length||F_[1].length&&!b)&&performance.now()-t0<(b?2.5:5)){const x=F_[0].shift()||F_[1].shift();try{x.ok(x.f())}catch(q){x.no(q)}}await souffle()}envoi=0}
-const presse=e=>{if(!e.lent)return;e.lent=false;const l=F_[1].filter(x=>x.e===e);if(l.length){F_[0].push(...l);F_[1]=F_[1].filter(x=>x.e!==e)}};
+const presse=e=>{if(!e.lent)return;e.lent=false;distribue();const l=F_[1].filter(x=>x.e===e);if(l.length){F_[0].push(...l);F_[1]=F_[1].filter(x=>x.e!==e)}};
 const taillee=(t,mip,f=T.LinearFilter)=>{t.source.dataReady=false;t.flipY=false;t.generateMipmaps=!!mip;t.minFilter=mip?T.LinearMipmapLinearFilter:f;t.magFilter=f;t.unpackAlignment=1;t.needsUpdate=true;R.initTexture(t);return t};
 const photoT=(w,h,mip)=>taillee(new T.Texture({width:w,height:h}),mip);
 const pileT=(w,h,n,rg)=>{const t=new T.DataArrayTexture(null,w,h,n);if(rg)t.format=T.RGFormat;return taillee(t)};
@@ -45,12 +49,12 @@ function morceau(t,y,m,w,h,n=1,f=gl.RGBA,k=gl.UNSIGNED_BYTE){const c=t.isDataArr
 function poser_(q,mip,e){let t,y=0;const l=[monter(()=>t=photoT(q.w,q.h,mip),e)];for(const m of q.l){const y0=y;y+=m.height;l.push(monter(()=>{morceau(t,y0,m,m.width,m.height);m.close?.()},e))}return Promise.all(l).then(()=>t)}
 // les distances partent aussi par bandes
 function poserZ(p,e){let t;const l=[monter(()=>t=taillee(new T.DataTexture(null,p.w,p.h,T.RedFormat,T.FloatType),0,T.NearestFilter),e)],n=Math.max(64,Math.floor(4e5/p.w));for(let y=0;y<p.h;y+=n)l.push(monter(()=>morceau_(t,0,y,p.w,Math.min(n,p.h-y),p.o.subarray(y*p.w,Math.min(p.h,y+n)*p.w)),e));return Promise.all(l).then(()=>t)}
-const bmp=async(u,mip,e)=>poser_((await decode(u,'p')).im,mip,e);
+const bmp=async(u,mip,e)=>poser_((await decode(u,'p',0,e)).im,mip,e);
 const VIDE=new T.DataTexture(new Uint8Array([10,9,8,255]),1,1);VIDE.needsUpdate=true;const PV=new T.DataArrayTexture(new Uint8Array([128,128,128,255]),1,1,1);PV.needsUpdate=true;
 // une vue : photo large, centre net s'il existe, distances
 const vues=new Map();
 function vue(n,lent){let e=vues.get(n);if(e){vues.delete(n);vues.set(n,e);if(!lent)presse(e);return e.pr}const v=VU[n],lieu=/^[A-Z]$/.test(n)&&n!=='J',large=/_[wb]$/.test(n);e={x:null,lent:!!lent,mo:0};
- e.pr=(async()=>{const[a,b]=await Promise.all([decode(`v/${n}.jpg`,large?'p':'z'),v.net?decode(`v/d_${n}.jpg`,'p'):null]);const[t,d,z]=await Promise.all([poser_(a.im,lieu,e),b?poser_(b.im,1,e):null,a.p&&poserZ(a.p,e)]);
+ e.pr=(async()=>{const[a,b]=await Promise.all([decode(`v/${n}.jpg`,large?'p':'z',0,e),v.net?decode(`v/d_${n}.jpg`,'p',0,e):null]);const[t,d,z]=await Promise.all([poser_(a.im,lieu,e),b?poser_(b.im,1,e):null,a.p&&poserZ(a.p,e)]);
   e.mo=(a.im.w*a.im.h*(lieu?1.33:1)+(b?b.im.w*b.im.h*1.33:0)+(z?a.p.w*a.p.h:0))*4e-6;return e.x={n,t,d,z,c:a.p?.c,r:d?rectUV(n,v.net):ouvre,f:v.f,p:v.p}})();e.pr.catch(()=>vues.delete(n));vues.set(n,e);return e.pr}
 // la lampe éteinte le reste partout : chaque photo où on la voit a son petit morceau sans lumière
 const offT={},nuit=x=>E.eteinte&&x?.nuit||x;
@@ -189,13 +193,13 @@ void main(){vec2 z=vec2(textureSize(t,0)),p=u*z,c=floor(p-.5)+.5,f=p-c,a=f*(-.5+
  gl_FragColor=vec4(max(s.rgb/s.w,0.)+(hs(gl_FragCoord.xy+fract(tps)*61.)-.5)*.014,op);}`}));ecran.frustumCulled=false;ecran.renderOrder=-95;ecran.visible=false;S.add(ecran);
 let GA=null;const jeteG=G=>{if(!G)return;G.mort=true;if(GA===G)GA=null;for(const t of[G.P,G.N,G.Z,G.Y,G.Q,G.R,...G.c.flatMap(q=>[q.S,q.M])])if(t)monter(()=>{for(const k in CU)if(CU[k].value===t)CU[k].value=PV;t.dispose()},{lent:1})};
 // le tour d'un produit se charge depuis la hauteur de face, vers le haut et vers le bas ; on n'en garde qu'un
-function tour(k){const g=GRI[k];if(GA?.k===k)return GA;if(GA)jeteG(GA);if(!g)return null;const n=g.l.length,G=GA={k,g,n,a:g.m,b:g.m-1,ok:[],c:g.c.map(()=>({})),e:{lent:false},mort:false};
+function tour(k){const g=GRI[k];if(GA?.k===k)return GA;if(GA)jeteG(GA);if(!g)return null;const n=g.l.length,G=GA={k,g,n,a:g.m,b:g.m-1,ok:[],c:g.c.map(()=>({})),e:{lent:false,tour:true,mort:()=>G.mort},mort:false};
  const ordre=[...g.l.keys()].sort((a,b)=>Math.abs(a-g.m)-Math.abs(b-g.m)||b-a);
  G.pr=(async()=>{await monter(()=>{G.P=pileT(g.P[0],g.P[1],n)},G.e);await monter(()=>{G.N=pileT(g.N[0],g.N[1],n);for(const x of'ZY'){const t=G[x]=new T.DataArrayTexture(null,g[x][0],g[x][1],n);t.format=T.RedFormat;t.type=T.HalfFloatType;taillee(t,0,T.NearestFilter)}},G.e);
   for(const[i,q]of g.c.entries())await monter(()=>{G.c[i].S=pileT(q.w,q.h,q.n*n);if(q.x){const t=G.c[i].M=new T.DataArrayTexture(null,q.f[0],q.f[1],q.n*n);t.format=T.RedFormat;t.type=T.HalfFloatType;taillee(t,0,T.NearestFilter)}else G.c[i].M=pileT(q.f[0],q.f[1],q.n*n)},G.e);if(g.om)await monter(()=>{G.R=new T.DataArrayTexture(null,g.om[0],g.om[1],g.c[0].n*n);G.R.format=T.RedFormat;taillee(G.R)},G.e);if(g.mur)await monter(()=>{G.Q=pileT(g.mur[0],g.mur[1],g.mur[2]*n)},G.e);
-  let j=0;const suivant=async()=>{while(j<ordre.length&&!G.mort){const i=ordre[j++],d=await decode(`g/${k}-${i}.bin`,'g',{Z:g.Z,Y:g.Y,c:g.c,mur:g.mur,om:g.om});if(G.mort)return;const im=(t,m,y,w,h)=>monter(()=>{if(!G.mort)morceau(t,y,m,w,h);m.close?.()},G.e);
+  let j=0;const suivant=async()=>{while(j<ordre.length&&!G.mort){const i=ordre[j++],d=await decode(`g/${k}-${i}.bin`,'g',{Z:g.Z,Y:g.Y,c:g.c,mur:g.mur,om:g.om},G.e);if(G.mort)return;const im=(t,m,y,w,h)=>monter(()=>{if(!G.mort)morceau(t,y,m,w,h);m.close?.()},G.e);
     await Promise.all([im(G.P,d.P,i,g.P[0],g.P[1]),im(G.N,d.N,i,g.N[0],g.N[1]),...[['Z',d.z],['Y',d.y]].map(([x,o])=>monter(()=>{if(!G.mort)morceau(G[x],i,o,g[x][0],g[x][1],1,gl.RED,gl.FLOAT)},G.e)),...d.c.flatMap((q,c)=>{const u=g.c[c];return[monter(()=>{if(!G.mort)morceau(G.c[c].M,i*u.n,q.m,u.f[0],u.f[1],u.n,...(u.x?[gl.RED,gl.FLOAT]:[]))},G.e),...q.l.map((m,x)=>im(G.c[c].S,m,i*u.n+x,u.w,u.h))]}),g.om&&monter(()=>{if(!G.mort)morceau(G.R,i*g.c[0].n,d.r,g.om[0],g.om[1],g.c[0].n,gl.RED)},G.e),...d.mur.map((m,x)=>im(G.Q,m,i*g.mur[2]+x,g.mur[0],g.mur[1]))]);
-    G.ok[i]=1;if(G.ok[g.m]){let a=g.m,b=g.m;while(G.ok[a-1])a--;while(G.ok[b+1])b++;G.a=a;G.b=b}}};await Promise.all([suivant(),suivant()])})();G.pr.catch(e=>{console.error(e);if(!G.mort)jeteG(G)});return G}
+    G.ok[i]=1;if(G.ok[g.m]){let a=g.m,b=g.m;while(G.ok[a-1])a--;while(G.ok[b+1])b++;G.a=a;G.b=b}}};await Promise.all([suivant(),suivant()])})();G.pr.catch(e=>{if(!G.mort){console.error(e);jeteG(G)}});return G}
 // règle l'image : hauteur ph, angle x du produit
 function regleTour(G,ph,x,op){const g=G.g,l=g.l;ecran.visible=op>0;if(op<=0)return;let i=G.a;while(i<G.b-1&&ph>l[i+1])i++;const j=Math.min(G.b,i+1),w=j>i?clamp((ph-l[i])/(l[j]-l[i]),0,1):0,V=(k,v)=>{CU[k].value=v};
  V('P',G.P);V('N',G.N);V('Z',G.Z);V('Y',G.Y);V('Q',G.Q||PV);V('R',G.R||PV);V('rm',G.R?1:0);V('r',g.r);V('az',g.az*D);V('op',op);CU.pr.value.set(-g.P[2],g.P[3],g.P[2],g.P[4]);CU.nr.value.set(...g.N.slice(2));CU.el.value.set(l[i],l[j],mix(l[i],l[j],w));CU.lay.value.set(i,j,w);CU.cen.value.set(...g.p);
@@ -263,7 +267,7 @@ const jette=async garde=>{const l=[...modeles.keys()].filter(k=>!garde.includes(
 // ---------- état
 const E={lieu:'A',az:4,pi:-4,vaz:0,vpi:0,zoom:1,zc:1,ang:0,va:0,emb:0,embA:0,g:0,gc:0,gd:.7,p:0,off:0,offC:0,feux:{encens:1,'encens-bronze':1},tenu:null,yaw:0,pitch:0,vy:0,vp:0,gK:0,occupe:false,sac:[],sacA:0,arrive:0,debut:.001,vers:null,vo:0,voC:0,fb:0,angT:0,ph:0,phT:0,vph:0,phR:null,dph:0,mG:0,film:null,cK:0,cPi:0,cFov:40,large:null,recadre:null};
 const deP=n=>PRODUITS[n]?.lieu||n,gros=()=>PRODUITS[E.lieu]&&!E.tenu?E.lieu:null;
-let W=1,H=1,marche=null;
+let W=1,H=1;
 // une animation avance avec l'image, jamais à côté : c'est ce qui la rend régulière
 const animes=new Set,anime=(d,f)=>new Promise(async ok=>{const a={t:0,d,f,ok};animes.add(a);if(self.__pas)while(animes.has(a)){self.__pas();await pause(0)}});
 const avanceAnimes=dt=>{for(const a of[...animes]){const t=Math.min(1,a.t+dt/a.d*(E.vite||1));if(a.f(t)===false)continue;a.t=t;if(t>=1){animes.delete(a);a.ok()}}};
@@ -292,22 +296,27 @@ function parcours(a,b){const d={[a]:0},pr={},q=[a],vu=new Set;while(q.length){q.
  return{ph,X,N,lon:s0}}
 // avant de partir : le produit revient de face, et le regard revient dans la photo nette
 async function neutre(){const p=PRODUITS[E.lieu];if(E.tenu)return;E.zc=1;
- if(!p){if(E.large){const v=VU[E.lieu],h=cam.fov/2,w=Math.atan(Math.tan(h*D)*cam.aspect)/D,a=Math.max(0,v.w-w),b=v.bas+h,c=v.haut-h;E.vaz=E.vpi=0;E.vers=null;const q=[v.az+clamp(arcs(v.az,E.az),-a,a),b<c?clamp(E.pi,b,c):(b+c)/2];if(Math.abs(q[0]-E.az)+Math.abs(q[1]-E.pi)>.3){E.recadre=q;await jusque(()=>Math.abs(q[0]-E.az)+Math.abs(q[1]-E.pi)<.4);E.recadre=null}}return}
+ if(!p){if(E.large){const v=VU[E.lieu],h=cam.fov/2,w=Math.atan(Math.tan(h*D)*cam.aspect)/D,a=Math.max(0,v.w-w),b=v.bas+h,c=v.haut-h;E.vaz=E.vpi=0;E.vers=null;const q=[v.az+clamp(arcs(v.az,E.az),-a,a),b<c?clamp(E.pi,b,c):(b+c)/2];if(Math.abs(q[0]-E.az)+Math.abs(q[1]-E.pi)>.3){E.recadre=q;await jusque(()=>Math.abs(q[0]-E.az)+Math.abs(q[1]-E.pi)<.4,60);E.recadre=null}}return}
  E.gc=0;E.va=E.vph=0;E.retour=Math.round(E.ang/p.tour)*p.tour;if(GRI[E.lieu])E.phR=face(E.lieu);
- await jusque(()=>Math.abs(E.ang-E.retour)<.12&&E.g<.01&&Math.abs(E.off-E.offC)<.01&&Math.abs(E.zoom-1)<.012&&(E.phR==null||E.ph===E.phR&&!E.mG));E.ang=E.angT=0;E.g=0;E.retour=E.phR=null}
+ await jusque(()=>Math.abs(E.ang-E.retour)<.12&&E.g<.01&&Math.abs(E.off-E.offC)<.01&&Math.abs(E.zoom-1)<.012&&(E.phR==null||E.ph===E.phR&&!E.mG),110);E.ang=E.angT=0;E.g=0;E.retour=E.phR=null}
 // si l'attente se voit, une ligne fine le dit
-async function patience(p){const t=setTimeout(()=>$('attente').classList.add('on'),260);try{return await p}finally{clearTimeout(t);$('attente').classList.remove('on')}}
-let route=null,ensuite=null;const connus=new Set;
+async function patience(p){const t=setTimeout(()=>$('attente').classList.add('on'),140);try{return await p}finally{clearTimeout(t);$('attente').classList.remove('on')}}
+let ensuite=null,souhait=null;const connus=new Set;
+const plusTard=f=>{if(!E.occupe&&!marche&&!route)return false;souhait=f;E.vite=3;if(marche)marche.vite=2.8;return true};
 async function aller(n){
  if(route){if(n!==route||ensuite){ensuite=n;if(marche)marche.vite=2.8;barre(n)}return}
- if(marche||E.occupe||n===E.lieu&&!E.tenu)return;V.quitte();E.vers=null;if(E.film)await emballe(E.lieu,0);if(PRODUITS[n])vue(deP(n)).catch(()=>{});if(E.tenu)await reposer();if(n===E.lieu)return;E.occupe=true;E.arrive=1;route=n;ensuite=null;ui(null);barre(n);const trajet=[E.lieu,n].sort().join('>'),connu=connus.has(trajet);connus.add(trajet);
- try{const r=parcours(E.lieu,n),L=regl(n);if(!r)throw Error('pas de chemin');if(!calme)for(const x of r.ph.slice(0,3))vue(x.n).catch(()=>{});await neutre();
-  if(calme){$('noir').style.opacity=1;await Promise.all([pause(260),vueL(n)]);pose(n,await vueL(n));$('noir').style.opacity=0}
-  else{devant(r.ph.map(x=>`v/${x.n}.jpg`));const n0=Math.min(3,r.ph.length),v=await patience(Promise.all(r.ph.slice(0,n0).map(x=>vueL(x.n))));const m={r,n,v,t:0,d:clamp(r.lon/2.05+1.15,1.45,6.4)*((connu||n==='A')&&r.lon>1.5?.55:1),ez:r.lon<1.6?souple:doux,az0:E.az,pi0:E.pi,L,f0:cam.fov,f1:fov(n),pas:0};
+ if(marche||E.occupe||n===E.lieu&&!E.tenu)return;V.quitte();E.vers=null;route=n;ensuite=null;barre(n);if(PRODUITS[n])vue(deP(n)).catch(()=>{});
+ // la destination est prise tout de suite : un autre clic pendant qu'on repose un produit la remplace, il ne part pas à côté
+ try{if(E.film)await emballe(E.lieu,0);if(E.tenu)await reposer();else if(repos)await repos}catch(e){console.error(e)}
+ if(ensuite){n=ensuite;ensuite=null;route=n;barre(n)}
+ if(n===E.lieu){route=null;distribue();ui(E.lieu);return}E.occupe=true;E.arrive=1;ui(null);barre(n);const trajet=[E.lieu,n].sort().join('>'),connu=connus.has(trajet);connus.add(trajet);
+ try{const r=parcours(E.lieu,n),L=regl(n);if(!r)throw Error('pas de chemin');if(!calme)for(const x of r.ph.slice(0,3))vue(x.n).catch(()=>{});
+  if(calme){await neutre();$('noir').style.opacity=1;await Promise.all([pause(260),vueL(n)]);pose(n,await vueL(n));$('noir').style.opacity=0}
+  else{devant(r.ph.map(x=>`v/${x.n}.jpg`));const n0=Math.min(2,r.ph.length),v=[],P=r.ph.slice(0,3).map((x,i)=>vueL(x.n).then(y=>v[i]=y));P[2]?.catch(()=>{});await Promise.all([neutre(),patience(Promise.all(P.slice(0,n0)).then(()=>P[2]&&Promise.race([P[2],pause(300)])))]);const m={r,n,v,t:0,d:clamp(r.lon/2.05+1.15,1.45,6.4)*((connu||n==='A')&&r.lon>1.5?.55:1),ez:r.lon<1.6?souple:doux,az0:E.az,pi0:E.pi,L,f0:cam.fov,f1:fov(n),pas:0};
    {let k=n0;const suite_=async()=>{while(k<r.ph.length){const i=k++;while(i>(m.i||0)+5&&i<r.ph.length-1)await pause(20);m.v[i]=await vueL(r.ph[i].n)}};Promise.all([suite_(),suite_(),suite_()]).catch(e=>m.err=e)}
    if(ensuite)m.vite=2.8;for(const u of US)u.q.value.w=0;await new Promise(ok=>{m.fin=ok;marche=m})}
  }catch(e){console.error(e)}
- document.body.style.cursor='';E.occupe=false;route=null;const x=ensuite;ensuite=null;if(x&&x!==E.lieu)return aller(x);ui(E.lieu)}
+ document.body.style.cursor='';E.occupe=false;route=null;distribue();const x=ensuite;ensuite=null;if(x&&x!==E.lieu)return aller(x);ui(E.lieu)}
 function avanceMarche(dt){const m=marche,r=m.r;{let q=m.i||0;while(q<r.ph.length-1&&m.v[q+1])q++;const libre=q===r.ph.length-1?1:clamp((r.ph[q].s-m.ez(m.t)*r.lon)/.6,.05,1);m.fr=(m.fr??1)+(libre-(m.fr??1))*(1-Math.exp(-dt*(libre<(m.fr??1)?12:3)))}
  let t=Math.min(1,m.t+dt/m.d*(m.vite||1)*m.fr),s=m.ez(t)*r.lon,i=0;while(i<r.ph.length-2&&s>r.ph[i+1].s)i++;
  if(!m.v[i+1]){if(m.err){if(!m.secours){m.secours=1;$('noir').style.opacity=1;vueL(m.n).then(v=>pose(m.n,v)).catch(()=>location.reload()).finally(()=>$('noir').style.opacity=0)}}t=m.t;s=m.ez(t)*r.lon;i=0;while(i<r.ph.length-2&&s>r.ph[i+1].s)i++}m.t=t;
@@ -322,7 +331,7 @@ function pose(n,v){U.bord.value.set(...(n==='lampe'?[.03,.055]:[.012,.012]));U.t
 const suites=new Map();
 function suite(k,lent){if(!SQ[k])return null;let e=suites.get(k);if(e){suites.delete(k);suites.set(k,e);if(!lent)presse(e);return e}
  e={k,...SQ[k],pret:false,lent:!!lent,r:rectUV(SQ[k].vue,SQ[k].rect)};suites.set(k,e);
- e.pr=(async()=>{const d=await decode(`s/${k}.bin`,'s'),{width:w,height:h}=d.l[0];e.n=d.l.length;e.mo=w*h*e.n*4e-6;allege();
+ e.pr=(async()=>{const d=await decode(`s/${k}.bin`,'s',0,e),{width:w,height:h}=d.l[0];e.n=d.l.length;e.mo=w*h*e.n*4e-6;allege();
   await Promise.all([monter(()=>e.t=pileT(w,h,e.n),e),...d.l.map((m,i)=>monter(()=>{morceau(e.t,i,m,w,h);m.close?.()},e)),d.m&&monter(()=>{const q=d.m;e.m=pileT(q.w,q.h,q.n,1);morceau(e.m,0,q.o,q.w,q.h,q.n,gl.RG);e.f=new T.Vector2(q.e/127/w,q.e/127/h)},e)]);e.pret=true})();e.pr.catch(x=>{console.error(x);suites.delete(k)});return e}
 // les rotations les plus anciennes sont rendues, jamais celles du produit qu'on regarde
 function allege(){const L=E.lieu,g=k=>PRODUITS[L]&&(k===L||k.startsWith(L+'_')||k.startsWith(L+'-'));let t=0;for(const x of suites.values())t+=x.mo||0;for(const[o,x]of[...suites]){if(t<=(LEGER?130:420))break;if(!x.pret||g(o))continue;suites.delete(o);t-=x.mo;x.pret=false;monter(()=>{jeter(x.t);jeter(x.m)},{lent:1})}}
@@ -370,7 +379,7 @@ function produit(dt){const n=gros(),p=PRODUITS[n];if(!p||marche)return;const e=s
  else if(!e?.pret){E.ang=E.angT=E.va=0}
  else if(doigts.size){const o=E.ang;E.ang+=(E.angT-E.ang)*(1-Math.exp(-dt*30));E.va=mix(E.va,(E.ang-o)/Math.max(dt,.004),.35)}
  else if(!doigts.size){E.ang+=E.va*dt;E.va*=Math.exp(-dt*2.3);const l=p.arc;if(l&&Math.abs(E.ang)>l){E.ang+=(clamp(E.ang,-l,l)-E.ang)*(1-Math.exp(-dt*10));E.va*=Math.exp(-dt*14)}if(Math.abs(E.va)<5){if(E.mG<.5){const c=Math.round(E.ang/e.pas)*e.pas;E.ang+=(c-E.ang)*(1-Math.exp(-dt*3))}else if(Math.abs(E.va)<.4)E.va=0}E.angT=E.ang}
- E.g+=clamp(E.gc-E.g,-dt/E.gd,dt/E.gd);E.zoom+=(E.zc-E.zoom)*(1-Math.exp(-dt*10));E.off+=clamp(E.offC-E.off,-dt/.14,dt/.14);
+ {const q=dt/E.gd*(E.vite||1);E.g+=clamp(E.gc-E.g,-q,q)}E.zoom+=(E.zc-E.zoom)*(1-Math.exp(-dt*10));E.off+=clamp(E.offC-E.off,-dt/.14,dt/.14);
  orbite(dt);{const v=vues.get(n)?.x,q=(face(n)-E.ph)*D;if(v&&GRI[n]){U.fA.value.copy(v.f);U.fA.value.z+=q;U.fA.value.w+=q}
  if(n==='lampe'){const v=E.off>0?vues.get('lampe-off')?.x:null;U.mB.value=v?E.off:0;if(v){U.tB.value=v.t;U.fB.value.copy(v.f);U.fB.value.z+=q;U.fB.value.w+=q;calque(1,v.d,v.r,E.off)}else U.a1.value=0}}
  regle(n)}
@@ -388,11 +397,12 @@ async function prechauffe(n){await pause(PRODUITS[n]?60:350);if(self.__manual&&!
 // ---------- kiban en main
 const vides={},trous=[{k:null},{k:null}],actifs=[];
 async function creux(k){if(!PROD[k].sans)return null;const f=(E.eteinte&&TOUR.offk?.includes(k)?'off-':'')+'sans-'+k;return vides[f]??=bmp(`v/${f}.jpg`,1).catch(e=>{delete vides[f];throw e})}
-async function prendre(k){const p=PRODUITS[k];if(!p?.tenu||E.occupe||marche||E.tenu?.k===k||E.lieu!=='O')return;V.quitte();E.occupe=true;E.arrive=1;E.vers=null;document.body.style.cursor='progress';$('pts').classList.add('off');
+async function prendre(k){const p=PRODUITS[k];if(!p?.tenu||E.occupe||route||marche||E.tenu?.k===k||E.lieu!=='O')return;V.quitte();E.occupe=true;E.arrive=1;E.vers=null;document.body.style.cursor='progress';$('pts').classList.add('off');
  try{devant([`m/${k}${LEGER?'-m':''}.glb`,`v/sans-${k}.jpg`]);const[m,c]=await patience(Promise.all([modele(k),creux(k),lumiere('O').then(x=>S.environment=x)]));if(E.tenu)E.tenu.c=0;let t=trous.find(t=>t.k===k)||trous.find(t=>!t.k)||trous[0];t.k=k;if(c)calque(3+trous.indexOf(t),c,rectUV('O',PROD[k].rect),1);
   let a=actifs.find(o=>o.m===m);if(!a){a={k,m,t:0,c:1};actifs.push(a);S.add(m.g)}a.c=1;E.tenu=a;E.yaw=E.pitch=0;E.vy=calme?0:-.55;E.vp=0;E.zc=1;E.gK=0;E.pc=undefined;if(calme)a.t=1;ui('O')}catch(e){console.error(e)}
  E.occupe=false;document.body.style.cursor='';jette([k])}
-async function reposer(){if(!E.tenu)return;const a=E.tenu;a.c=0;if(calme)a.t=0;E.tenu=null;E.gK=0;E.zc=1;ui(E.lieu);await new Promise(r=>{let i=0;const v=()=>a.t<=.02||++i>90?r():self.__pas?(self.__pas(),v()):setTimeout(v,30);v()})}
+let repos=null;const reposer=()=>repos??=reposer_().finally(()=>repos=null);
+async function reposer_(){if(!E.tenu)return;const a=E.tenu;a.c=0;if(calme)a.t=0;E.tenu=null;E.gK=0;E.zc=1;ui(E.lieu);await new Promise(r=>{let i=0;const v=()=>a.t<=.02||++i>90?r():self.__pas?(self.__pas(),v()):setTimeout(v,30);v()})}
 const cp=V3(0,0,0),cd=V3(0,0,0),cu=V3(0,0,0),cr=V3(0,0,0),q1=new T.Quaternion(),q2=new T.Quaternion(),mt=new T.Matrix4(),ex=new T.Euler(),v4=V3(0,0,0),v3g=V3(0,0,0);
 function place(a,dt){a.t=clamp(a.t+Math.sign(a.c-a.t)*Math.min(Math.abs(a.c-a.t),dt/(a.c>a.t?1.05:.8)),0,1);const e=doux(a.t),m=a.m,h=Math.tan(cam.fov*D/2),P=PRODUITS[a.k],c=P.cadre,b=W>H?1.25:1,d=Math.max(m.s.y/(2*h*c[0]*b),Math.max(m.s.x,m.s.z*.8)/(2*h*cam.aspect*c[1]*(W>H?.6:1)))/(a===E.tenu?E.zoom:1)*(PH()?1+.62*E.vo:1);
  cam.getWorldDirection(cd);cr.setFromMatrixColumn(cam.matrixWorld,0);cu.setFromMatrixColumn(cam.matrixWorld,1);cp.copy(cam.position).addScaledVector(cd,d+m.r*.3).addScaledVector(cu,2*h*d*(W>H?.02:H<720?.10:.05));
@@ -417,8 +427,8 @@ function effets(dt){const b=(m,on,v)=>{const u=m.material.uniforms.o;u.value+=((
 // ---------- le sac, posé sur le comptoir après l'achat
 let sacT=null;async function montreSac(){if(!TOUR.sac)return;sacT??=await bmp('v/sac.jpg');if(E.lieu==='C'){E.sacA=0;calque(4,sacT,rectUV('C',TOUR.sac),0);E.sacC=1}}
 // ---------- gestes
-const jusque=async f=>{for(let i=0;i<400&&!f();i++){if(self.__pas)self.__pas();else await pause(16)}},attend=async s=>{if(self.__pas)for(let i=0;i<s*30;i++)self.__pas();else await pause(s*1000)};
-async function faire(){const k=E.tenu?.k||gros(),p=PRODUITS[k];if(!p?.geste||E.occupe||marche)return;
+const jusque=async(f,n=400)=>{for(let i=0;i<n&&!f();i++){if(self.__pas)self.__pas();else await pause(16)}},attend=async s=>{if(self.__pas)for(let i=0;i<s*30;i++)self.__pas();else await pause(s*1000)};
+async function faire(){const k=E.tenu?.k||gros(),p=PRODUITS[k];if(!p?.geste||E.occupe||route||marche)return;
  if(p.tenu){E.gK=E.gK?0:1;E.vy=E.vp=0;E.pc=E.gK?p.retourne:0}
  else if(p.feu)E.feux[k]=E.feux[k]?0:1;
  else{E.occupe=true;$('geste').disabled=true;try{
@@ -426,12 +436,12 @@ async function faire(){const k=E.tenu?.k||gros(),p=PRODUITS[k];if(!p?.geste||E.o
   else if(k.startsWith('the')){const o=!E.gc;await patience(Promise.all([suite(k+'-o')?.pr,o&&tourneA0()]));E.gd=.85;E.gc=o?1:0}
   else if(k.startsWith('soin')){await patience(Promise.all([suite(k+'-p')?.pr,tourneA0()]));await anime(.2,t=>E.p=mix(.02,1,ss(0,1,t)));await anime(.12,()=>{});await anime(.36,t=>E.p=mix(1,.02,ss(0,1,t)));E.p=0}
   else if(k.startsWith('parfum')){await patience(Promise.all([suite(k+'-o')?.pr,tourneA0()]));E.gd=.8;E.gc=1;await jusque(()=>E.g>=1);await anime(.12,()=>{});vaporise(k);await anime(1.5,()=>{});E.gc=0;await jusque(()=>E.g<=0)}
- }catch(e){console.error(e)}$('geste').disabled=false;E.occupe=false}
+ }catch(e){console.error(e)}$('geste').disabled=false;E.occupe=false;E.vite=0}
  texteGeste()}
 // de face, à la hauteur d'où partent les gestes
 async function tourneA0(){const k=E.lieu,p=PRODUITS[k],t=p.sym===90&&!/^(parfum|soin)/.test(k)?90:360;E.va=E.vph=0;E.retour=Math.round(E.ang/t)*t;if(GRI[k])E.phR=face(k);await jusque(()=>Math.abs(E.ang-E.retour)<.12&&(E.phR==null||E.ph===E.phR&&!E.mG));E.ang=E.angT=0;E.retour=E.phR=null}
 const texteGeste=()=>{const k=E.tenu?.k||gros(),p=PRODUITS[k];if(!p)return;$('geste').disabled=false;const besoin=k.startsWith('soin')?k+'-p':/^(parfum|the)/.test(k)?k+'-o':null;const on=p.tenu?E.gK:k==='lampe'?E.offC:p.feu?E.feux[k]:E.gc;$('geste').textContent=p.geste?site.t[p.geste[on&&p.geste[1]?1:0]]:'';$('geste').hidden=!p.geste||!!besoin&&!SQ[besoin]||k==='lampe'&&!VU['lampe-off']};
-const voir=async k=>{if(E.occupe||marche)return;if(PRODUITS[k].tenu){if(E.lieu!=='O')await aller('O');await prendre(k)}else await aller(k)};
+const voir=async k=>{if(route&&!PRODUITS[k].tenu)return aller(k);if(plusTard(()=>voir(k)))return;if(PRODUITS[k].tenu){if(E.lieu!=='O')await aller('O');await prendre(k)}else await aller(k)};
 // ---------- interface
 const T_=()=>site.t,NB4=['C','S','O','T'],nomLieu=n=>n==='O'?'Kiban Collector':T_()[n];
 const UNIQUE=/^(one size|onesize|taille unique|unique|os|tu)$/i;
@@ -460,16 +470,16 @@ const BARRE=['A',...NB4],court_=n=>n==='O'?'Kiban':T_()[n];
 function barre(n){const l=deP(n),b=$('barre');if(b.dataset.l!==site.locale||!b.firstChild){b.dataset.l=site.locale;b.replaceChildren(...BARRE.map(x=>h('button',{onclick:()=>versLieu(x),'data-l':x},court_(x))))}
  for(const x of b.children){x.textContent=court_(x.dataset.l);x.dataset.l===l?x.setAttribute('aria-current','true'):x.removeAttribute('aria-current')}
  const a=b.querySelector('[aria-current]');if(b.scrollWidth>b.clientWidth+1)b.scrollTo({left:a.offsetLeft-(b.clientWidth-a.offsetWidth)/2,behavior:calme?'auto':'smooth'})}
-function versLieu(n){if(!route&&E.occupe){E.vite=3;return}aller(n)}
+function versLieu(n){if(!route&&plusTard(()=>versLieu(n))){barre(n);return}souhait=null;aller(n)}
 // un cran en arrière : du produit au lieu, du lieu à l'entrée
 const dessus=()=>E.tenu||gros()?deP(E.lieu):E.lieu==='A'?null:'A';
-function retour(){const n=dessus();if(route||E.occupe||!n)return;E.tenu?reposer():aller(n)}
+function retour(){const n=dessus();if(route||!n||plusTard(retour))return;E.tenu?reposer():aller(n)}
 function ui(n){const k=n&&(E.tenu?.k||gros()),L=n&&!k;$('lieu').classList.toggle('off',!L);$('fiche').classList.toggle('off',!k);$('ombre').classList.toggle('p',!!k);const d=n&&dessus();$('rep').classList.toggle('off',!d);if(d)$('rep').lastChild.textContent=nomLieu(d);if(n)barre(n);else aide();
  if(L){$('l-prod').replaceChildren(...(n==='A'?[]:deLieu(n).map(([k])=>bouton(courtDe(k),()=>voir(k)))))}
  if(k){majFiche(k);if(reel(k))fiche(reel(k).slug).catch(()=>{})}
  points();if(n){adresse(k||n);if(!E.merci)aide(n==='A'?'look':k?'turn':null,1)}}
 $('logo').onclick=()=>versLieu('A');$('rep').onclick=retour;$('geste').onclick=()=>{aide();faire()};$('format').onclick=()=>voir('coffret');$('prec').onclick=()=>voisin(-1);$('suiv').onclick=()=>voisin(1);$('plus').onclick=()=>voletFiche(E.tenu?.k||gros());$('cta').onclick=()=>agir(E.tenu?.k||gros());$('sac').onclick=()=>{if(!marche&&!E.occupe)V.ouvert==='sac'?V.ferme():voletSac()};
-$('mus').onclick=()=>{if(!marche&&!E.occupe)V.ouvert==='musique'?V.ferme():voletMusique()};musique.suivre(()=>{etiquetteMusique($('mus'),T_());if(V.ouvert==='musique')contenuMusique()});
+$('mus').onclick=()=>{const f=()=>V.ouvert==='musique'?V.ferme():voletMusique();if(!plusTard(f))f()};musique.suivre(()=>{etiquetteMusique($('mus'),T_());if(V.ouvert==='musique')contenuMusique()});
 $('vers-site').onclick=()=>{try{sessionStorage.setItem('fysu:xp','site')}catch{}};
 function textes(){const t=T_();$('vers-site').textContent=t.site;$('ici').textContent=t.boutique;$('t-sac').textContent=t.bag;$('logo').setAttribute('aria-label','FYSU, '+t.A);$('v-x').setAttribute('aria-label',t.close);$('prec').setAttribute('aria-label',t.prev);$('suiv').setAttribute('aria-label',t.next);cv.setAttribute('aria-label',t.look);document.title='FYSU, '+t.boutique;$('t-mus').textContent=t.music;etiquetteMusique($('mus'),t);compte()}
 const compte=b=>{const n=sac.nombre(),e=$('nsac');e.textContent=n;e.classList.toggle('on',n>0);$('sac').setAttribute('aria-label',`${T_().bag}, ${n}`);if(b){e.classList.add('bond');setTimeout(()=>e.classList.remove('bond'),260)}};
@@ -494,7 +504,7 @@ $('v-x').onclick=()=>V.ferme();addEventListener('keydown',e=>{if(e.key==='Escape
  T0.addEventListener('pointermove',e=>{if(y0==null)return;const n=e.clientY-y0,d=e.timeStamp-t;if(d>0)v=v*.6+(n-y)/d*.4;y=n;t=e.timeStamp;const p=y>0?y:y*60/(60-y);VO.style.transform=`translateY(${p}px)`;E.voC=clamp((VO.offsetHeight-Math.max(0,y))/(H*.66),0,1)*(E.tenu||gros()?1:0)});
  const fin=()=>{if(y0==null)return;y0=null;VO.classList.remove('tire');if(y+v*180>VO.offsetHeight*.4)V.ferme();else{VO.style.transform='';V.mesure()}};T0.addEventListener('pointerup',fin);T0.addEventListener('pointercancel',fin)}
 const vert=(t,p,f)=>h('button',{class:'cta',onclick:f},h('span',null,t),p&&h('span',null,p));
-async function voletFiche(k){const r=reel(k);if(!r||E.occupe||marche)return;const id='fiche-'+k,zone=h('div',null,h('div',{class:'att'}));
+async function voletFiche(k){const r=reel(k);if(!r||plusTard(()=>voletFiche(k)))return;const id='fiche-'+k,zone=h('div',null,h('div',{class:'att'}));
  const pied=()=>{const a=action(k);$('v-s').textContent=[typeDe(k),r.status].filter(Boolean).join('. ');$('v-pied').replaceChildren(vert(a.t,prixDe(k),()=>agir(k)))};
  V.ouvre(id,nomDe(k),' ');const buy=/^(available|preorder)$/.test(r.mode);
  $('v-corps').replaceChildren(...(buy&&r.sizes.length>1&&!r.compose?[h('div',{class:'bloc'},h('h3',null,T_().format),h('div',{class:'formats'},r.sizes.map(s=>h('button',{'aria-pressed':formatDe(k)===s?'true':'false',disabled:s.stock<=0,onclick:e=>{formats[k]=s.id;for(const b of e.currentTarget.parentNode.children)b.setAttribute('aria-pressed',b===e.currentTarget);pied();majFiche(k)}},s.label))))]:[]),zone);pied();
@@ -519,7 +529,7 @@ function voletDemande(k,m){const r=reel(k),f=site.form,quote=m==='demande',er=h(
   try{await demander(k,r,r?v:{...v,message:[v.name,v.message].filter(Boolean).join(' : ')});if(V.ouvert!=='demande')return;$('v-corps').replaceChildren(h('p',{role:'status'},quote?f.thanksQuote:f.thanks));$('v-pied').replaceChildren(h('button',{class:'lien',onclick:()=>V.ferme()},T_().keep));V.mesure()}catch{dit(f.error);env.disabled=false}}},
   quote&&h('label',null,f.name,nom),h('label',null,f.email,mail),quote&&h('label',null,f.message,msg),piege,er));$('v-pied').replaceChildren(env);V.mesure();if(!PH())mail.focus()}
 // ---------- le bouton vert
-async function agir(k){if(!k||E.occupe||marche)return;const a=action(k),r=reel(k);if(a.m==='lien'){location.href=pageDe(k);return}if(a.m!=='achat')return voletDemande(k,a.m);
+async function agir(k){if(!k||plusTard(()=>agir(k)))return;const a=action(k),r=reel(k);if(a.m==='lien'){location.href=pageDe(k);return}if(a.m!=='achat')return voletDemande(k,a.m);
  const f=formatDe(k);if(!f||f.stock<=0)return voletDemande(k,'avis');sac.ajouter(r,f);
  // le parfum et le coffret rentrent dans leur boîte, puis le sac s'ouvre
  if(V.ouvert){V.clot();if(history.state?.volet)history.replaceState({},'')}
@@ -562,13 +572,13 @@ const jours={};let jourA='',jourE=0;
 const jourDe=n=>{if(calme||jours[n]!==undefined||!/^[ACSOT]$/.test(n))return;jours[n]=null;bmp(`v/jour-${n}.jpg`,0).then(t=>jours[n]=t).catch(()=>{delete jours[n]})};
 function jourBouge(dt){const t=U.tps.value,l=E.lieu,arret=!marche&&!gros();if(arret&&jourA!==l&&!jourE&&jours[l]){U.tJ.value=jours[l];U.fJ.value.copy(VU[l+'_w'].f);jourA=l}
  const ici=arret&&jourA===l,c=ici?clamp(.20+.44*(Math.sin(t*.21)*.5+Math.sin(t*.127+1.3)*.35+Math.sin(t*.083+4)*.35),-.25,.72):0;jourE+=(c-jourE)*(1-Math.exp(-dt*(ici?.45:3)));if(!ici&&Math.abs(jourE)<.004)jourE=0;U.eJ.value=jourE}
-function etape(dt){U.tps.value=(U.tps.value+dt)%1000;jourBouge(dt);decale(dt);avanceAnimes(dt);
+function etape(dt){if(souhait&&!E.occupe&&!marche&&!route){const f=souhait;souhait=null;E.vite=0;f()}U.tps.value=(U.tps.value+dt)%1000;jourBouge(dt);decale(dt);avanceAnimes(dt);
  if(marche)avanceMarche(dt);
  if(!marche){if(!doigts.size){const f=Math.exp(-dt*4);E.az+=E.vaz*dt;E.pi+=E.vpi*dt;E.vaz*=f;E.vpi*=f}
   if(!E.arrive&&E.lieu==='A'&&E.debut){E.debut+=dt;E.az=mix(LIEUX.A.az0,LIEUX.A.az,doux(clamp((E.debut-.6)/6,0,1)))}
   if(E.recadre){const f=1-Math.exp(-dt*11);E.az+=arcs(E.az,E.recadre[0])*f;E.pi+=(E.recadre[1]-E.pi)*f}else if(E.vers){const f=1-Math.exp(-dt*1.6);E.az+=arcs(E.az,E.vers[0])*f;E.pi+=(E.vers[1]-E.pi)*f}
   if(gros())produit(dt);else E.zoom+=(E.zc-E.zoom)*(1-Math.exp(-dt*10));const f0=mix(fov(E.lieu),E.cFov,E.cK)/(E.tenu?1:E.zoom),f=PH()?mix(f0,Math.min(f0*1.6,92),E.vo):f0;E.fb=f0;if(Math.abs(f-cam.fov)>.001){cam.fov=f;cam.updateProjectionMatrix()}
-  const G=gros();if(!G)borne();else if(E.cK)E.pi=mix(E.pi,E.cPi,E.cK);if(E.large===E.lieu&&U.mL.value<1)U.mL.value=Math.min(1,U.mL.value+dt/.4);const t=U.tps.value,r=calme?0:gros()?.35:1;vise(G?oeil:VU[E.lieu].p,E.az+Math.sin(t*.31)*.16*r,E.pi+Math.sin(t*.43)*.10*r);
+  const G=gros();if(!G){if(!E.recadre)borne()}else if(E.cK)E.pi=mix(E.pi,E.cPi,E.cK);if(E.large===E.lieu&&U.mL.value<1)U.mL.value=Math.min(1,U.mL.value+dt/.4);const t=U.tps.value,r=calme?0:gros()?.35:1;vise(G?oeil:VU[E.lieu].p,E.az+Math.sin(t*.31)*.16*r,E.pi+Math.sin(t*.43)*.10*r);
   if(E.lieu==='C'&&E.sacC){E.sacA=Math.min(1,E.sacA+dt/.5);U.a4.value=ss(0,1,E.sacA)}}
  const tenu=actifs.length?Math.max(...actifs.map(a=>doux(a.t))):0;U.bl.value=tenu*.030;U.dim.value=1-tenu*.42;
  if(E.tenu&&!doigts.size){const f=Math.exp(-dt*2.2);E.yaw+=E.vy*dt;E.pitch=clamp(E.pitch+E.vp*dt,-1.75,1.65);E.vy*=f;E.vp*=f;if(E.pc!==undefined){E.pitch+=(E.pc-E.pitch)*(1-Math.exp(-dt*4));if(Math.abs(E.pc-E.pitch)<.002)E.pc=undefined}}
@@ -600,11 +610,11 @@ charge.then(()=>{textes();if(route)barre(ensuite||route);if(!marche&&!E.occupe&&
 $('load').classList.add('fin');setTimeout(()=>$('load').remove(),1400);cv.focus?.({preventScroll:true});
 if(E.merci){E.vers=[74,-9];aide('thanks');E.merci=false}
 if(PRODUITS[D0]?.tenu)prendre(D0);
-self.__v={E,V,jours,T,R,S,sol,sol2,modele,lumiere,site,vue,sac,musique,suite,vaporise,emballe,anime,US,GRI,tour,get GA(){return GA},CU,cran,ecran,CT,face,CA,etape,draw:dessine,run:(s,p=1/30)=>{for(let i=0;i<s/p;i++)etape(p)},aller,versLieu,retour,prendre,reposer,voir,faire,agir,touche,cam,taille,U,suites,vues,cadreP,parcours,noms,get marche(){return marche}};
+self.__v={E,V,jours,T,R,S,sol,sol2,modele,lumiere,site,vue,sac,musique,suite,vaporise,emballe,anime,US,GRI,tour,get GA(){return GA},CU,cran,ecran,CT,face,CA,etape,draw:dessine,run:(s,p=1/30)=>{for(let i=0;i<s/p;i++)etape(p)},aller,versLieu,retour,prendre,reposer,voir,faire,agir,touche,cam,taille,U,suites,vues,cadreP,parcours,noms,get marche(){return marche},get route(){return route}};
 if(!self.__manual)requestAnimationFrame(boucle);
 // un téléphone peut reprendre la mémoire graphique quand la page passe en arrière-plan : on rouvre au même endroit
 let perdu=false;R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();perdu=true;if(!document.hidden)recharge()});
 document.addEventListener('visibilitychange',()=>{if(perdu&&!document.hidden)recharge()});
 function recharge(){let n=0;try{const t=+sessionStorage.getItem('fysu:perdu')||0;n=Date.now()-t<20000;sessionStorage.setItem('fysu:perdu',Date.now())}catch{}if(!n)location.reload()}
 // le reste de la boutique se télécharge en fond, sans gêner la marche
-if(!self.__manual||self.__pre)avance(true,{libre:()=>!marche});
+if(!self.__manual||self.__pre)avance(true,{libre:()=>!marche&&!route});
