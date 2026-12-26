@@ -8,9 +8,10 @@ let boite;const ouvrir=()=>boite??=(async()=>{try{const c=await caches.open(VERS
  return{match:async u=>await c.match(BASE+u)||(a&&!CHANGE.test(u)?await a.match(BASE+u):null),put:async(u,r)=>{await c.put(BASE+u,r);a?.delete(BASE+u)},ancien:async u=>!!a&&!await c.match(BASE+u)}}catch{return null}})();
 const enCours=new Map(),pause=ms=>new Promise(r=>setTimeout(r,ms));
 // un fichier : dans la réserve s'il y est, sinon téléchargé et rangé
-export function prendre(u,pression='high'){let p=enCours.get(u);if(p)return p;p=(async()=>{const c=await ouvrir(),url=BASE+u;try{const r=await c?.match(u);if(r){const b=await r.blob();if(await c.ancien(u))c.put(u,new Response(b,{headers:{'Content-Type':b.type||'application/octet-stream'}})).catch(()=>{});return b}}catch{}
+// on rend le fichier tout de suite, on le range après
+export function prendre(u,pression='high'){let p=enCours.get(u),range;if(p)return p;p=(async()=>{const c=await ouvrir(),url=BASE+u;try{const r=await c?.match(u);if(r){const b=await r.blob();if(await c.ancien(u))c.put(u,new Response(b,{headers:{'Content-Type':b.type||'application/octet-stream'}})).catch(()=>{});return b}}catch{}
  const f=async()=>{const r=await fetch(url+'?v='+VERSION,{priority:pression});if(!r.ok)throw Error(u+' '+r.status);return r.blob()};const b=await f().catch(()=>pause(700).then(f));
- try{await c?.put(u,new Response(b,{headers:{'Content-Type':b.type||'application/octet-stream'}}))}catch{}return b})();enCours.set(u,p);p.then(()=>enCours.delete(u),()=>enCours.delete(u));return p}
+ range=c?.put(u,new Response(b,{headers:{'Content-Type':b.type||'application/octet-stream'}})).catch(()=>{});return b})();enCours.set(u,p);p.then(()=>Promise.resolve(range).then(()=>enCours.delete(u)),()=>enCours.delete(u));return p}
 const present=async u=>{try{return!!(await(await ouvrir())?.match(u))}catch{return false}};
 export const leger=()=>matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700;
 // ---------- l'ordre : l'entrée, le comptoir et ses parfums, puis les autres lieux, puis les kiban
