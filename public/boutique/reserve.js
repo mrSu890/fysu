@@ -1,14 +1,17 @@
 // La réserve : la boutique se télécharge à l'avance (depuis l'entrée du site), dans l'ordre où l'on en a besoin,
 // et reste gardée dans le navigateur. Rien n'est téléchargé deux fois. Changer VERSION quand un fichier de v, s, g, m, d ou t change.
-export const VERSION='boutique-6';
+export const VERSION='boutique-7';
 const BASE='/boutique/';
-let boite;const ouvrir=()=>boite??=(async()=>{try{const c=await caches.open(VERSION);for(const k of await caches.keys())if(/^boutique-/.test(k)&&k!==VERSION)caches.delete(k);return c}catch{return null}})();
+// Ce qui n'a pas changé depuis la version d'avant est repris tel quel : seuls les fichiers de CHANGE se téléchargent à nouveau.
+const AVANT='boutique-6',CHANGE=/^(d\/tour\.json|v\/(JO[23]|JT([4-9]|1[0-2])|T_w|sans-kiban-blanc)\.jpg)$/;
+let boite;const ouvrir=()=>boite??=(async()=>{try{const c=await caches.open(VERSION),k=await caches.keys();for(const x of k)if(/^boutique-/.test(x)&&x!==VERSION&&x!==AVANT)caches.delete(x);const a=k.includes(AVANT)?await caches.open(AVANT):null;
+ return{match:async u=>await c.match(BASE+u)||(a&&!CHANGE.test(u)?await a.match(BASE+u):null),put:async(u,r)=>{await c.put(BASE+u,r);a?.delete(BASE+u)},ancien:async u=>!!a&&!await c.match(BASE+u)}}catch{return null}})();
 const enCours=new Map(),pause=ms=>new Promise(r=>setTimeout(r,ms));
 // un fichier : dans la réserve s'il y est, sinon téléchargé et rangé
-export function prendre(u,pression='high'){let p=enCours.get(u);if(p)return p;p=(async()=>{const c=await ouvrir(),url=BASE+u;try{const r=await c?.match(url);if(r)return await r.blob()}catch{}
+export function prendre(u,pression='high'){let p=enCours.get(u);if(p)return p;p=(async()=>{const c=await ouvrir(),url=BASE+u;try{const r=await c?.match(u);if(r){const b=await r.blob();if(await c.ancien(u))c.put(u,new Response(b,{headers:{'Content-Type':b.type||'application/octet-stream'}})).catch(()=>{});return b}}catch{}
  const f=async()=>{const r=await fetch(url+'?v='+VERSION,{priority:pression});if(!r.ok)throw Error(u+' '+r.status);return r.blob()};const b=await f().catch(()=>pause(700).then(f));
- try{await c?.put(url,new Response(b,{headers:{'Content-Type':b.type||'application/octet-stream'}}))}catch{}return b})();enCours.set(u,p);p.then(()=>enCours.delete(u),()=>enCours.delete(u));return p}
-const present=async u=>{try{return!!(await(await ouvrir())?.match(BASE+u))}catch{return false}};
+ try{await c?.put(u,new Response(b,{headers:{'Content-Type':b.type||'application/octet-stream'}}))}catch{}return b})();enCours.set(u,p);p.then(()=>enCours.delete(u),()=>enCours.delete(u));return p}
+const present=async u=>{try{return!!(await(await ouvrir())?.match(u))}catch{return false}};
 export const leger=()=>matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700;
 // ---------- l'ordre : l'entrée, le comptoir et ses parfums, puis les autres lieux, puis les kiban
 const v=l=>l.map(n=>`v/${n}.jpg`),suite=(p,n)=>[...Array(n)].map((_,i)=>p+(i+1)),objet=(l,k,n=2)=>[...v(suite(`${l}-${k}-`,n)),`v/${k}.jpg`,`v/d_${k}.jpg`];
@@ -26,7 +29,7 @@ export function liste(tout,dedans){const m=leger()?'-m':'';
   ...v([...suite('parfum-sukha-parfum-saudade-',2),...suite('parfum-saudade-parfum-limerence-',2),...suite('parfum-limerence-coffret-',2),'soin-gel-soin-lait-1',...suite('the-sukha-the-limerence-',2),...suite('the-limerence-the-saudade-',2),...suite('encens-encens-bronze-',2)]),
   't/logo.png','t/nom-sukha.png','t/nom-saudade.png','t/nom-limerence.png','t/encre-gel.png','t/encre-lait.png','v/sac.jpg',
   // le reste seulement une fois dans la boutique : la mise en boîte, lever les yeux, la lampe éteinte
-  ...(dedans?[...P.flatMap(k=>[`v/parfum-${k}_b.jpg`,`s/b-parfum-${k}.bin`]),'s/b-coffret.bin',...v(['A_w','C_w','S_w','O_w','T_w']),'v/lampe-off.jpg','v/d_lampe-off.jpg','s/lampe-off.bin']:[])]}
+  ...(dedans?[...v(['jour-A','jour-C','jour-S','jour-O','jour-T']),...P.flatMap(k=>[`v/parfum-${k}_b.jpg`,`s/b-parfum-${k}.bin`]),'s/b-coffret.bin',...v(['A_w','C_w','S_w','O_w','T_w']),'v/lampe-off.jpg','v/d_lampe-off.jpg','s/lampe-off.bin']:[])]}
 // ---------- le téléchargement d'avance : discret, il laisse passer ce qu'on demande vraiment
 const CODE=['app.js','site.js','catalogue.js','musique.js','reserve.js','atelier.js','lire.js','style.css','lib/three.module.min.js','lib/loaders/GLTFLoader.js','lib/utils/BufferGeometryUtils.js','lib/libs/meshopt_decoder.module.js'];
 let file=[],actifs=0,fini=null,libre=()=>true;
