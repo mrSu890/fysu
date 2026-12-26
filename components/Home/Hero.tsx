@@ -9,6 +9,7 @@ import LogoIntro from "@/components/Home/LogoIntro";
 import ThemeToggle from "@/components/ThemeToggle";
 import IntroReveal from "@/components/IntroReveal";
 import { fixedTitle } from "@/lib/fixedTitles";
+import PhraseLumiere from "@/components/PhraseLumiere";
 
 type HeroMedia = {
   media_path: string;
@@ -172,7 +173,7 @@ export function HomeIntroText() {
   const intro = INTRO[locale] ?? INTRO[locale.split("-")[0]] ?? INTRO.en;
 
   return (
-    <section data-no-reveal className="relative w-full px-7 pb-20 pt-4 text-left sm:px-14 lg:px-20">
+    <section data-no-reveal className="relative w-full px-6 pb-24 pt-[14vh] text-left sm:px-12 lg:px-[6vw]">
       {/* pluie sur le fond de ce bloc (son fond plein cacherait la pluie globale) */}
       <RainFill />
       <IntroReveal delay={0.1}>
@@ -181,11 +182,8 @@ export function HomeIntroText() {
         </p>
       </IntroReveal>
 
-      <IntroReveal className="mt-10 sm:mt-12" delay={0.2}>
-        <p className="max-w-[24em] text-[clamp(15px,2vw,18px)] font-light leading-[1.6] tracking-[-0.01em] text-foreground">
-          {intro}
-        </p>
-      </IntroReveal>
+      {/* la phrase s'allume mot après mot pendant qu'on défile */}
+      <PhraseLumiere className="mt-8 max-w-[17em] text-[clamp(30px,4.9vw,76px)] font-medium leading-[1.1] tracking-[-0.04em] text-foreground [text-wrap:pretty] sm:mt-10">{intro}</PhraseLumiere>
 
       <div className="mt-8 -mb-4 w-full sm:mt-10 [&_div.relative]:!top-0 [&_div.relative]:!justify-start [&_div.relative]:!py-2">
         <IntroReveal delay={0.3} mask={false}>
@@ -194,7 +192,7 @@ export function HomeIntroText() {
       </div>
 
       <IntroReveal className="mt-14" delay={0.4}>
-        <div className="font-info flex flex-wrap gap-x-8 gap-y-3 text-[11px] font-light uppercase tracking-[0.06em] text-foreground/60">
+        <div className="flex flex-wrap gap-x-8 gap-y-1 text-[17px] font-medium text-foreground [&>a]:flex [&>a]:min-h-11 [&>a]:items-center">
           {RAYON_LINKS.map((l) => (
             <Link key={l.href} href={l.href} className="transition-opacity hover:opacity-60">
               {l.label}

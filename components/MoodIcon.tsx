@@ -148,7 +148,7 @@ export default function MoodIcon({ label }: { label: string }) {
 
     // seulement quand la barre de navigation est bien là (pas pendant le grand logo rose de l'accueil)
     const navbarShown = () => {
-      const nav = document.querySelector(".navbar-root") as HTMLElement | null
+      const nav = document.querySelector(".nav-haut") as HTMLElement | null
       if (!nav) return false
       if (parseFloat(getComputedStyle(nav).opacity) < 0.95) return false
       const r = nav.getBoundingClientRect()
@@ -182,7 +182,7 @@ export default function MoodIcon({ label }: { label: string }) {
       whileHover={{ scale: 1.1 }}
       whileTap={{ scale: 0.88 }}
       transition={{ type: "spring", stiffness: 400, damping: 18 }}
-      className="absolute right-4 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full"
+      className="absolute inset-0 m-auto flex h-11 w-11 cursor-pointer items-center justify-center rounded-full"
     >
       <motion.span
         key={pulse}

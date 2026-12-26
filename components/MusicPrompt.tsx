@@ -183,7 +183,7 @@ export default function MusicPrompt() {
           role="dialog"
           aria-label={copy.promptTitle}
           className="fixed inset-x-0 z-[58] flex justify-center px-3"
-          style={{ bottom: "calc(88px + env(safe-area-inset-bottom))", pointerEvents: "none" }}
+          style={{ bottom: "calc(84px + env(safe-area-inset-bottom))", pointerEvents: "none" }}
         >
           <div
             className="liquid-glass relative w-full max-w-[420px] rounded-[28px] p-4 pr-12"

@@ -101,14 +101,14 @@ export default function FygrancesClient({ initialData }: { initialData: Fygrance
 
       {/* ================= IMAGE DU HAUT ================= */}
       {heroImage && (
-        <div className="relative aspect-[4/3] w-full overflow-hidden sm:aspect-[8/5]">
+        <div className="relative h-[100svh] w-full overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={heroImage} alt="FY'grances" className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-black/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/0 to-black/20" />
           <div className="absolute inset-0 flex items-end">
-            <div className="p-4 pb-4 sm:p-10">
-              <SectionTitle as="h1" line={false} className="font-dior text-5xl font-bold leading-none tracking-tight text-white sm:text-7xl">
-                FY&apos;grances
+            <div className="px-6 pb-[calc(98px+env(safe-area-inset-bottom))] sm:px-12 lg:px-[6vw]">
+              <SectionTitle as="h1" line={false} className="text-[clamp(56px,12.6vw,200px)] font-semibold leading-[0.86] tracking-[-0.06em] text-white">
+                {"FY'grances"}
               </SectionTitle>
             </div>
           </div>

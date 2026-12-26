@@ -13,6 +13,10 @@ import LampSwitch from "@/components/LampSwitch"
 import { useLamp } from "@/lib/lamp"
 import { Collapse } from "antd"
 import { useCart } from "@/context/CartContext"
+import { setNavAction } from "@/lib/navBar"
+import { objetDe } from "@/lib/objets"
+import ObjetScene from "@/components/ObjetScene"
+import SectionTitle from "@/components/SectionTitle"
 import { fetchProductCached } from "@/lib/productCache"
 import RecentlyViewed from "@/components/RecentlyViewed"
 import ViewToggle from "@/components/ViewToggle"
@@ -57,7 +61,7 @@ import {
 // recadrage des photos : on coupe le haut (le blanc au-dessus de la barre métallique) pour que l'image commence à la barre
 // 1,8 % de la hauteur ; augmente le chiffre pour couper plus, diminue-le pour couper moins
 const CROP = "1.8%"
-const CROP_TOP = { top: `-${CROP}`, height: `calc(100% + ${CROP})` }
+const CROP_TOP = { top: `-${CROP}`, height: `calc(100% + ${CROP})`, bottom: "auto" }
 
 export default function ProductClient({ initialProduct = null, boutiqueKey = null }: { initialProduct?: ProductType | null; boutiqueKey?: string | null }) {
   const t = useTranslations("Product")
@@ -105,6 +109,8 @@ export default function ProductClient({ initialProduct = null, boutiqueKey = nul
   const [buyVisible, setBuyVisible] = useState(true)
   const [barAdded, setBarAdded] = useState(false)
   const packagingBlock = (product?.product_info_blocks ?? []).find(isPackagingBlock) ?? null
+
+  const achat = useRef<() => void>(() => {})
 
   const colorParam: string | null = searchParams?.get("color") ?? null
 
@@ -274,10 +280,28 @@ export default function ProductClient({ initialProduct = null, boutiqueKey = nul
   useEffect(() => {
     const el = buyRef.current
     if (!el || typeof IntersectionObserver === "undefined") return
-    const io = new IntersectionObserver(([entry]) => setBuyVisible(entry.isIntersecting), { threshold: 0 })
+    const io = new IntersectionObserver(([entry]) => setBuyVisible(entry.isIntersecting), { threshold: 0, rootMargin: "0px 0px -90px 0px" })
     io.observe(el)
     return () => io.disconnect()
   }, [product])
+
+  // ce que dit la barre du bas : précommander, ajouter, choisir la taille…
+  const barre = (() => {
+    if (!product || buyVisible) return null
+    const m = getEffectiveAvailability(product)
+    if (!isBuyable(m) || availableSizes.length === 0) return null
+    const fr = locale.startsWith("fr")
+    const pick = product.product_type === "set" && product.specs?.set?.mode === "pick" && (product.set_items ?? []).length > 0
+    const label = barAdded ? (fr ? "Ajouté" : "Added") : pick ? (fr ? "Composer" : "Build") : !selectedSizeId ? (fr ? "Choisir la taille" : "Select size") : m === "available" ? (fr ? "Ajouter" : "Add") : fr ? "Précommander" : "Pre-order"
+    const prix = selectedSizeLabel ? priceFor(product, selectedSizeLabel) : priceSpan(product, sizesForColor.map((s) => s.size)).min
+    return `${label}|${format.number(prix, { style: "currency", currency: "EUR", maximumFractionDigits: Number.isInteger(Number(prix)) ? 0 : 2 })}`
+  })()
+  useEffect(() => {
+    if (!barre) return setNavAction(null)
+    const [label, sub] = barre.split("|")
+    setNavAction({ label, sub, onClick: () => achat.current() })
+  }, [barre])
+  useEffect(() => () => setNavAction(null), [])
 
   /* ================= HANDLERS ================= */
 
@@ -306,14 +330,16 @@ export default function ProductClient({ initialProduct = null, boutiqueKey = nul
   // une image + (si elle existe) sa version allumée en fondu par-dessus
   const renderPhoto = (img: { url: string; lit_url?: string | null }, extra: { priority?: boolean }) => (
     <>
-      <Image
-        src={img.url}
-        alt={product.name}
-        fill
-        className={`object-cover object-top ${mode === "coming_soon" ? "blur-[4px]" : ""}`}
-        style={imageCrop}
-        priority={extra.priority}
-      />
+      {/* le recadrage du haut est porté par l'enveloppe : l'image, elle, remplit toujours son cadre */}
+      <span className="absolute inset-0 block" style={imageCrop}>
+        <Image
+          src={img.url}
+          alt={product.name}
+          fill
+          className={`object-cover object-top ${mode === "coming_soon" ? "blur-[4px]" : ""}`}
+          priority={extra.priority}
+        />
+      </span>
       {img.lit_url && (
         <Image
           src={img.lit_url}
@@ -327,12 +353,40 @@ export default function ProductClient({ initialProduct = null, boutiqueKey = nul
     </>
   )
 
+  // la barre du bas porte le bouton d'achat quand celui de la fiche n'est plus à l'écran (voir lib/navBar.ts)
+  function acheter() {
+    if (!product) return
+    // set à composer : on ramène au choix des produits (le set ne s'ajoute pas sans son contenu)
+    if (product.product_type === "set" && product.specs?.set?.mode === "pick" && (product.set_items ?? []).length > 0) {
+      buyRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
+      return
+    }
+    if (!selectedSizeId || !selectedSizeLabel) {
+      sizesRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
+      return
+    }
+    addToCartWithFeedback(
+      product,
+      selectedSizeId,
+      selectedSizeLabel,
+      1500,
+      colorList.length > 1 && selectedColor
+        ? { name: fmt ? "" : selectedColor.name, hex: fmt ? "" : selectedColor.hex, imageUrl: filteredImages[0]?.url ?? null }
+        : null
+    )
+    setBarAdded(true)
+    window.setTimeout(() => setBarAdded(false), 1400)
+    setIsCartOpen(true)
+  }
+  achat.current = acheter
+
   function formatText(text?: string | null) {
     if (!text) return ""
     return text.replace(/\\n/g, "\n")
   }
 
   const copy = getTypeCopy(product.product_type, locale)
+  const objet = brandId === "fysu" ? objetDe(product, boutiqueKey) : null
   // prix par format : le prix suit le format choisi, sur la fiche, dans le panier et au paiement express
   const sizeLabels = (product.product_sizes ?? []).filter((s) => s.is_active !== false).map((s) => s.size)
   const span = priceSpan(product, sizeLabels)
@@ -419,7 +473,7 @@ export default function ProductClient({ initialProduct = null, boutiqueKey = nul
     {brandId === "thewave" && <WaveLoader />}
     {brandId === "thewave" && <AutoContrast bg={wc.bg} />}
 
-    <div className="max-w-6xl mx-auto py-12 relative top-0 sm:mt-24">
+    <div data-nav={product.name} className="max-w-6xl mx-auto py-12 relative top-0 sm:mt-24">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-24 items-start">
   
         {/* ================= IMAGES ================= */}
@@ -481,17 +535,17 @@ export default function ProductClient({ initialProduct = null, boutiqueKey = nul
 
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-3">
-              <h1 className="font-info text-[13px] font-normal uppercase leading-snug tracking-[0.08em] sm:text-sm">
+              <SectionTitle as="h1" line={false} className="text-[clamp(44px,11.4vw,58px)] font-semibold leading-[0.95] tracking-[-0.055em] md:text-[clamp(44px,5vw,84px)]">
                 {product.name}
-              </h1>
-              <WishlistHeart productId={product.id} size={24} className="-mr-1.5 -mt-1 shrink-0" />
+              </SectionTitle>
+              <WishlistHeart productId={product.id} size={24} className="-mr-1.5 mt-1 shrink-0" />
             </div>
 
             {product.evocation && (
-              <p className="text-xs font-light italic opacity-60">{product.evocation}</p>
+              <p className="text-[17px] font-medium leading-snug">{product.evocation}</p>
             )}
 
-            <p className="font-info pt-2 text-base font-light">
+            <p className="pt-1 text-[17px] font-normal">
               {/* prix du format choisi ; avant le choix, « à partir de » si les formats n'ont pas le même prix */}
               {!selectedSizeLabel && span.varies ? `${st("from", locale)} ` : ""}
               {format.number(selectedSizeLabel ? priced.price : span.min, {
@@ -550,14 +604,14 @@ export default function ProductClient({ initialProduct = null, boutiqueKey = nul
 
           {/* Description : une phrase par ligne, une ligne vide = un temps de pause */}
           {formatText(product.description).trim() !== "" && (
-          <div className="max-w-md border-t border-foreground/50 pt-8 text-[13px] font-light tracking-[-0.01em] opacity-75">
+          <div className="max-w-md border-t border-foreground/50 pt-8 text-[16px] font-normal tracking-[-0.005em]">
             {formatText(product.description)
               .split("\n")
               .map((line, i) =>
                 line.trim() === "" ? (
                   <div key={i} className="h-6" aria-hidden />
                 ) : (
-                  <p key={i} className="leading-[1.75]">
+                  <p key={i} className="!font-normal leading-[1.55]">
                     {line}
                   </p>
                 )
@@ -808,6 +862,16 @@ export default function ProductClient({ initialProduct = null, boutiqueKey = nul
         </div>
       </div>
 
+      </div>
+
+      {/* parfum, soin, thé : l'objet se construit pendant qu'on défile, avec son nom gravé */}
+      {objet && (
+        <div className="mt-24 sm:mt-40">
+          <ObjetScene de={objet} repere={product.name} />
+        </div>
+      )}
+
+      <div className="relative mx-auto max-w-6xl py-12">
       {(product.look_products?.length ?? 0) > 0 ? (
         <CompleteLook products={product.look_products!} />
       ) : (
@@ -862,58 +926,6 @@ export default function ProductClient({ initialProduct = null, boutiqueKey = nul
         )
       })()}
     </div>
-    {canBuy && !colorSoldOut && !buyVisible && (
-      <div
-        className="liquid-glass fixed inset-x-3 bottom-[calc(34px+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 rounded-full py-1.5 pl-5 pr-1.5 sm:hidden"
-        style={{ color: "var(--menu)" }}
-      >
-        <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate text-xs font-medium">{product.name}</p>
-          <p className="font-info text-[11px] font-light opacity-70">
-            {format.number(priced.price, { style: "currency", currency: "EUR" })}
-            {selectedSizeLabel ? ` · ${selectedSizeLabel}` : ""}
-          </p>
-        </div>
-        <button
-          type="button"
-          data-no-green
-          onClick={() => {
-            // set à composer : on ramène au choix des produits (le set ne s'ajoute pas sans son contenu)
-            if (isPickSet) {
-              buyRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
-              return
-            }
-            if (!selectedSizeId || !selectedSizeLabel) {
-              sizesRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
-              return
-            }
-            addToCartWithFeedback(
-              product,
-              selectedSizeId,
-              selectedSizeLabel,
-              1500,
-              hasColors && selectedColor
-                ? { name: fmt ? "" : selectedColor.name, hex: fmt ? "" : selectedColor.hex, imageUrl: filteredImages[0]?.url ?? null }
-                : null
-            )
-            setBarAdded(true)
-            window.setTimeout(() => setBarAdded(false), 1400)
-            setIsCartOpen(true)
-          }}
-          className="font-info h-10 shrink-0 cursor-pointer rounded-full bg-[#4eac6c] px-5 text-[11px] uppercase tracking-[0.14em] text-black transition active:scale-95"
-        >
-          {barAdded
-            ? locale.startsWith("fr") ? "Ajouté" : "Added"
-            : isPickSet
-              ? locale.startsWith("fr") ? "Composer" : "Build"
-            : selectedSizeId
-              ? mode === "available"
-                ? locale.startsWith("fr") ? "Ajouter" : "Add"
-                : locale.startsWith("fr") ? "Précommander" : "Pre-order"
-              : locale.startsWith("fr") ? "Choisir la taille" : "Select size"}
-        </button>
-      </div>
-    )}
     <PackagingDrawer open={packagingOpen} onClose={() => setPackagingOpen(false)} block={packagingBlock} />
     <SizeAdvisor
       open={advisorOpen}

@@ -51,14 +51,14 @@ export default function MiniPlayer() {
   // la pastille ouverte pousse vers le haut le bouton d'accessibilité (bas gauche)
   useEffect(() => {
     const lifted = Boolean(current && album && !collapsed && !pathname.startsWith("/admin"))
-    document.documentElement.style.setProperty("--fab-lift", lifted ? "70px" : "0px")
+    document.documentElement.style.setProperty("--fab-lift", lifted ? "134px" : "64px")
     return () => document.documentElement.style.setProperty("--fab-lift", "0px")
   }, [current, album, collapsed, pathname])
 
   if (!current || !album || pathname.startsWith("/admin")) return null
 
   const progress = duration > 0 ? Math.min(100, (time / duration) * 100) : 0
-  const bottom = "calc(16px + env(safe-area-inset-bottom))"
+  const bottom = "calc(80px + env(safe-area-inset-bottom))"
 
   return (
     <>
@@ -67,6 +67,7 @@ export default function MiniPlayer() {
       {collapsed ? (
         <DraggableFab
           key="bubble"
+          bottomOffset={64}
           storageKey="fysu-music-bubble"
           side="right"
           size={56}

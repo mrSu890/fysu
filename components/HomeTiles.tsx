@@ -50,7 +50,7 @@ export default function HomeTiles() {
         <CountUp value={rows.length} prefix="( " suffix=" )" />
       </p>
       <div className="mt-3">
-        <SectionTitle className="text-[28px] font-extrabold leading-none tracking-[-0.045em] sm:text-[44px]" lineClassName="!opacity-25">Explore The Universe</SectionTitle>
+        <SectionTitle className="text-[clamp(38px,5.6vw,80px)] font-semibold leading-none tracking-[-0.05em]" lineClassName="!opacity-25">Explore The Universe</SectionTitle>
       </div>
 
       <ul className="-mx-3 mt-14 min-h-[140px] border-t border-foreground/50 sm:-mx-5 sm:mt-20">

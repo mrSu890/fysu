@@ -38,7 +38,7 @@ export default function BackButton() {
       // même retour que le glissement : l'historique du site s'il existe, sinon la page parente
       onClick={() => smartBack(router, pathname)}
       data-fab
-      className="absolute left-3 top-[112px] z-[35] flex h-8 w-8 cursor-pointer items-center justify-center transition before:absolute before:-inset-1.5 before:content-[''] active:scale-90 sm:left-5"
+      className="absolute left-4 top-[calc(62px+env(safe-area-inset-top))] z-[35] flex h-8 w-8 cursor-pointer items-center justify-center transition before:absolute before:-inset-1.5 before:content-[''] active:scale-90 sm:left-10"
       style={{ color: "var(--foreground)", opacity: 0.85, filter: "drop-shadow(0 0 2px color-mix(in srgb, var(--background) 70%, transparent))" }}
     >
       <ArrowLeft size={15} strokeWidth={1.4} />

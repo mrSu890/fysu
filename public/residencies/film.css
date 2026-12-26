@@ -39,6 +39,8 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.045em; line-height: .96; }
 .phrase .s { margin-top: 1.5em; font-size: clamp(17px, 1.5vw, 22px); font-weight: 400; letter-spacing: -.005em; line-height: 1.5; color: var(--lo); max-width: 34em; } .phrase.c { padding-top: 12vh; padding-bottom: 16vh; }
 
 /* images qui avancent sur le côté */
+.obj .st { background: var(--bg); color: var(--fg); } .obj canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .obj .tx p.t { color: var(--lo); }
+@media (min-width: 900px) { .obj .tx { right: 46%; bottom: auto; top: 50%; transform: translateY(-50%); } }
 .lg .st { background: var(--bg); color: var(--fg); display: flex; flex-direction: column; justify-content: center; padding-bottom: var(--bas); }
 .lg .ti { padding: 0 var(--pad); margin-bottom: clamp(16px, 3vh, 34px); display: flex; align-items: baseline; justify-content: space-between; gap: 20px; } .lg h2, .sv h2, .pls h2, .et h2 { font-size: clamp(38px, 5.6vw, 88px); }
 .lg .ti span { color: var(--lo); font-size: 15px; white-space: nowrap; }

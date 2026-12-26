@@ -109,7 +109,7 @@ export default function CookieBanner() {
           // mobile: bottom center | desktop: bottom left
           className="
             fixed z-50
-            bottom-5 left-1/2 -translate-x-1/2
+            bottom-[calc(84px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2
             md:left-5 md:translate-x-0
           "
           initial={{ opacity: 0, y: 16, scale: 0.98 }}

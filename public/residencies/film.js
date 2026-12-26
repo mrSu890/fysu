@@ -147,6 +147,18 @@
     } });
   });
 
+  // un objet se construit : le trait, le verre, le liquide, le bouchon, le nom (objets.js)
+  $(".obj").forEach(function (el) {
+    var st = el.querySelector(".st"), cv = el.querySelector("canvas"), tx = $(".tx", el), o = null, essai = 0, cle = "", rgb = function (s) { return (s.match(/[\d.]+/g) || [255, 255, 255]).slice(0, 3).map(function (x) { return /^color/.test(s) ? +x : x / 255; }); };
+    S.push({ el: el, st: st, pin: 1, stable: 0, vif: 1, pas: function (p, near) {
+      if (near && !essai) { essai = 1; o = window.FYSU && FYSU.objet && FYSU.objet(cv, { objet: el.dataset.objet, nom: el.dataset.n, pret: function () { cle = ""; } }); }
+      if (reduce) p = 1; tx.forEach(function (x) { x.classList.toggle("vu", p >= +x.dataset.a && p < +x.dataset.b); }); if (!o) return;
+      var w = st.clientWidth, h = st.clientHeight, cs = getComputedStyle(st), k = p.toFixed(5) + cs.backgroundColor + w + h; if (k === cle) return; cle = k;
+      o.taille(w, h, Math.min(devicePixelRatio || 1, w < 700 ? 2 : 1.75)); var f = rgb(cs.backgroundColor), a = w / h;
+      o.dessine(p, { fond: f, trait: rgb(cs.color), sombre: cl((.62 - f[1]) / .35), x: a < .95 ? 0 : .3, y: a < .95 ? .27 : .02, z: a < .95 ? Math.min(.66, a * 1.26) : .86 });
+    } });
+  });
+
   $(".mo").forEach(function (el) {
     var g = el.querySelector(".g"), tx = $(".tx", el);
     S.push({ el: el, st: el.querySelector(".st"), pin: 1, pas: function (p) { var e = ss(0, .72, p), z = mix(3.02, W < 700 ? 1.24 : 1.06, e); g.style.transform = "translate(-50%,-50%) scale(" + z.toFixed(4) + ")"; el.style.setProperty("--q", ss(.35, .8, p).toFixed(3)); tx.forEach(function (x) { x.classList.toggle("vu", p > .5); }); } });
@@ -167,7 +179,7 @@
       if (s.libre) { if (r.top !== s.y || !s.vu) { s.y = r.top; s.libre(r); } s.vu = true; return; }
       var m = r.height - s.st.clientHeight, g = cl(-r.top / Math.max(1, m)), ref = s.p < 0 || !s.vu, was = s.p;
       if (ref || reduce || g <= 0 || g >= 1) s.p = g; else { var d = g - s.p; s.p = Math.abs(d * m) < .4 ? g : s.p + d * (1 - Math.exp(-dt * 10)); }
-      if (s.p !== was || ref || s.wh !== W + H * 9 || (s.el.classList.contains("film") && s.p > 0 && s.p < 1 && !s.stable)) { s.wh = W + H * 9; s.pas(s.p, true, now); }
+      if (s.p !== was || ref || s.wh !== W + H * 9 || s.vif || (s.el.classList.contains("film") && s.p > 0 && s.p < 1 && !s.stable)) { s.wh = W + H * 9; s.pas(s.p, true, now); }
       s.vu = true;
     });
     var f = null; fonds.forEach(function (e) { if (e.getBoundingClientRect().top < H * .55) f = e; }); if (f) D.body.classList.toggle("n", f.getAttribute("data-fond") === "n");
