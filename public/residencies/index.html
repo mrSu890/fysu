@@ -17,11 +17,24 @@
 <body>
 <header class="choix-h"><img src="/residencies/fysu-white.png" alt="FYSU"><p class="mono">Quelle résidence&nbsp;?</p></header>
 <main class="choix" id="choix">
-  <a href="/residencies/fysu"><img src="/residencies/p/res-arrivee.jpg" alt="La Résidence FYSU, le soir" style="object-position:50% 78%">
+  <a href="/residencies/fysu"><div class="show" aria-hidden="true"><img src="/residencies/p/res-arrivee.jpg" alt="" style="object-position:50% 78%"><img data-src="/residencies/p/res-lac.jpg" alt="" style="object-position:70% 50%"><img data-src="/residencies/p/res-zen.jpg" alt=""><img data-src="/residencies/p/res-jzen.jpg" alt=""></div>
     <span class="t"><span class="mono">17 suites · 5 niveaux</span><h2>Résidence FYSU</h2><span class="enter sm">Découvrir <span aria-hidden="true">&rarr;</span></span></span></a>
-  <a href="/residencies/maison-du-lac"><img src="/residencies/p/maison-allee-soir.jpg" alt="La maison du lac, le soir">
+  <a href="/residencies/maison-du-lac"><div class="show" aria-hidden="true"><img src="/residencies/p/maison-allee-soir.jpg" alt=""><img data-src="/residencies/p/maison-terrasse.jpg" alt=""><img data-src="/residencies/p/maison-jardin.jpg" alt=""><img data-src="/residencies/p/maison-salon.jpg" alt=""></div>
     <span class="t"><span class="mono">Une maison · 3 niveaux</span><h2>Maison du lac</h2><span class="enter sm">Découvrir <span aria-hidden="true">&rarr;</span></span></span></a>
 </main>
-<script>requestAnimationFrame(function () { requestAnimationFrame(function () { document.getElementById("choix").classList.add("on"); }); });</script>
+<script>
+(function () {
+  var c = document.getElementById("choix"), S = [].map.call(c.querySelectorAll(".show"), function (s) { var im = s.querySelectorAll("img"); im[0].classList.add("a"); return { im: im, k: 0 }; }), t = 0;
+  requestAnimationFrame(function () { requestAnimationFrame(function () { c.classList.add("on"); }); });
+  // les deux moitiés changent à tour de rôle
+  function pret(x) { if (x.dataset.src) { x.src = x.dataset.src; delete x.dataset.src; } return x.complete && x.naturalWidth; }
+  setTimeout(function () { S.forEach(function (s) { pret(s.im[1]); }); }, 700);
+  setInterval(function () {
+    if (document.hidden) return;
+    var s = S[t++ % 2], q = (s.k + 1) % s.im.length; if (!pret(s.im[q])) return;
+    s.im[s.k].classList.remove("a"); s.im[q].classList.add("a"); s.k = q; pret(s.im[(q + 1) % s.im.length]);
+  }, 1900);
+})();
+</script>
 </body>
 </html>
