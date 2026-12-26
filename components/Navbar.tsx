@@ -738,7 +738,7 @@ export default function Navbar() {
             {action && !ouvert && (
               <motion.div
                 key="action"
-                className="overflow-hidden"
+                className="shrink-0 overflow-hidden rounded-full"
                 initial={{ width: 0, opacity: 0 }}
                 animate={{ width: "auto", opacity: 1 }}
                 exit={{ width: 0, opacity: 0 }}
