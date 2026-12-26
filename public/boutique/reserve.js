@@ -1,6 +1,6 @@
 // La réserve : la boutique se télécharge à l'avance (depuis l'entrée du site), dans l'ordre où l'on en a besoin,
 // et reste gardée dans le navigateur. Rien n'est téléchargé deux fois. Changer VERSION quand un fichier de v, s, g, m, d ou t change.
-export const VERSION='boutique-5';
+export const VERSION='boutique-6';
 const BASE='/boutique/';
 let boite;const ouvrir=()=>boite??=(async()=>{try{const c=await caches.open(VERSION);for(const k of await caches.keys())if(/^boutique-/.test(k)&&k!==VERSION)caches.delete(k);return c}catch{return null}})();
 const enCours=new Map(),pause=ms=>new Promise(r=>setTimeout(r,ms));

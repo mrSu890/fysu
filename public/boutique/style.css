@@ -113,6 +113,8 @@ form.dem .piege{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}.e
  #volet{--g:34px}#v-t{font-size:36px}}
 @media(max-width:899px){#aide.f{bottom:auto;top:calc(100px + env(safe-area-inset-top,0px))}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important}}
+/* sur téléphone, pas de flou derrière la barre : il se recalculerait à chaque image */
+@media (pointer:coarse){#barre{background:#1b1a17e8;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (prefers-reduced-transparency:reduce){#volet,#barre{background:#1b1a17;-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* petits téléphones : la fiche se resserre pour laisser la place au produit */
 @media(max-width:899px) and (max-height:720px) and (orientation:portrait){#nom{font-size:30px}#nom.long{font-size:22px}#cta{min-height:48px;margin-top:10px}.rg button{min-height:40px}#bas>div{bottom:calc(66px + var(--sb))}#barre{bottom:calc(8px + var(--sb))}#aide.f{top:calc(max(6px,env(safe-area-inset-top)) + 54px);left:auto;max-width:56vw;text-align:end}}
