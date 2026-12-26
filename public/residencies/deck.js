@@ -160,20 +160,22 @@
 
   window.addEventListener("touchcancel", function () { if (dragging && native === false) go(i); dragging = false; });
 
-  // molette / pavé tactile : un geste = une diapositive (l'élan ne fait pas défiler plusieurs diapositives)
-  var lockUntil = 0, lastWheel = 0;
+  // molette / pavé tactile : un geste = une diapositive. Les petits mouvements s'additionnent (un pavé tactile commence tout doucement),
+  // l'élan qui suit ne compte pas, et une molette qu'on continue de tourner avance diapositive par diapositive
+  var lockUntil = 0, lastWheel = 0, acc = 0, neuf = true, avant = 0;
   window.addEventListener("wheel", function (e) {
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    var now = performance.now(); tw++;
-    if (now < lockUntil && slides[i].scrollHeight > slides[i].clientHeight + 1) { e.preventDefault(); lastWheel = now; return; }
-    if (canScroll(e.deltaY > 0 ? 1 : -1)) { lastWheel = now; return; }
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    var now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 34 : e.deltaMode === 2 ? H : 1), a = Math.abs(d), gap = now - lastWheel; tw++; lastWheel = now;
+    if (now >= lockUntil && canScroll(d > 0 ? 1 : -1)) { neuf = false; acc = 0; avant = a; return; }
     e.preventDefault();
-    var quiet = now - lastWheel > 160;
-    lastWheel = now;
-    if (!quiet || now < lockUntil) return;
-    if (Math.abs(e.deltaY) < 4) return;
-    lockUntil = now + 450;
-    go(i + (e.deltaY > 0 ? 1 : -1));
+    if (gap > 130 || (a >= 50 && a === avant) || a > avant * 1.7 + 8) { if (!neuf) acc = 0; neuf = true; }
+    avant = a;
+    if (now < lockUntil) { neuf = false; return; }
+    if (!neuf) return;
+    if (acc * d < 0) acc = 0;
+    acc += d; if (Math.abs(acc) < 24) return;
+    lockUntil = now + 620; neuf = false; acc = 0;
+    go(i + (d > 0 ? 1 : -1));
   }, { passive: false });
 
   document.addEventListener("keydown", function (e) {

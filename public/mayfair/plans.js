@@ -381,7 +381,7 @@
         o.away = 0; ensure(o); if (!o.sc) return;
         if (o.sc.moved()) o.sc.layout();
         var was = o.p, on = o.on, goal;
-        if (o.scrub) { goal = reduce ? 1 : Math.max(0, Math.min(1, -(r.top - 52) / Math.max(1, r.height - H))); o.on = Math.min(1, o.on + dt / 1.1); if (o.p < 0) o.p = goal; var d = goal - o.p; o.p = Math.abs(d) < .0004 ? goal : o.p + d * (1 - Math.exp(-dt * 11)); }
+        if (o.scrub) { goal = reduce ? 1 : Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - H))); o.on = Math.min(1, o.on + dt / 1.1); if (o.p < 0) o.p = goal; var d = goal - o.p; o.p = Math.abs(d) < .0004 ? goal : o.p + d * (1 - Math.exp(-dt * 11)); }
         else { if (r.top < H * .72 && r.bottom > H * .28) o.t += dt; o.on = Math.min(1, o.t / .8); var x = Math.max(0, Math.min(1, (o.t - .5) / 5.2)); o.p = reduce ? 1 : x; if (reduce) o.on = 1; }
         if (o.p !== was || o.on !== on || o.sc.dirty) {
           o.sc.draw(o.p, o.on);
