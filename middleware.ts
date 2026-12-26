@@ -147,8 +147,10 @@ export async function middleware(req: NextRequest) {
   }
 
   // Présentation FYSU Residencies : même principe, page à part (public/residencies)
-  if (pathname === "/residencies" || pathname === "/residencies/") {
-    const out = NextResponse.rewrite(new URL("/residencies/index.html", req.url))
+  // /residencies : on choisit la résidence ; /residencies/fysu et /residencies/maison-du-lac : une page chacune
+  const residence = pathname.match(/^\/residencies(\/fysu|\/maison-du-lac)?\/?$/)
+  if (residence) {
+    const out = NextResponse.rewrite(new URL(`/residencies${residence[1] ?? ""}/index.html`, req.url))
     out.headers.set("X-Robots-Tag", "noindex, nofollow")
     return out
   }

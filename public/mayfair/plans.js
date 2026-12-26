@@ -128,6 +128,32 @@
       ring(T, z1, s, 0, w); ring(pts, z0, s, 1, w);
     }
     var R = function (b) { return [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]; };
+    // contour libre (sens direct) : découpe en triangles, volume, creux
+    var P2 = function (a, i) { var o = []; for (; i < a.length; i += 2) o.push([a[i], a[i + 1]]); return o; };
+    function ears(p) {
+      var x = p.map(function (_, i) { return i; }), o = [], gd = 0;
+      var cr = function (a, b, c) { return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); };
+      while (x.length > 3 && gd++ < 4000) {
+        var cut = -1;
+        for (var i = 0; i < x.length && cut < 0; i++) {
+          var a = p[x[(i + x.length - 1) % x.length]], b = p[x[i]], c = p[x[(i + 1) % x.length]]; if (cr(a, b, c) <= 1e-9) continue;
+          if (!x.some(function (k) { var q = p[k]; return q !== a && q !== b && q !== c && cr(a, b, q) >= 0 && cr(b, c, q) >= 0 && cr(c, a, q) >= 0; })) cut = i;
+        }
+        if (cut < 0) cut = 0;
+        o.push([x[(cut + x.length - 1) % x.length], x[cut], x[(cut + 1) % x.length]]); x.splice(cut, 1);
+      }
+      o.push(x); return o;
+    }
+    function free(pts, z0, z1, s) {
+      var m = pts.length;
+      for (var i = 0; i < m; i++) {
+        var a = pts[i], b = pts[(i + 1) % m], p = pts[(i + m - 1) % m], nx = b[1] - a[1], ny = a[0] - b[0], l = Math.hypot(nx, ny) || 1, px = a[0] - p[0], py = a[1] - p[1];
+        quad([a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1], [nx / l, ny / l, 0], 3, s);
+        if (Math.abs(Math.atan2(px * -nx - py * ny, px * -ny + py * nx)) > .6) line([a[0], a[1], z0], [a[0], a[1], z1], 0, 1, s, 1, 2);
+      }
+      ears(pts).forEach(function (t) { tri([pts[t[0]][0], pts[t[0]][1], z1], [pts[t[1]][0], pts[t[1]][1], z1], [pts[t[2]][0], pts[t[2]][1], z1], [0, 0, 1], 3, s); });
+      ring(pts, z1, s, 0, 2); ring(pts, z0, s, 1, 2);
+    }
     var holes = (L.pit || []).concat(L.pool || []), slab = L.slab;
     holes.forEach(function (h) {
       var o = []; slab.forEach(function (r) {
@@ -144,6 +170,13 @@
       });
       ring(p, 0, .1, 0, 2); ring(p, z, .1, 1, 2);
     });
+    (L.pp || []).forEach(function (h) {
+      var p = P2(h, 1), z = -h[0], m = p.length;
+      ears(p).forEach(function (t) { tri([p[t[0]][0], p[t[0]][1], z], [p[t[1]][0], p[t[1]][1], z], [p[t[2]][0], p[t[2]][1], z], [0, 0, 1], 6, .1); });
+      for (var i = 0; i < m; i++) { var a = p[i], b = p[(i + 1) % m], nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1; quad([a[0], a[1], z], [b[0], b[1], z], [b[0], b[1], 0], [a[0], a[1], 0], [nx / l, ny / l, 0], 6, .1); }
+      ring(p, 0, .1, 0, 2); ring(p, z, .1, 1, 2);
+    });
+    if (L.st) for (var si = 0; si < L.st.length; si += 6) tri([L.st[si], L.st[si + 1], 0], [L.st[si + 2], L.st[si + 3], 0], [L.st[si + 4], L.st[si + 5], 0], [0, 0, 1], 0, 0);
     slab.forEach(function (r) { quad([r[0], r[1], 0], [r[2], r[1], 0], [r[2], r[3], 0], [r[0], r[3], 0], [0, 0, 1], 0, 0); });
     (L.v || []).forEach(function (v) {
       var h = v[4] || H, n = Math.max(1, Math.round(Math.hypot(v[2] - v[0], v[3] - v[1]) / 1.7)), sh = hash(++n);
@@ -157,6 +190,9 @@
     });
     L.w.forEach(function (w) { prism(R(w), 0, w[4] || H, null, 1, hash(++n), 1); });
     (L.f || []).forEach(function (f) { prism(R(f), f[4], f[5], null, 3, hash(++n), 2); });
+    (L.q || []).forEach(function (q) { free(P2(q, 2), q[0], q[1], hash(++n)); });
+    // traits libres : branches, garde-corps, sable ratissé
+    (L.b || []).forEach(function (b) { line([b[0], b[1], b[2]], [b[3], b[4], b[5]], 0, 1, b[6] === undefined ? hash(++n) : b[6], b[7] || 0, 2); });
     (L.c || []).forEach(function (c) {
       var m = c[2] > .15 ? 28 : 14, a = [], b = [], r1 = c[5] === undefined ? c[2] : c[5];
       for (var i = 0; i < m; i++) { var t = i / m * Math.PI * 2; a.push([c[0] + Math.cos(t) * c[2], c[1] + Math.sin(t) * c[2]]); b.push([c[0] + Math.cos(t) * r1, c[1] + Math.sin(t) * r1]); }
@@ -182,7 +218,7 @@
       if (g[9] === 1) return;
       if (g[9] === 5) {
         var w = [[g[0], g[1], 0, 0], [g[2], g[1], 1, 0], [g[2], g[3], 1, 1], [g[0], g[3], 0, 1]];
-        [0, 1, 2, 0, 2, 3].forEach(function (k) { G.push(w[k][0], w[k][1], g[4], 0, 0, i + 500, w[k][2], w[k][3], 1); }); return;
+        [0, 1, 2, 0, 2, 3].forEach(function (k) { G.push(w[k][0], w[k][1], g[4], 0, 0, i + 500, w[k][2], w[k][3], g[10] ? 2 : 1); }); return;
       }
       var a = [g[0], g[1]], b = [g[2], g[3]], N = [g[7], g[8], 0], len = Math.hypot(b[0] - a[0], b[1] - a[1]) * (g[9] === 3 ? -1 : 1);
       [[a, 4, 0], [b, 4, 1], [b, 5, 1], [a, 4, 0], [b, 5, 1], [a, 5, 0]].forEach(function (v) { G.push(v[0][0], v[0][1], g[v[1]], N[0], N[1], i + (g[9] === 4 ? 400 : 0), v[2], v[1] - 4, g[9] === 4 ? len + 100 * Math.round((g[5] - g[4]) * 20) : len); });
@@ -210,7 +246,7 @@
     "vec4 P=pj(A),Q=pj(B);vec2 d=(Q.xy-P.xy)*uPx;float L=length(d);d=L>1e-4?d/L:vec2(1.,0.);vec2 nn=vec2(-d.y,d.x);vec4 r=mix(P,Q,c.x);r.xy+=(nn*c.y+d*(c.x-.5)*.6)*uW/uPx;r.z-=.0011*uV.w*0.+.0006;gl_Position=r;if(vA<=0.)gl_Position=vec4(2.,2.,2.,1.);}";
   var FS_E = "#version 300 es\nprecision highp float;in float vA;out vec4 o;uniform vec4 uCol;void main(){float a=uCol.a*vA;o=vec4(uCol.rgb*a,a);}";
   var VS_G = COMMON + "layout(location=0) in vec3 p;layout(location=1) in vec2 n;layout(location=2) in vec4 k;out vec4 vK;out vec2 vN;void main(){vK=k;vN=n;vec4 q=pj(p+vec3(n*.004,0.));q.z-=.0004;gl_Position=q;}";
-  var FS_G = "#version 300 es\nprecision highp float;in vec4 vK;in vec2 vN;out vec4 o;uniform vec4 uC[16];uniform vec3 uD;uniform float uA;void main(){int q=int(vK.x+.5),kd=q/100,i=q-kd*100;float on=uC[i].a;if(kd==5){vec3 w=uC[i].rgb*(.62+.10*sin(vK.y*9.+vK.z*5.)*sin(vK.z*11.-vK.y*4.))*(.55+.45*on);float a=smoothstep(0.,.5,on)*uA;o=vec4(w*a,a);return;}if(dot(vN,uD.xy)>-.001)discard;if(kd==4){float T=floor(vK.w/100.),l=vK.w-T*100.;vec2 P=vec2(vK.y*l,vK.z*T*.05);float row=floor(P.y/.45),h=fract(sin(row*17.3+floor(P.x/.62+.5*mod(row,2.))*7.1)*431.7);vec2 c=vec2(fract(P.x/.62+.5*mod(row,2.))-.5,fract(P.y/.45)-.5)*vec2(.62,.45),e=fwidth(P)*.6;vec2 m=smoothstep(vec2(.085,.155)+e,vec2(.085,.155)-e,abs(c));float a=m.x*m.y*step(vK.y,on*1.02)*smoothstep(0.,.15,on)*uA*(h<.1?.0:1.);o=vec4(mix(uC[i].rgb,vec3(1.,.93,.8),.35)*a*(.7+.3*h),a);return;}float r=step(vK.y,on*1.02);float L=abs(vK.w),x=vK.y*L;if(vK.w<0.&&fract(x/.17)>.52)discard;float n=max(1.,floor(L/.62+.5)),j=abs(fract(vK.y*n+.5)-.5)*L/n;float sm=vK.w<0.?1.:mix(.72,1.,smoothstep(.0,max(.012,fwidth(j)*1.2),j));vec3 c=mix(uC[i].rgb,vec3(1.,.99,.95),.42-.34*vK.z)*(.98-.22*vK.z)*sm*(.6+.4*on);float a=r*smoothstep(0.,.15,on)*uA;o=vec4(c*a,a);}";
+  var FS_G = "#version 300 es\nprecision highp float;in vec4 vK;in vec2 vN;out vec4 o;uniform vec4 uC[16];uniform vec3 uD;uniform float uA;void main(){int q=int(vK.x+.5),kd=q/100,i=q-kd*100;float on=uC[i].a;if(kd==5){if(vK.w>1.5&&length(vK.yz-.5)>.5)discard;vec3 w=uC[i].rgb*(.62+.10*sin(vK.y*9.+vK.z*5.)*sin(vK.z*11.-vK.y*4.))*(.55+.45*on);float a=smoothstep(0.,.5,on)*uA;o=vec4(w*a,a);return;}if(dot(vN,uD.xy)>-.001)discard;if(kd==4){float T=floor(vK.w/100.),l=vK.w-T*100.;vec2 P=vec2(vK.y*l,vK.z*T*.05);float row=floor(P.y/.45),h=fract(sin(row*17.3+floor(P.x/.62+.5*mod(row,2.))*7.1)*431.7);vec2 c=vec2(fract(P.x/.62+.5*mod(row,2.))-.5,fract(P.y/.45)-.5)*vec2(.62,.45),e=fwidth(P)*.6;vec2 m=smoothstep(vec2(.085,.155)+e,vec2(.085,.155)-e,abs(c));float a=m.x*m.y*step(vK.y,on*1.02)*smoothstep(0.,.15,on)*uA*(h<.1?.0:1.);o=vec4(mix(uC[i].rgb,vec3(1.,.93,.8),.35)*a*(.7+.3*h),a);return;}float r=step(vK.y,on*1.02);float L=abs(vK.w),x=vK.y*L;if(vK.w<0.&&fract(x/.17)>.52)discard;float n=max(1.,floor(L/.62+.5)),j=abs(fract(vK.y*n+.5)-.5)*L/n;float sm=vK.w<0.?1.:mix(.72,1.,smoothstep(.0,max(.012,fwidth(j)*1.2),j));vec3 c=mix(uC[i].rgb,vec3(1.,.99,.95),.42-.34*vK.z)*(.98-.22*vK.z)*sm*(.6+.4*on);float a=r*smoothstep(0.,.15,on)*uA;o=vec4(c*a,a);}";
   /* ---------- une scène ---------- */
   function Scene(slide) {
     var key = slide.getAttribute("data-plan"), S = SPACES[key], cv = slide.querySelector("canvas"), gl = cv.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "high-performance" });
@@ -245,8 +281,10 @@
       var o0 = [[0, 0]], o1 = [[0, 0]];
       for (var li0 = 1; li0 < S.lv.length; li0++) {
         var a0 = o0[li0 - 1], A = w0[li0 - 1], Z = w0[li0];
-        o0.push(conf.side ? [a0[0] + A[2] - Z[0] + S.gap, 0] : [0, a0[1] + A[3] - Z[1] + S.gap]);
-        o1.push(conf.step ? [conf.step[0] * li0, conf.step[1] * li0] : (conf.side ? [w1[0][2] - w1[1][0] - 1.2, 0] : [0, conf.up]));
+        if (conf.cols) { var q0 = Math.floor(li0 / conf.cols), c0 = li0 - q0 * conf.cols, bw = Math.max.apply(0, w0.map(function (w) { return w[2] - w[0]; })), bh = Math.max.apply(0, w0.map(function (w) { return w[3] - w[1]; })), left = S.lv.length - q0 * conf.cols, sh = left < conf.cols ? (conf.cols - left) * (bw + S.gap) / 2 : 0;
+          o0.push([c0 * (bw + S.gap) + sh, -q0 * (bh + S.gap)]); }
+        else o0.push(conf.side ? [a0[0] + A[2] - Z[0] + S.gap, 0] : [0, a0[1] + A[3] - Z[1] + S.gap]);
+        o1.push(conf.step ? [conf.step[0] * li0, conf.step[1] * li0] : (conf.side ? [w1[0][2] - w1[1][0] - 1.2, 0] : [0, conf.up * li0]));
       }
       var bb = function (w, o) { var r = [1e9, 1e9, -1e9, -1e9]; w.forEach(function (q, i) { r[0] = Math.min(r[0], q[0] + o[i][0]); r[1] = Math.min(r[1], q[1] + o[i][1]); r[2] = Math.max(r[2], q[2] + o[i][0]); r[3] = Math.max(r[3], q[3] + o[i][1]); }); return r; };
       var fit = function (r, m) { return Math.min(W * m / (r[2] - r[0]), Hh * m / (r[3] - r[1])); };
@@ -292,9 +330,13 @@
   function ensure(o) {
     if (o.sc || o.bad || o.lost) return;
     if (!o.ev) { o.ev = 1; var c = o.el.querySelector("canvas");
-      c.addEventListener("webglcontextlost", function (e) { e.preventDefault(); o.sc = null; o.lost = 1; });
+      c.addEventListener("webglcontextlost", function (e) { if (!c.isConnected) return; e.preventDefault(); o.sc = null; o.lost = 1; });
       c.addEventListener("webglcontextrestored", function () { o.lost = 0; }); }
     try { o.sc = new Scene(o.el); if (!o.sc.draw) throw 0; } catch (e) { o.sc = null; o.bad = true; o.el.classList.add("nogl"); if (e) console.error(e); }
+  }
+  function drop(o) { // les téléphones n'acceptent qu'une poignée de contextes 3D à la fois
+    var c = o.el.querySelector("canvas"), n = c.cloneNode(false), g = c.getContext("webgl2"), x = g && g.getExtension("WEBGL_lose_context");
+    o.sc = null; o.ev = 0; o.lost = 0; o.p = -1; c.parentNode.replaceChild(n, c); if (x) x.loseContext();
   }
   window.addEventListener("resize", function () { st.forEach(function (o) { if (o.sc && o.sc.moved()) o.sc.layout(); }); });
   var last = 0, seen = -1, since = 0;
@@ -304,7 +346,7 @@
     var cur = all.findIndex(function (s) { return s.classList.contains("on"); });
     if (cur !== seen) { seen = cur; since = now; }
     st.forEach(function (o) {
-      if (Math.abs(o.k - cur) > 1) { o.on = 0; return; }
+      if (Math.abs(o.k - cur) > 1) { o.on = 0; if (o.sc && Math.abs(o.k - cur) > 3) drop(o); return; }
       if (o.k === cur || now - since > 1000) ensure(o);
       if (!o.sc) return;
       var m = o.el.scrollHeight - o.el.clientHeight, goal = reduce ? 1 : (m > 0 ? o.el.scrollTop / m : 1), here = o.k === cur;
