@@ -159,7 +159,7 @@ async function aller(n){
  if(marche||E.occupe||n===E.lieu&&!E.tenu)return;V.quitte();E.vers=null;if(PRODUITS[n])vue(deP(n)).catch(()=>{});if(E.tenu)await reposer();if(n===E.lieu)return;E.occupe=true;E.arrive=1;route=n;ensuite=null;ui(null);barre(n);const trajet=[E.lieu,n].sort().join('>'),connu=connus.has(trajet);connus.add(trajet);
  try{await neutre();const r=parcours(E.lieu,n),L=regl(n);if(!r)throw Error('pas de chemin');
   if(calme){$('noir').style.opacity=1;await Promise.all([pause(260),vue(n)]);pose(n,await vue(n));$('noir').style.opacity=0}
-  else{devant(r.ph.map(x=>`v/${x.n}.jpg`));const n0=Math.min(3,r.ph.length),v=await patience(Promise.all(r.ph.slice(0,n0).map(x=>vue(x.n))));const m={r,n,v,t:0,d:clamp(r.lon/2.05+1.0,1.25,6.4)*(connu&&r.lon>1.5?.6:1),az0:E.az,pi0:E.pi,L,f0:cam.fov,f1:fov(n),pas:0};
+  else{devant(r.ph.map(x=>`v/${x.n}.jpg`));const n0=Math.min(3,r.ph.length),v=await patience(Promise.all(r.ph.slice(0,n0).map(x=>vue(x.n))));const m={r,n,v,t:0,d:clamp(r.lon/2.05+1.0,1.25,6.4)*((connu||n==='A')&&r.lon>1.5?.55:1),az0:E.az,pi0:E.pi,L,f0:cam.fov,f1:fov(n),pas:0};
    {let k=n0;const suite_=async()=>{while(k<r.ph.length){const i=k++;while(i>(m.i||0)+5&&i<r.ph.length-1)await pause(20);m.v[i]=await vue(r.ph[i].n)}};Promise.all([suite_(),suite_(),suite_()]).catch(e=>m.err=e)}
    if(ensuite)m.vite=2.8;await new Promise(ok=>{m.fin=ok;marche=m})}
  }catch(e){console.error(e)}
