@@ -17,6 +17,7 @@ export const BOUTIQUE_OBJECTS = [
   { key: "kiban-bleu", label: "Kiban bleu", place: "Kiban Collector" },
   { key: "lampe", label: "Lampe papier et bois brûlé", place: "Kiban Collector" },
   { key: "encens", label: "Porte-encens inox", place: "Kiban Collector" },
+  { key: "encens-bronze", label: "Porte-encens bronze", place: "Kiban Collector" },
   { key: "the-sukha", label: "Thé Sukha", place: "Salon de thé" },
   { key: "the-limerence", label: "Thé Limerence", place: "Salon de thé" },
   { key: "the-saudade", label: "Thé Saudade", place: "Salon de thé" },
@@ -50,6 +51,8 @@ const COLORS: Record<string, RegExp> = {
   "kiban-blanc": /\b(blanc|blanche|white|wit|ivoire|ivory|cream|creme|ecru)\b/,
   "kiban-jaune": /\b(jaune|yellow|geel|ambre|amber|orange|ocre|ochre)\b/,
   "kiban-bleu": /\b(bleu|bleue|blue|blauw|indigo)\b/,
+  encens: /\b(inox|acier|steel|stainless|staal|argent|silver|zilver)\b/,
+  "encens-bronze": /\b(bronze|brons|laiton|brass|cuivre|copper)\b/,
 }
 
 /** Le format ou la couleur du produit qui correspond à l'objet (ex. le kiban bleu d'une fiche à plusieurs couleurs). */
@@ -91,5 +94,9 @@ export function autoMatch(key: BoutiqueKey, products: Candidate[]): number | nul
     const lamps = type("lamp")
     return one(lamps.filter((p) => has(p, /(papier|paper|washi|brule|burnt|charred|yakisugi)/))) ?? one(lamps)
   }
-  return one(products.filter((p) => has(p, /(porte[\s-]?encens|incense[\s-]?(holder|burner|stand))/)))
+  // les deux porte-encens : deux fiches, ou une seule fiche avec les deux métaux en couleurs
+  const holders = products.filter((p) => has(p, /(porte[\s-]?encens|incense[\s-]?(holder|burner|stand))/))
+  const named = (k: string) => holders.filter((p) => COLORS[k].test(norm(`${p.name} ${p.slug.replace(/-/g, " ")}`)))
+  if (key === "encens-bronze") return first(named(key)) ?? one(holders.filter((p) => colorOf(key, p)))
+  return first(named(key)) ?? one(holders.filter((p) => !named("encens-bronze").includes(p)))
 }

@@ -28,8 +28,8 @@ const rectUV=(n,r)=>{const v=VU[n];return new T.Vector4((r[0]+v.w)/(2*v.w),1-(r[
 const octets=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 // deux ateliers décodent à côté du fil principal ; sans eux, on décode ici
 const ateliers=[],attend_=new Map();let nAt=0;try{for(let i=0;i<2;i++){const w=new Worker(new URL('atelier.js',import.meta.url),{type:'module'});w.onmessage=({data:d})=>{const a=attend_.get(d.id);if(a){attend_.delete(d.id);d.non?a.no(Error(d.non)):a.ok(d)}};w.onerror=()=>{ateliers.length=0;for(const a of attend_.values())a.no(Error('atelier'));attend_.clear()};ateliers.push(w)}}catch{}
-async function decode(u,m){const f=typeof u==='string'?await lire(u):u;if(ateliers.length)try{return await new Promise((ok,no)=>{const id=++nAt;attend_.set(id,{ok,no});ateliers[id%ateliers.length].postMessage({id,f,m})})}catch{}
- return(await travail(f,m))[0]}
+async function decode(u,m,o){const f=typeof u==='string'?await lire(u):u;if(ateliers.length)try{return await new Promise((ok,no)=>{const id=++nAt;attend_.set(id,{ok,no});ateliers[id%ateliers.length].postMessage({id,f,m,o})})}catch{}
+ return(await travail(f,m,o))[0]}
 // ce qui part vers la carte graphique part par petits morceaux : jamais plus de quelques millisecondes par image affichée.
 // Ce qu'on attend passe devant ce qu'on prépare, et rien ne se prépare pendant qu'on bouge.
 const gl=R.getContext(),souffle=()=>self.__manual||document.hidden?pause(0):new Promise(requestAnimationFrame),F_=[[],[]];let envoi=0;
@@ -54,7 +54,7 @@ function vue(n,lent){let e=vues.get(n);if(e){vues.delete(n);vues.set(n,e);if(!le
   e.mo=(a.im.w*a.im.h*(lieu?1.33:1)+(b?b.im.w*b.im.h*1.33:0)+(z?a.p.w*a.p.h:0))*4e-6;return e.x={n,t,d,z,c:a.p?.c,r:d?rectUV(n,v.net):ouvre,f:v.f,p:v.p}})();e.pr.catch(()=>vues.delete(n));vues.set(n,e);return e.pr}
 const jeter=t=>{if(!t)return;for(const u of[U,GU,...US])for(const k in u)if(u[k].value===t)u[k].value=t.isDataArrayTexture?PV:VIDE;t.dispose()};
 // les photos les plus anciennes sont rendues, un peu après l'arrivée pour ne pas gêner le mouvement
-const menage=garde=>{let t=0;for(const e of vues.values())t+=e.mo;const g=new Set(garde);for(const[n,e]of[...vues]){if(t<=(LEGER?150:300))break;if(!e.x||g.has(n))continue;t-=e.mo;vues.delete(n);monter(()=>[e.x.t,e.x.d,e.x.z].forEach(jeter),{lent:1})}};
+const menage=garde=>{let t=0;for(const e of vues.values())t+=e.mo;const g=new Set(garde);for(const[n,e]of[...vues]){if(t<=(LEGER?110:300))break;if(!e.x||g.has(n))continue;t-=e.mo;vues.delete(n);monter(()=>[e.x.t,e.x.d,e.x.z].forEach(jeter),{lent:1})}};
 // ---------- à l'arrêt : la photo exacte, et par-dessus les images du produit qui tourne
 const PANO=`
 const float PI_=3.14159265;
@@ -121,6 +121,67 @@ void main(){S_=vec2(textureSize(z,0));vec3 o=cameraPosition,v=normalize(vP-o);ve
  vec3 c=teinte(x);
  gl_FragColor=vec4(c,!bon?-l-100.:bord?-l:l);bon=bon&&!bord;float h=clamp(1.-.05/max(l,.05),0.,1.);gl_FragDepth=bon?.8*h:.8+.2*h;}`}));
 toile.frustumCulled=false;const SG=new T.Scene();SG.add(toile);
+// ---------- le tour complet : un angle tous les six degrés, en largeur et en hauteur. Entre quatre angles voisins, chaque point du produit suit son propre mouvement ; le décor suit ses distances.
+const GRI=TOUR.gri||{},TE=()=>new T.Vector4();
+const nouveauCran=()=>{const u={P:{value:PV},N:{value:PV},Z:{value:PV},Y:{value:PV},Q:{value:PV},R:{value:PV},rm:{value:0},iP:U.iP,iV:U.iV,tps:U.tps,pr:{value:TE()},nr:{value:TE()},el:{value:V3(0,0,0)},lay:{value:V3(0,0,0)},cen:{value:V3(0,0,0)},r:{value:1},az:{value:0},op:{value:0},qm:{value:V3(0,0,0)},qi:{value:V3(0,0,0)}};for(const c of[0,1])Object.assign(u,{['S'+c]:{value:PV},['M'+c]:{value:PV},['A'+c]:{value:TE()},['O'+c]:{value:TE()},['F'+c]:{value:new T.Vector2()},['Y'+c]:{value:TE()}});
+ const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:u,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,glslVersion:T.GLSL3,vertexShader:ciel.material.vertexShader,
+ fragmentShader:FRAG+`uniform highp sampler2DArray P,N,Z,Y,Q,R,S0,M0,S1,M1;uniform vec4 pr,nr,A0,O0,Y0,A1,O1,Y1;uniform vec2 F0,F1;uniform vec3 el,lay,cen,qm,qi;uniform float r,az,op,tps,rm;varying vec3 vD;
+const float D_=.017453292519943295,PI_=3.141592653589793;vec3 o;
+float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 haut(float l){return cen+r*vec3(-sin(az)*cos(l),-cos(az)*cos(l),sin(l));}
+vec2 cadre(vec2 x,vec4 q){return vec2((x.x-q.x)/(q.z-q.x),(q.w-x.y)/(q.w-q.y));}
+// distance du décor : lissée sur une surface, franche au bord d'un objet ; ras : fond collé à un objet, dont la couleur bave
+bool ras;
+float loin_(highp sampler2DArray Z,vec2 u,float L,float B){vec2 s=vec2(textureSize(Z,0).xy),p=u*s-.5,f=fract(p);ivec2 i=ivec2(floor(p)),m=ivec2(s)-1,O=ivec2(0);int k=int(L);float a=texelFetch(Z,ivec3(clamp(i,O,m),k),0).r,b=texelFetch(Z,ivec3(clamp(i+ivec2(1,0),O,m),k),0).r,c=texelFetch(Z,ivec3(clamp(i+ivec2(0,1),O,m),k),0).r,d=texelFetch(Z,ivec3(clamp(i+1,O,m),k),0).r,q=f.y<.5?(f.x<.5?a:b):(f.x<.5?c:d);
+ ras=q<0.;a=abs(a);b=abs(b);c=abs(c);d=abs(d);if(max(max(a,b),max(c,d))>B*min(min(a,b),min(c,d)))return abs(q);return 1./mix(mix(1./a,1./b,f.x),mix(1./c,1./d,f.x),f.y);}
+float loin(vec2 x,float L){vec2 u=cadre(x,nr),e=min(u,1.-u);return min(e.x,e.y)>.003?loin_(Y,u,L,1.05):loin_(Z,cadre(x,pr),L,1.05);}
+// le point x d'une photo prise à la hauteur l, revu d'ici
+vec3 revu(vec2 x,float l,vec3 e,float L){float q=loin(x,L),a=az+x.x*D_,b=(x.y-l)*D_;vec3 p=e+q*vec3(sin(a)*cos(b),cos(a)*cos(b),sin(b))-o;float m=length(p);return vec3((mod(atan(p.x,p.y)-az+PI_,2.*PI_)-PI_)/D_,asin(clamp(p.z/m,-1.,1.))/D_+el.z,m);}
+vec3 decor(vec2 x,bool k){float L=k?lay.y:lay.x;vec2 u=cadre(x,pr);vec3 c=texture(P,vec3(clamp(u,.002,.998),L)).rgb;vec2 v=cadre(x,nr),e=min(v,1.-v);float w=smoothstep(0.,.05,min(e.x,e.y));if(w>0.)c=mix(c,texture(N,vec3(clamp(v,0.,1.),L)).rgb,w);
+ if(qm.x>0.){vec2 h=clamp(u,.002,.998);c=max(c-.50196+mix(texture(Q,vec3(h,L*qm.y+qi.x)).rgb,texture(Q,vec3(h,L*qm.y+qi.y)).rgb,qi.z),0.);}
+ // l'ombre du produit tourne avec lui
+ if(rm>0.){vec2 h=(vec2(x.x*cos((k?el.y:el.x)*D_),-x.y)*A0.y-(k?O0.zw:O0.xy))/A0.zw;if(all(greaterThan(h,vec2(0.)))&&all(lessThan(h,vec2(1.))))c*=mix(texture(R,vec3(h,L*A0.x+Y0.x)).r,texture(R,vec3(h,L*A0.x+Y0.y)).r,Y0.z)*1.5;}return c;}
+void photo(vec2 X,float l,float L,float k,out vec2 x,out float v,out float m){vec3 e=haut(l*D_);x=X;vec2 d=vec2(0.);vec3 q;for(int i=0;i<4;i++){q=revu(x,l,e,L);d=X-q.xy;if(dot(d,d)<1e-5)break;if(i<3)x+=d;}m=q.z;float f=length(d)/(1.+8.*smoothstep(1.8*r,3.*r,m));v=(1.-smoothstep(.03,.10,f))*(ras?mix(1.,.01,smoothstep(0.,.15,k)):1.)+.004*exp(-6.*f)+1e-7;}
+vec4 mouv(highp sampler2DArray M,vec2 p,vec2 s,float k,vec2 F){return(texture(M,vec3(p/s,k))*255.-128.)/127.*F.xxyy;}
+// un objet solide : chaque point de la photo est remis à sa place en 3D, tourné, puis revu d'ici
+void solide(highp sampler2DArray S,highp sampler2DArray M,vec4 A,vec2 O,vec2 ax,float k,float l,float t,vec2 X,out vec4 c,out float v,out float m){vec3 e=haut(l*D_);float cl=cos(l*D_),ct=cos(t),st=sin(t);vec2 x=X,d=vec2(0.),u;for(int i=0;i<5;i++){u=(vec2(x.x*cl,-x.y)*A.y-O)/A.zw;float q=loin_(M,clamp(u,0.,1.),k,1.015),a=az+x.x*D_,b=(x.y-l)*D_;vec3 p=e+q*vec3(sin(a)*cos(b),cos(a)*cos(b),sin(b));p.xy=ax+mat2(ct,st,-st,ct)*(p.xy-ax);p-=o;m=length(p);d=X-vec2((mod(atan(p.x,p.y)-az+PI_,2.*PI_)-PI_)/D_,asin(clamp(p.z/m,-1.,1.))/D_+el.z);if(dot(d,d)<4e-6)break;if(i<4)x+=d;}
+ v=(1.-smoothstep(.015,.06,length(d)))*(ras?.03:1.)+.0005;c=texture(S,vec3(u,k));c.rgb*=c.a;}
+float pm;   // distance du produit
+vec4 produitS(highp sampler2DArray S,highp sampler2DArray M,vec4 A,vec4 O,vec2 ax,vec4 Y,vec2 X){vec2 s=A.zw,c=vec2(X.x*cos(el.z*D_),-X.y)*A.y-mix(O.xy,O.zw,lay.z);if(any(lessThan(c,vec2(-6.)))||any(greaterThan(c,s+6.)))return vec4(0.);
+ vec4 t[4];float h[4],m[4],g=1e9;for(int i=0;i<4;i++){float a=float(i&1),b=float(i>>1),w=(a>.5?Y.z:1.-Y.z)*(b>.5?lay.z:1.-lay.z);h[i]=0.;m[i]=1e9;t[i]=vec4(0.);if(w>.004){float v;solide(S,M,A,b>.5?O.zw:O.xy,ax,(b>.5?lay.y:lay.x)*A.x+(a>.5?Y.y:Y.x),b>.5?el.y:el.x,(Y.z-a)*Y.w,X,t[i],v,m[i]);h[i]=w*v;if(v>.3&&t[i].a>.5)g=min(g,m[i]);}}
+ vec4 R=vec4(0.);float q=0.;for(int i=0;i<4;i++){float w=h[i]*mix(.06,1.,t[i].a)*(t[i].a>.5?mix(1.,.02,smoothstep(.008,.025,m[i]/g-1.)):1.);R+=t[i]*w;q+=w;}pm=min(pm,g);return R/max(q,1e-6);}
+// le produit : quatre angles voisins, chacun avancé le long de son mouvement
+vec4 produit(highp sampler2DArray S,highp sampler2DArray M,vec4 A,vec4 O,vec2 F,vec4 Y,vec2 X){if(A.x<.5)return vec4(0.);if(Y.w>0.)return produitS(S,M,A,O,F,Y,X);vec2 s=A.zw,x=vec2(X.x*cos(el.z*D_),-X.y)*A.y,c=x-mix(O.xy,O.zw,lay.z);if(any(lessThan(c,vec2(-6.)))||any(greaterThan(c,s+6.)))return vec4(0.);
+ float j=lay.x*A.x,k=lay.y*A.x,f=Y.z,w=lay.z;vec2 p=x;vec4 m=mouv(M,p-O.xy,s,j+Y.x,F);p=x-f*m.xy-w*m.zw;m=mouv(M,p-O.xy,s,j+Y.x,F);p=x-f*m.xy-w*m.zw;m=mouv(M,p-O.xy,s,j+Y.x,F);
+ vec4 R=vec4(0.);float h;vec4 t;vec2 y=m.xy;
+ h=(1.-f)*(1.-w);if(h>.002){t=texture(S,vec3((x-f*y-w*m.zw-O.xy)/s,j+Y.x));R+=vec4(t.rgb*t.a,t.a)*h;}
+ h=f*(1.-w);if(h>.002){t=texture(S,vec3((x+(1.-f)*y-w*m.zw-O.xy)/s,j+Y.y));R+=vec4(t.rgb*t.a,t.a)*h;}
+ if(w>.002){vec2 q=x+(1.-w)*m.zw-O.zw;if(f>.002)y=mouv(M,q-f*y,s,k+Y.x,F).xy;h=(1.-f)*w;if(h>.002){t=texture(S,vec3((q-f*y)/s,k+Y.x));R+=vec4(t.rgb*t.a,t.a)*h;}
+  h=f*w;if(h>.002){t=texture(S,vec3((q+(1.-f)*y)/s,k+Y.y));R+=vec4(t.rgb*t.a,t.a)*h;}}
+ return R;}
+void main(){vec3 d=normalize(vD);o=haut(el.z*D_);vec2 X=vec2((mod(atan(d.x,d.y)-az+PI_,2.*PI_)-PI_)/D_,asin(clamp(d.z,-1.,1.))/D_+el.z);X=clamp(X,pr.xy+.1,pr.zw-.1);pm=1e9;
+ vec4 a=produit(S0,M0,A0,O0,F0,Y0,X),b=produit(S1,M1,A1,O1,F1,Y1,X);vec3 c=vec3(0.);
+ bool dv=qm.z>0.&&a.a>0.;float dd=1e9;
+ if(max(a.a,b.a)<.996||dv){if(lay.z<.002||lay.z>.998){bool k=lay.z>.5;c=decor(X,k);if(dv)dd=loin(X,k?lay.y:lay.x);}else{vec2 x,y;float v,w,m,n;photo(X,el.x,lay.x,lay.z,x,v,m);photo(X,el.y,lay.y,1.-lay.z,y,w,n);
+  float p=v*(1.-lay.z),q=w*lay.z,t=(m-n)/min(m,n);p*=mix(1.,.03,smoothstep(.04,.12,t)*smoothstep(0.,.4,w));q*=mix(1.,.03,smoothstep(.04,.12,-t)*smoothstep(0.,.4,v));
+  c=(decor(x,false)*p+decor(y,true)*q)/(p+q);dd=(m*p+n*q)/(p+q);}}
+ if(dv)a*=smoothstep(.95,.965,dd/pm);   // ce qui est devant le produit le cache
+ c=c*(1.-a.a)+a.rgb;c=c*(1.-b.a)+b.rgb;gl_FragColor=vec4(c+(hs(gl_FragCoord.xy+fract(tps)*61.)-.5)*.014,op);}`}));m.frustumCulled=false;m.renderOrder=-95;m.visible=false;S.add(m);return m};
+const cran=nouveauCran(),CU=cran.material.uniforms;
+let GA=null;const jeteG=G=>{if(!G)return;G.mort=true;if(GA===G)GA=null;for(const t of[G.P,G.N,G.Z,G.Y,G.Q,G.R,...G.c.flatMap(q=>[q.S,q.M])])if(t)monter(()=>{for(const k in CU)if(CU[k].value===t)CU[k].value=PV;t.dispose()},{lent:1})};
+// le tour d'un produit se charge depuis la hauteur de face, vers le haut et vers le bas ; on n'en garde qu'un
+function tour(k){const g=GRI[k];if(GA?.k===k)return GA;if(GA)jeteG(GA);if(!g)return null;const n=g.l.length,G=GA={k,g,n,a:g.m,b:g.m-1,ok:[],c:g.c.map(()=>({})),e:{lent:true},mort:false};
+ const ordre=[...g.l.keys()].sort((a,b)=>Math.abs(a-g.m)-Math.abs(b-g.m)||b-a);
+ G.pr=(async()=>{await monter(()=>{G.P=pileT(g.P[0],g.P[1],n)},G.e);await monter(()=>{G.N=pileT(g.N[0],g.N[1],n);for(const x of'ZY'){const t=G[x]=new T.DataArrayTexture(null,g[x][0],g[x][1],n);t.format=T.RedFormat;t.type=T.HalfFloatType;taillee(t,0,T.NearestFilter)}},G.e);
+  for(const[i,q]of g.c.entries())await monter(()=>{G.c[i].S=pileT(q.w,q.h,q.n*n);if(q.x){const t=G.c[i].M=new T.DataArrayTexture(null,q.f[0],q.f[1],q.n*n);t.format=T.RedFormat;t.type=T.HalfFloatType;taillee(t,0,T.NearestFilter)}else G.c[i].M=pileT(q.f[0],q.f[1],q.n*n)},G.e);if(g.om)await monter(()=>{G.R=new T.DataArrayTexture(null,g.om[0],g.om[1],g.c[0].n*n);G.R.format=T.RedFormat;taillee(G.R)},G.e);if(g.mur)await monter(()=>{G.Q=pileT(g.mur[0],g.mur[1],g.mur[2]*n)},G.e);
+  let j=0;const suivant=async()=>{while(j<ordre.length&&!G.mort){const i=ordre[j++],d=await decode(`g/${k}-${i}.bin`,'g',{Z:g.Z,Y:g.Y,c:g.c,mur:g.mur,om:g.om});if(G.mort)return;const im=(t,m,y,w,h)=>monter(()=>{if(!G.mort)morceau(t,y,m,w,h);m.close?.()},G.e);
+    await Promise.all([im(G.P,d.P,i,g.P[0],g.P[1]),im(G.N,d.N,i,g.N[0],g.N[1]),...[['Z',d.z],['Y',d.y]].map(([x,o])=>monter(()=>{if(!G.mort)morceau(G[x],i,o,g[x][0],g[x][1],1,gl.RED,gl.FLOAT)},G.e)),...d.c.flatMap((q,c)=>{const u=g.c[c];return[monter(()=>{if(!G.mort)morceau(G.c[c].M,i*u.n,q.m,u.f[0],u.f[1],u.n,...(u.x?[gl.RED,gl.FLOAT]:[]))},G.e),...q.l.map((m,x)=>im(G.c[c].S,m,i*u.n+x,u.w,u.h))]}),g.om&&monter(()=>{if(!G.mort)morceau(G.R,i*g.c[0].n,d.r,g.om[0],g.om[1],g.c[0].n,gl.RED)},G.e),...d.mur.map((m,x)=>im(G.Q,m,i*g.mur[2]+x,g.mur[0],g.mur[1]))]);
+    G.ok[i]=1;if(G.ok[g.m]){let a=g.m,b=g.m;while(G.ok[a-1])a--;while(G.ok[b+1])b++;G.a=a;G.b=b}}};await Promise.all([suivant(),suivant()])})();G.pr.catch(e=>{console.error(e);if(!G.mort)jeteG(G)});return G}
+// règle l'image : hauteur ph, angle x du produit
+function regleTour(G,ph,x,op){const g=G.g,l=g.l;cran.visible=op>0;if(op<=0)return;let i=G.a;while(i<G.b-1&&ph>l[i+1])i++;const j=Math.min(G.b,i+1),w=j>i?clamp((ph-l[i])/(l[j]-l[i]),0,1):0,V=(k,v)=>{CU[k].value=v};
+ V('P',G.P);V('N',G.N);V('Z',G.Z);V('Y',G.Y);V('Q',G.Q||PV);V('R',G.R||PV);V('rm',G.R?1:0);V('r',g.r);V('az',g.az*D);V('op',op);CU.pr.value.set(-g.P[2],g.P[3],g.P[2],g.P[4]);CU.nr.value.set(...g.N.slice(2));CU.el.value.set(l[i],l[j],mix(l[i],l[j],w));CU.lay.value.set(i,j,w);CU.cen.value.set(...g.p);
+ for(const c of[0,1]){const q=g.c[c],A=CU['A'+c].value;if(!q){A.set(0,0,0,0);continue}A.set(q.n,q.g,q.w,q.h);V('S'+c,G.c[c].S);V('M'+c,G.c[c].M);CU['O'+c].value.set(...q.o[i],...q.o[j]);CU['F'+c].value.set(...(q.x||q.e));let t=(x-q.a)/q.p,a=Math.floor(t),f=t-a,b;if(q.a){t=clamp(t,0,q.n-1);a=Math.min(q.n-2,Math.floor(t));f=t-a;b=a+1}else{a=(a%q.n+q.n)%q.n;b=(a+1)%q.n}CU['Y'+c].value.set(a,b,f,q.x?q.p*D:0)}
+ if(g.mur){const n=g.mur[2],t=((x/g.mur[3])%n+n)%n,a=Math.floor(t)%n;CU.qm.value.set(1,n,g.dev);CU.qi.value.set(a,(a+1)%n,t-Math.floor(t))}else CU.qm.value.set(0,0,g.dev)}
 const cible=()=>new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false}),CA=cible(),CB=cible(),CC=cible(),CD=cible();
 const MU={a:{value:CA.texture},b:{value:CB.texture},c:{value:CC.texture},d:{value:CD.texture},tA:U.tA,fA:U.fA,iP:U.iP,iV:U.iV,nc:{value:V3(0,0,0)},k:{value:0},tps:U.tps};
 const melange=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:MU,depthTest:false,depthWrite:false,toneMapped:false,glslVersion:T.GLSL3,vertexShader:'uniform mat4 iP,iV;varying vec2 u;varying vec3 vD;void main(){u=uv;gl_Position=vec4(position.xy,1.,1.);vec4 e=iP*vec4(position.xy,1.,1.);vD=mat3(iV)*(e.xyz/e.w);}',
@@ -153,7 +214,7 @@ function modele(k){let e=modeles.get(k);if(e){modeles.delete(k);modeles.set(k,e)
   const w=new T.Matrix4().set(...PROD[k].m.flat()).multiply(Y2Z).multiply(new T.Matrix4().makeTranslation(c)),p=V3(0,0,0),q=new T.Quaternion();w.decompose(p,q,V3(1,1,1));const tx=new Set;g.traverse(o=>{if(o.isMesh)for(const v of Object.values(o.material))if(v?.isTexture)tx.add(v)});for(const t of tx)await monter(()=>R.initTexture(t));await R.compileAsync(g,cam,S).catch(()=>{});return{k,g,s,r:s.length()/2,p,q}})();e.catch(()=>modeles.delete(k));modeles.set(k,e);return e}
 const jette=async garde=>{const l=[...modeles.keys()].filter(k=>!garde.includes(k));while(modeles.size>(LEGER?2:3)&&l.length){const k=l.shift(),e=await modeles.get(k);modeles.delete(k);e.g.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of[o.material].flat()){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose()}}})}};
 // ---------- état
-const E={lieu:'A',az:4,pi:-4,vaz:0,vpi:0,zoom:1,zc:1,ang:0,va:0,emb:0,embA:0,g:0,gc:0,gd:.7,p:0,off:0,offC:0,feu:1,feuC:1,tenu:null,yaw:0,pitch:0,vy:0,vp:0,gK:0,occupe:false,sac:[],sacA:0,arrive:0,debut:.001,vers:null,vo:0,voC:0,fb:0,angT:0,ph:0,phT:0,vph:0,phR:null,iN:0,iA:-1,entre:null,film:null,cK:0,cPi:0,cFov:40,large:null,recadre:null};
+const E={lieu:'A',az:4,pi:-4,vaz:0,vpi:0,zoom:1,zc:1,ang:0,va:0,emb:0,embA:0,g:0,gc:0,gd:.7,p:0,off:0,offC:0,feux:{encens:1,'encens-bronze':1},tenu:null,yaw:0,pitch:0,vy:0,vp:0,gK:0,occupe:false,sac:[],sacA:0,arrive:0,debut:.001,vers:null,vo:0,voC:0,fb:0,angT:0,ph:0,phT:0,vph:0,phR:null,phS:null,mG:0,film:null,cK:0,cPi:0,cFov:40,large:null,recadre:null};
 const deP=n=>PRODUITS[n]?.lieu||n,gros=()=>PRODUITS[E.lieu]&&!E.tenu?E.lieu:null;
 let W=1,H=1,marche=null;
 // une animation avance avec l'image, jamais à côté : c'est ce qui la rend régulière
@@ -185,8 +246,8 @@ function parcours(a,b){const d={[a]:0},pr={},q=[a],vu=new Set;while(q.length){q.
 // avant de partir : le produit revient de face, et le regard revient dans la photo nette
 async function neutre(){const p=PRODUITS[E.lieu];if(E.tenu)return;E.zc=1;
  if(!p){if(E.large){const v=VU[E.lieu],h=cam.fov/2,w=Math.atan(Math.tan(h*D)*cam.aspect)/D,a=Math.max(0,v.w-w),b=v.bas+h,c=v.haut-h;E.vaz=E.vpi=0;E.vers=null;const q=[v.az+clamp(arcs(v.az,E.az),-a,a),b<c?clamp(E.pi,b,c):(b+c)/2];if(Math.abs(q[0]-E.az)+Math.abs(q[1]-E.pi)>.3){E.recadre=q;await jusque(()=>Math.abs(q[0]-E.az)+Math.abs(q[1]-E.pi)<.4);E.recadre=null}}return}
- E.gc=0;E.va=E.vph=0;E.offC=0;E.retour=Math.round(E.ang/p.tour)*p.tour;if(NV[E.lieu])E.phR=NV[E.lieu].l[princ(E.lieu)][0];
- await jusque(()=>Math.abs(E.ang-E.retour)<.12&&E.g<.01&&E.off<.01&&Math.abs(E.zoom-1)<.012&&(E.phR==null||E.ph===E.phR)&&!E.entre);E.ang=E.angT=0;E.g=0;E.retour=E.phR=null}
+ E.gc=0;E.va=E.vph=0;E.offC=0;E.retour=Math.round(E.ang/p.tour)*p.tour;if(GRI[E.lieu])E.phR=face(E.lieu);
+ await jusque(()=>Math.abs(E.ang-E.retour)<.12&&E.g<.01&&E.off<.01&&Math.abs(E.zoom-1)<.012&&(E.phR==null||E.ph===E.phR&&!E.mG));E.ang=E.angT=0;E.g=0;E.retour=E.phR=null}
 // si l'attente se voit, une ligne fine le dit
 async function patience(p){const t=setTimeout(()=>$('attente').classList.add('on'),260);try{return await p}finally{clearTimeout(t);$('attente').classList.remove('on')}}
 let route=null,ensuite=null;const connus=new Set;
@@ -197,7 +258,7 @@ async function aller(n){
   if(calme){$('noir').style.opacity=1;await Promise.all([pause(260),vue(n)]);pose(n,await vue(n));$('noir').style.opacity=0}
   else{devant(r.ph.map(x=>`v/${x.n}.jpg`));const n0=Math.min(3,r.ph.length),v=await patience(Promise.all(r.ph.slice(0,n0).map(x=>vue(x.n))));const m={r,n,v,t:0,d:clamp(r.lon/2.05+1.15,1.45,6.4)*((connu||n==='A')&&r.lon>1.5?.55:1),ez:r.lon<1.6?souple:doux,az0:E.az,pi0:E.pi,L,f0:cam.fov,f1:fov(n),pas:0};
    {let k=n0;const suite_=async()=>{while(k<r.ph.length){const i=k++;while(i>(m.i||0)+5&&i<r.ph.length-1)await pause(20);m.v[i]=await vue(r.ph[i].n)}};Promise.all([suite_(),suite_(),suite_()]).catch(e=>m.err=e)}
-   if(ensuite)m.vite=2.8;for(const u of US)u.q.value.w=0;{const p=PRODUITS[E.lieu],v=vues.get(E.lieu)?.x,e=suites.get(E.lieu);if(v?.zi!=null){distances(v,e,p?.arc?p.arc/e.pas:0);distances(v,suites.get(E.lieu+'-t'),0,1)}}await new Promise(ok=>{m.fin=ok;marche=m})}
+   if(ensuite)m.vite=2.8;for(const u of US)u.q.value.w=0;await new Promise(ok=>{m.fin=ok;marche=m})}
  }catch(e){console.error(e)}
  document.body.style.cursor='';E.occupe=false;route=null;const x=ensuite;ensuite=null;if(x&&x!==E.lieu)return aller(x);ui(E.lieu)}
 function avanceMarche(dt){const m=marche,r=m.r;{let q=m.i||0;while(q<r.ph.length-1&&m.v[q+1])q++;const libre=q===r.ph.length-1?1:clamp((r.ph[q].s-m.ez(m.t)*r.lon)/.6,.05,1);m.fr=(m.fr??1)+(libre-(m.fr??1))*(1-Math.exp(-dt*(libre<(m.fr??1)?12:3)))}
@@ -209,48 +270,46 @@ function avanceMarche(dt){const m=marche,r=m.r;{let q=m.i||0;while(q<r.ph.length
  vise(V3(q(0),q(1),q(2)+bob),az,pi);
  const a=r.ph[i],b=r.ph[i+1];if(i!==m.i)for(let q=0;q<i-1;q++)if(m.v[q]&&/^(J|[A-Z]{2}\d+)$/.test(r.ph[q].n)){const o=m.v[q];m.v[q]=null;[o.t,o.d,o.z].forEach(jeter);vues.delete(r.ph[q].n)}m.i=i;m.k=ss(.06,.94,clamp((s-a.s)/(b.s-a.s),0,1));for(const n in noms)noms[n].o=Math.max((a.n===n?1-m.k:0)+(b.n===n?m.k:0),m.n===n?ss(.25,.6,e):0,r.ph[0].n===n?1-ss(.4,.75,e):0);
  if(m.t>=1)pose(m.n,m.v.at(-1))}
-function pose(n,v){U.bord.value.set(...(n==='lampe'?[.03,.055]:[.012,.012]));U.tB.value=U.tL.value=VIDE;U.mL.value=0;const L=regl(n);E.lieu=n;E.az=L.az;E.pi=L.pi;E.ang=E.angT=E.va=E.vph=E.g=E.gc=E.p=E.off=E.offC=E.cK=0;E.phR=E.retour=E.entre=E.film=E.large=E.recadre=null;E.iN=E.iA=princ(n);E.ph=E.phT=NV[n]?NV[n].l[E.iN][0]:0;E.zoom=E.zc=1;for(const k in noms)noms[k].o=k===n?1:0;U.tA.value=v.t;U.fA.value.copy(v.f);U.mB.value=0;for(let i=0;i<NP;i++)U['a'+i].value=0;for(const u of US)u.q.value.w=0;if(v.d)calque(0,v.d,v.r,1);const f=marche?.fin;marche=null;cam.fov=fov(n);cam.updateProjectionMatrix();if(!PRODUITS[n])borne();vise(VU[n].p,E.az,E.pi);menage([n,deP(n),...(NV[n]?.l||[]).map(x=>x[1])]);if(n==='O')lumiere('O').then(x=>{S.environment=x;S.environmentIntensity=LIEUX.O.lum[2]}).catch(()=>{});if(n==='C'&&E.sac.length)montreSac();f?.();prechauffe(n)}
+function pose(n,v){U.bord.value.set(...(n==='lampe'?[.03,.055]:[.012,.012]));U.tB.value=U.tL.value=VIDE;U.mL.value=0;const L=regl(n);E.lieu=n;E.az=L.az;E.pi=L.pi;E.ang=E.angT=E.va=E.vph=E.g=E.gc=E.p=E.off=E.offC=E.cK=0;E.phR=E.phS=E.retour=E.film=E.large=E.recadre=null;E.mG=0;E.ph=E.phT=face(n);cran.visible=false;if(GA&&GA.k.replace('lampe-off','lampe')!==n)jeteG(GA);E.zoom=E.zc=1;for(const k in noms)noms[k].o=k===n?1:0;U.tA.value=v.t;U.fA.value.copy(v.f);U.mB.value=0;for(let i=0;i<NP;i++)U['a'+i].value=0;for(const u of US)u.q.value.w=0;if(v.d)calque(0,v.d,v.r,1);const f=marche?.fin;marche=null;cam.fov=fov(n);cam.updateProjectionMatrix();if(!PRODUITS[n])borne();vise(VU[n].p,E.az,E.pi);menage([n,deP(n)]);if(n==='O')lumiere('O').then(x=>{S.environment=x;S.environmentIntensity=LIEUX.O.lum[2]}).catch(()=>{});if(n==='C'&&E.sac.length)montreSac();f?.();prechauffe(n)}
 // ---------- images du produit qui tourne
 const suites=new Map();
 function suite(k,lent){if(!SQ[k])return null;let e=suites.get(k);if(e){suites.delete(k);suites.set(k,e);if(!lent)presse(e);return e}
  e={k,...SQ[k],pret:false,lent:!!lent,r:rectUV(SQ[k].vue,SQ[k].rect)};suites.set(k,e);
- e.pr=(async()=>{const d=await decode(`s/${k}.bin`,'s'),{width:w,height:h}=d.l[0];e.n=d.l.length;e.z=d.z;e.mo=(w*h*e.n+(d.z?d.z.o.length:0))*4e-6;allege();
+ e.pr=(async()=>{const d=await decode(`s/${k}.bin`,'s'),{width:w,height:h}=d.l[0];e.n=d.l.length;e.mo=w*h*e.n*4e-6;allege();
   await Promise.all([monter(()=>e.t=pileT(w,h,e.n),e),...d.l.map((m,i)=>monter(()=>{morceau(e.t,i,m,w,h);m.close?.()},e)),d.m&&monter(()=>{const q=d.m;e.m=pileT(q.w,q.h,q.n,1);morceau(e.m,0,q.o,q.w,q.h,q.n,gl.RG);e.f=new T.Vector2(q.e/127/w,q.e/127/h)},e)]);e.pret=true})();e.pr.catch(x=>{console.error(x);suites.delete(k)});return e}
 // les rotations les plus anciennes sont rendues, jamais celles du produit qu'on regarde
-function allege(){const L=E.lieu,g=k=>PRODUITS[L]&&(k===L||k.startsWith(L+'_')||k.startsWith(L+'-'));let t=0;for(const x of suites.values())t+=x.mo||0;for(const[o,x]of[...suites]){if(t<=(LEGER?210:420))break;if(!x.pret||g(o))continue;suites.delete(o);t-=x.mo;x.pret=false;monter(()=>{jeter(x.t);jeter(x.m)},{lent:1})}}
+function allege(){const L=E.lieu,g=k=>PRODUITS[L]&&(k===L||k.startsWith(L+'_')||k.startsWith(L+'-'));let t=0;for(const x of suites.values())t+=x.mo||0;for(const[o,x]of[...suites]){if(t<=(LEGER?130:420))break;if(!x.pret||g(o))continue;suites.delete(o);t-=x.mo;x.pret=false;monter(()=>{jeter(x.t);jeter(x.m)},{lent:1})}}
 // l'angle x dans la pile n° c : l'image juste avant, la suivante, et où on en est entre les deux
 function montre(c,e,x,a,boucle){const u=US[c];if(!e?.pret||a<=0){u.q.value.w=0;return}const N=e.n;let i=Math.floor(x),f=x-i;if(boucle)i=(i%N+N)%N;else if(x<=0){i=0;f=0}else if(x>=N-1){i=N-1;f=0}
  if(!e.m)f=f<.5?0:(i=boucle?(i+1)%N:Math.min(N-1,i+1),0);u.s.value=e.t;u.m.value=e.m||PV;u.r.value.copy(e.r);if(e.f)u.k.value.copy(e.f);u.q.value.set(i,boucle?(i+1)%N:Math.min(N-1,i+1),f,a)}
-// ---------- hauteurs : autour de chaque produit, plusieurs photos de plus haut et de plus bas
-const NV=TOUR.niv||{},princ=k=>NV[k]?NV[k].l.findIndex(x=>x[1]===k):0,nomN=(k,i)=>NV[k]?NV[k].l[i][1]:k,eteint=n=>n.replace('lampe','lampe-off');
-const pretN=(k,i)=>{const n=nomN(k,i),o=k==='lampe'&&E.offC?eteint(n):n,s=x=>!SQ[x]||suites.get(x)?.pret;return!!(vues.get(n)?.x&&s(n)&&s(n+'-t')&&(k!=='lampe'||s(n.replace('lampe','lampe-m')))&&vues.get(o)?.x&&s(o))};
+// ---------- hauteurs : on monte et on descend librement autour du produit
+const face=k=>GRI[k]?GRI[k].l[GRI[k].m]:0,eteint=n=>n.replace('lampe','lampe-off');
 // règle le produit tel qu'on le voit depuis la photo n ; z : ses distances suivent aussi l'angle
-function regle(k,n,z){const p=PRODUITS[k],x=E.ang,rep=p.arc?360:p.sym,h=Math.abs(arcs(0,x*360/rep))*rep/360,a=ss(.15,1.6,p.arc?Math.abs(x):h),la=k==='lampe',off=la?z?E.off>.5?1:0:E.off:0,e=suite(n),i=e?p.arc?(x+p.arc)/e.pas:x/e.pas:0;
+function regle(k){const n=k,p=PRODUITS[k],x=E.ang,rep=p.arc?360:p.sym,h=Math.abs(arcs(0,x*360/rep))*rep/360,a=ss(.15,1.6,p.arc?Math.abs(x):h),la=k==='lampe',off=la?E.off:0,e=suite(n),i=e?p.arc?(x+p.arc)/e.pas:x/e.pas:0;
  const te=SQ[n+'-t']?suite(n+'-t'):null,at=te?ss(.15,1.6,Math.abs(arcs(0,x))):0;
- montre(1,e,i,Math.max(a,n===k?0:at)*(1-off),!p.arc);if(z){distances(z,e,i);distances(z,te,te?x/te.pas:0,1)}
+ montre(1,e,i,Math.max(a,n===k?0:at)*(1-off),!p.arc);
  const H=la?suite(n.replace('lampe','lampe-m')):null;montre(0,H,H?x/H.pas:0,a*(1-off),1);
  if(la){const o=off>0?suite(eteint(n)):null;montre(2,o,o?x/o.pas:0,a*off,1)}
  else if(n===k&&E.p&&SQ[k+'-p']){const t=suite(k+'-p');montre(2,t,E.p*(t.n-1),1)}
  else if(te)montre(2,te,x/te.pas,at,1)
  else if(n===k&&E.g>0&&SQ[k+'-o']){const o=suite(k+'-o');montre(2,o,(k.startsWith('parfum')?E.g:doux(E.g))*(o.n-1),ss(0,.05,E.g))}
  else US[2].q.value.w=0}
-function distances(v,e,i,t){const z=e?.z,c=t?'zt':'zi';if(!z||!v.z||!e.pret)return;const N=z.n;i=(Math.round(i*N/e.n)%N+N)%N;if(v[c]===i)return;v[c]=i;if(!t)v.zt=-1;const l=z.w*z.h;morceau_(v.z,z.x,z.y,z.w,z.h,z.o.subarray(i*l,(i+1)*l))}
 function morceau_(t,x,y,w,h,o){R.state.activeTexture(gl.TEXTURE0);R.state.bindTexture(gl.TEXTURE_2D,R.properties.get(t).__webglTexture);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,w,h,gl.RED,gl.FLOAT,o);R.state.unbindTexture()}
-// à l'arrêt sur une hauteur : sa photo exacte
-function affiche(k,i){const v=vues.get(nomN(k,i))?.x;if(!v||E.iA===i)return;E.iA=i;U.tA.value=v.t;U.fA.value.copy(v.f);if(v.d)calque(0,v.d,v.r,1)}
 // jusqu'où descend l'image sous le centre du produit, pour le garder au-dessus de l'interface
-const bas_=(k,i)=>{const v=VU[nomN(k,i)],h=cam.fov/2,b=v.bas+h+.4,c=v.haut-h-.4,q=v.pi-(W<H?PRODUITS[k].bas:0);return v.pi-(b<c?clamp(q,b,c):(b+c)/2)};
+const bas_=k=>{const v=VU[k],h=cam.fov/2,b=v.bas+h+.4,c=v.haut-h-.4,q=v.pi-(W<H?PRODUITS[k].bas:0);return v.pi-(b<c?clamp(q,b,c):(b+c)/2)};
 const oeil=V3(0,0,0);
-function orbite(dt){const k=gros(),N=NV[k],l=N?.l,m=princ(k);E.entre=null;if(!N){E.pi=VU[k].pi-bas_(k,0);oeil.copy(VU[k].p);return}
- let a=m,b=m;while(a>0&&pretN(k,a-1))a--;while(b<l.length-1&&pretN(k,b+1))b++;const lo=l[a][0],hi=l[b][0];
+const seuil=(x,m)=>x-m*Math.tanh(x/m);
+function orbite(dt){const k=gros(),N=GRI[k],m=face(k),G=GA&&N&&GA.k.replace('lampe-off','lampe')===k&&GA.b>GA.a?GA:null;if(!N){E.pi=VU[k].pi-bas_(k);oeil.copy(VU[k].p);return}
+ const l=N.l,a=G?G.a:N.m,b=G?G.b:N.m,lo=l[a],hi=l[b];
  if(E.g>.02&&E.phR==null){E.phT=E.ph;E.vph=0}
- else if(E.phR!=null){const q=E.phR-E.ph,p=q*(1-Math.exp(-dt*9))+Math.sign(q)*dt*5;E.ph=Math.abs(p)>=Math.abs(q)?E.phR:E.ph+p;E.phT=E.ph;E.vph=0}
- else if(doigts.size&&g0?.vert){const o=E.ph,t=E.phT>hi?hi+(E.phT-hi)*8/(8+E.phT-hi)*.6:E.phT<lo?lo-(lo-E.phT)*8/(8+lo-E.phT)*.6:E.phT;E.ph+=(t-E.ph)*(1-Math.exp(-dt*30));E.vph=mix(E.vph,(E.ph-o)/Math.max(dt,.004),.35)}
- else if(!doigts.size){E.ph+=E.vph*dt;E.vph*=Math.exp(-dt*3.2);const dehors=E.ph<lo||E.ph>hi;if(dehors)E.vph*=Math.exp(-dt*14);
-  if(dehors||Math.abs(E.vph)<14){const v=E.ph+E.vph*.12;let t=lo;for(let i=a;i<=b;i++)if(Math.abs(l[i][0]-v)<Math.abs(t-v))t=l[i][0];const q=t-E.ph,p=q*(1-Math.exp(-dt*(dehors?10:4.5)))+Math.sign(q)*dt*1.2;if(Math.abs(p)>=Math.abs(q)){E.ph=t;E.vph=0}else E.ph+=p}E.phT=E.ph}
- let i=a;while(i<b-1&&E.ph>l[i+1][0])i++;const j=Math.min(b,i+1),w=j>i?clamp((E.ph-l[i][0])/(l[j][0]-l[i][0]),0,1):0,r=[i,j].find(q=>E.ph===l[q][0]);
- if(r!=null){E.iN=r;affiche(k,r)}else E.entre={i,j,w};
- E.pi=-E.ph-mix(bas_(k,i),bas_(k,j),w);const f=VU[k].az*D+Math.PI,c=Math.cos(E.ph*D);oeil.set(N.c[0]+Math.sin(f)*c*N.r,N.c[1]+Math.cos(f)*c*N.r,N.c[2]+Math.sin(E.ph*D)*N.r)}
+ else if(E.phR!=null){const q=E.phR-E.ph,p=q*(1-Math.exp(-dt*9))+Math.sign(q)*dt*5;E.ph=Math.abs(p)>=Math.abs(q)?E.phR:E.ph+p;E.phT=E.ph;E.vph=0;E.phS=null}
+ else if(doigts.size){const o=E.ph,t=E.phT>hi?hi+(E.phT-hi)*8/(8+E.phT-hi)*.5:E.phT<lo?lo-(lo-E.phT)*8/(8+lo-E.phT)*.5:E.phT;E.ph+=(t-E.ph)*(1-Math.exp(-dt*30));E.vph=mix(E.vph,(E.ph-o)/Math.max(dt,.004),.35);E.phS=null}
+ else{// lâché : l'élan se pose en douceur sur la hauteur la plus proche de là où il allait
+  if(E.phS==null||Math.abs(E.vph)<1&&(E.phS<lo||E.phS>hi)){const v=E.vph,q=clamp(E.ph+v*.3,lo,hi);let t=null;for(let i=a;i<=b;i++){const x=l[i];if(Math.abs(v)>6&&x!==lo&&x!==hi&&(x-q)*v<0)continue;if(t==null||Math.abs(x-q)<Math.abs(t-q))t=x}E.phS=t}
+  const w=E.ph<lo||E.ph>hi?9:Math.max(3.4,Math.min(9,Math.abs(E.vph)/Math.max(.4,Math.abs(E.phS-E.ph)))),x=E.ph-E.phS,e=Math.exp(-w*dt),c=E.vph+w*x;E.ph=E.phS+(x+c*dt)*e;E.vph=(E.vph-w*c*dt)*e;if(Math.abs(E.ph-E.phS)<.012&&Math.abs(E.vph)<.25){E.ph=E.phS;E.vph=0}E.phT=E.ph}
+ // à la hauteur de face, la photo la plus fine ; ailleurs, le tour complet
+ const d=Math.abs(E.ph-m),c=G&&(d>0||doigts.size&&E.mG>0)?1:0;E.mG=G?clamp(Math.max(E.mG+(c?dt/.14:-dt/(E.phR!=null?.16:.34)),ss(0,1.4,d)),0,1):0;
+ E.pi=-E.ph-bas_(k);const f=VU[k].az*D+Math.PI,g=Math.cos(E.ph*D);oeil.set(N.p[0]+Math.sin(f)*g*N.r,N.p[1]+Math.cos(f)*g*N.r,N.p[2]+Math.sin(E.ph*D)*N.r);if(G)regleTour(G,clamp(E.ph,lo,hi),E.ang,E.mG)}
 const noms={};
 for(const[k,n]of Object.entries({...NOMS,'soin-gel':{x:[-.04,.04],y:[.0618576,.1058576],z:.04012,s:1},'soin-lait':{x:[-.04,.04],y:[.0618576,.1058576],z:.04012,s:1}})){const p=PROD[k];if(!p)continue;const g=new T.Group(),m=new T.Mesh(new T.PlaneGeometry(n.x[1]-n.x[0],n.y[1]-n.y[0]),new T.MeshBasicMaterial({color:n.s?0x121110:0xffffff,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,opacity:0}));m.rotation.x=Math.PI/2;m.position.set((n.x[0]+n.x[1])/2,-n.z-.0001,(n.y[0]+n.y[1])/2);m.renderOrder=5;g.position.set(...p.piv);g.rotation.z=p.rz*D;g.add(m);g.visible=false;S.add(g);
  if(!n.s)m.material.color.setRGB(.76,.725,.63,T.LinearSRGBColorSpace).convertSRGBToLinear();
@@ -260,18 +319,17 @@ function etiquettes(){for(const k in noms){const n=noms[k];n.g.visible=n.o>.01&&
 function produit(dt){const n=gros(),p=PRODUITS[n];if(!p||marche)return;const e=suite(n);
  if(E.retour!=null){const f=1-Math.exp(-dt*9),q=E.retour-E.ang;E.ang+=clamp(q*f,-dt*620,dt*620)+Math.sign(q)*Math.min(Math.abs(q*(1-f)),dt*8);E.angT=E.ang;E.va=0}
  else if(!e?.pret){E.ang=E.angT=E.va=0}
- else if(doigts.size&&g0?.sur){const o=E.ang;E.ang+=(E.angT-E.ang)*(1-Math.exp(-dt*30));E.va=mix(E.va,(E.ang-o)/Math.max(dt,.004),.35)}
- else if(!doigts.size){E.ang+=E.va*dt;E.va*=Math.exp(-dt*2.3);const l=p.arc;if(l&&Math.abs(E.ang)>l){E.ang+=(clamp(E.ang,-l,l)-E.ang)*(1-Math.exp(-dt*10));E.va*=Math.exp(-dt*14)}if(Math.abs(E.va)<5){const T_a=SQ[nomN(n,E.iN)]?.pas||e.pas,c=Math.round(E.ang/T_a)*T_a;E.ang+=(c-E.ang)*(1-Math.exp(-dt*3))}E.angT=E.ang}
+ else if(doigts.size){const o=E.ang;E.ang+=(E.angT-E.ang)*(1-Math.exp(-dt*30));E.va=mix(E.va,(E.ang-o)/Math.max(dt,.004),.35)}
+ else if(!doigts.size){E.ang+=E.va*dt;E.va*=Math.exp(-dt*2.3);const l=p.arc;if(l&&Math.abs(E.ang)>l){E.ang+=(clamp(E.ang,-l,l)-E.ang)*(1-Math.exp(-dt*10));E.va*=Math.exp(-dt*14)}if(Math.abs(E.va)<5){const T_a=E.mG>.5?GRI[n].c[0].p:e.pas,c=Math.round(E.ang/T_a)*T_a;E.ang+=(c-E.ang)*(1-Math.exp(-dt*3))}E.angT=E.ang}
  E.g+=clamp(E.gc-E.g,-dt/E.gd,dt/E.gd);E.zoom+=(E.zc-E.zoom)*(1-Math.exp(-dt*10));E.off+=clamp(E.offC-E.off,-dt/.14,dt/.14);
- orbite(dt);if(E.entre)return;
- const q=nomN(n,E.iN);if(n==='lampe'){const v=E.off>0?vues.get(eteint(q))?.x:null;U.mB.value=v?E.off:0;if(v){U.tB.value=v.t;U.fB.value.copy(v.f);calque(1,v.d,v.r,E.off)}else U.a1.value=0}
- regle(n,q)}
+ orbite(dt);{const v=vues.get(n)?.x,q=(face(n)-E.ph)*D;if(v&&GRI[n]){U.fA.value.copy(v.f);U.fA.value.z+=q;U.fA.value.w+=q}
+ if(n==='lampe'){const v=E.off>0?vues.get('lampe-off')?.x:null;U.mB.value=v?E.off:0;if(v){U.tB.value=v.t;U.fB.value.copy(v.f);U.fB.value.z+=q;U.fB.value.w+=q;calque(1,v.d,v.r,E.off)}else U.a1.value=0}}
+ regle(n)}
 // ce dont on aura besoin se prépare pendant qu'on regarde : à l'arrivée sur un produit, tout est déjà là
 async function prechauffe(n){await pause(PRODUITS[n]?60:350);if(self.__manual&&!self.__pre)return;const ok=()=>E.lieu===n&&!marche,L=deP(n);
- try{if(PRODUITS[n]){const m=princ(n),l=(NV[n]?.l||[[0,n]]).map((x,i)=>i).sort((a,b)=>Math.abs(a-m)-Math.abs(b-m)||b-a);
-   await suite(n)?.pr;for(const q of['-t','-p','-o'])if(SQ[n+q])await suite(n+q)?.pr;if(SQ['b-'+n])lire(`s/b-${n}.bin`).catch(()=>{});if(n==='lampe')await suite('lampe-m')?.pr;
-   for(const i of l.slice(1)){if(!ok())return;const x=nomN(n,i);await Promise.all([vue(x,1),suite(x,1)?.pr,suite(x+'-t',1)?.pr,n==='lampe'?suite(x.replace('lampe','lampe-m'),1)?.pr:null])}
-   if(n==='lampe')for(const i of l){if(!ok())return;const x=eteint(nomN(n,i));if(VU[x])await Promise.all([vue(x,1),suite(x,1)?.pr])}}
+ try{if(PRODUITS[n]){await suite(n)?.pr;for(const q of['-t'])if(SQ[n+q])await suite(n+q)?.pr;if(n==='lampe')await suite('lampe-m')?.pr;if(!ok())return;
+   const G=tour(n);for(const q of['-p','-o'])if(SQ[n+q])await suite(n+q)?.pr;if(SQ['b-'+n])lire(`s/b-${n}.bin`).catch(()=>{});await G?.pr;
+   if(n==='lampe'&&ok()&&VU['lampe-off'])await Promise.all([vue('lampe-off',1),suite('lampe-off',1)?.pr])}
   else{const P=deLieu(n).map(x=>x[0]).filter(k=>VU[k]);
    for(const x of n==='A'?['AC1','AC2','AC3','AJ1','AJ2']:P.flatMap(k=>[...LIENS.find(l=>l.de===n&&l.a===k)?.ph.slice(1,-1)||[],k])){if(!ok())return;await vue(x,1)}
    if(VU[n+'_w']){const x=await vue(n+'_w',1);if(!ok())return;U.tL.value=x.t;U.fL.value.copy(x.f);E.large=n}
@@ -297,33 +355,33 @@ const BR='float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}fl
 const voile=(w,h,frag,s=0)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,toneMapped:false,uniforms:{tps:U.tps,s:{value:s},o:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float tps,s,o;'+BR+frag}));m.visible=false;m.renderOrder=8;m.up.set(0,0,1);S.add(m);return m};
 const vap=(TOUR.tasses||[]).map((c,i)=>{const m=voile(.075,.20,'void main(){float t=tps*.32+s;vec2 p=v;p.x+=(n(vec2(p.y*2.2-t*.9,s))-.5)*.62*p.y;float f=n(vec2(p.x*5.+s,p.y*2.4-t*1.7))*.6+n(vec2(p.x*11.,p.y*5.-t*2.6))*.4;float w=mix(.10,.24,p.y);float a=smoothstep(w,0.,abs(p.x-.5))*smoothstep(0.,.10,v.y)*pow(1.-v.y,1.5)*smoothstep(.32,.8,f);gl_FragColor=vec4(vec3(.86,.85,.82),a*o);}',i*7.3);m.position.set(c[0],c[1],c[2]+.098);return m});
 // encens : un filet droit, qui ondule puis se défait
-const PTE=V3(1.88,14.12,1.129),fumee=voile(.16,.42,`float fil(float x,float w){return exp(-x*x/(w*w));}
-void main(){float y=v.y,t=tps*.42;float am=smoothstep(.04,.80,y);float d1=(n(vec2(y*3.1-t*1.5,1.7))-.5)*.62*am*am+(n(vec2(y*8.-t*2.6,4.1))-.5)*.16*am;float d2=(n(vec2(y*2.7-t*1.35,9.2))-.5)*.72*am*am+(n(vec2(y*9.-t*2.7,6.3))-.5)*.18*am;
- float x=v.x-.5,w=mix(.0075,.060,pow(y,1.5));float a=fil(x-d1,w)*mix(1.,.55,y)+fil(x-d2,w*1.25)*.55*smoothstep(.16,.5,y)+fil(x-mix(d1,d2,.5),w*2.6)*.16*am;a*=.72+.5*n(vec2(x*14.,y*16.-t*6.));a*=smoothstep(0.,.012,y)*pow(1.-y,1.25);gl_FragColor=vec4(vec3(.80,.77,.73),clamp(a*.62,0.,.8)*o);}`,0);fumee.position.set(PTE.x,PTE.y,PTE.z+.21);
-const braise=voile(.018,.018,'void main(){float r=length(v-.5)*2.;float p=.82+.18*n(vec2(tps*2.3,3.));vec3 c=mix(vec3(1.,.30,.05),vec3(1.,.80,.45),exp(-r*r*70.));gl_FragColor=vec4(c,(exp(-r*r*42.)+.30*exp(-r*r*7.)*(1.-r))*p*o);}');braise.position.copy(PTE);braise.material.blending=T.AdditiveBlending;braise.renderOrder=9;
+const feux=[['encens',1.88,0],['encens-bronze',1.62,5.3]].filter(x=>PRODUITS[x[0]]).map(([k,x,g])=>{const p=V3(x,14.12,1.129),f=voile(.16,.42,`float fil(float x,float w){return exp(-x*x/(w*w));}
+void main(){float y=v.y,t=tps*.42+s;float am=smoothstep(.04,.80,y);float d1=(n(vec2(y*3.1-t*1.5,1.7))-.5)*.62*am*am+(n(vec2(y*8.-t*2.6,4.1))-.5)*.16*am;float d2=(n(vec2(y*2.7-t*1.35,9.2))-.5)*.72*am*am+(n(vec2(y*9.-t*2.7,6.3))-.5)*.18*am;
+ float x=v.x-.5,w=mix(.0075,.060,pow(y,1.5));float a=fil(x-d1,w)*mix(1.,.55,y)+fil(x-d2,w*1.25)*.55*smoothstep(.16,.5,y)+fil(x-mix(d1,d2,.5),w*2.6)*.16*am;a*=.72+.5*n(vec2(x*14.,y*16.-t*6.));a*=smoothstep(0.,.012,y)*pow(1.-y,1.25);gl_FragColor=vec4(vec3(.80,.77,.73),clamp(a*.62,0.,.8)*o);}`,g);f.position.set(p.x,p.y,p.z+.21);
+ const b=voile(.018,.018,'void main(){float r=length(v-.5)*2.;float p=.82+.18*n(vec2(tps*2.3,3.));vec3 c=mix(vec3(1.,.30,.05),vec3(1.,.80,.45),exp(-r*r*70.));gl_FragColor=vec4(c,(exp(-r*r*42.)+.30*exp(-r*r*7.)*(1.-r))*p*o);}');b.position.copy(p);b.material.blending=T.AdditiveBlending;b.renderOrder=9;return{k,f,b,v:1}});
 // parfum : une brume de fines gouttes
 const NB=1200,bg=new T.BufferGeometry(),bd=new Float32Array(NB*3),bs=new Float32Array(NB*4);for(let i=0;i<NB;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*(.10+.22*Math.random());bd.set([1,r*Math.cos(a),r*Math.sin(a)],i*3);bs.set([Math.random()*.20,.6+.8*Math.random(),.5+Math.random(),Math.random()],i*4)}bg.setAttribute('position',new T.BufferAttribute(bd,3));bg.setAttribute('g',new T.BufferAttribute(bs,4));
 const bu={t:{value:9},o:{value:V3(0,0,0)},ax:{value:V3(-1,0,0)},ay:{value:V3(0,1,0)},ech:{value:600}},brume=new T.Points(bg,new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,toneMapped:false,uniforms:bu,vertexShader:`attribute vec4 g;uniform float t,ech;uniform vec3 o,ax,ay;varying float al;void main(){float a=max(t-g.x,0.);float k=4.6*g.z;float d=1.55*g.y*(1.-exp(-k*a))/k;vec3 v=normalize(ax*position.x+ay*position.y+vec3(0,0,1)*position.z);vec3 p=o+v*d;p.z-=.018*a*a;p+=.010*a*vec3(sin(g.w*40.+a*3.),cos(g.w*57.+a*2.),0.);float s=.0010+.030*(1.-exp(-2.2*a));vec4 m=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=ech*s/max(-m.z,.05);al=(t<g.x?0.:1.)*exp(-2.4*a)*smoothstep(1.7,1.,a)*(.0040/(s*s*30.+.004)*.10+.012)*smoothstep(.06,.22,-m.z);}`,fragmentShader:'varying float al;void main(){vec2 p=gl_PointCoord-.5;float r=dot(p,p)*4.;if(r>1.)discard;gl_FragColor=vec4(vec3(.93,.96,.94),al*exp(-r*2.6)*(1.-r));}'}));brume.frustumCulled=false;brume.visible=false;brume.renderOrder=7;S.add(brume);
 function vaporise(k){const p=PROD[k],a=p.rz*D;bu.o.value.set(p.piv[0]+Math.sin(a)*.0095,p.piv[1]-Math.cos(a)*.0095,p.piv[2]+.1118);bu.ax.value.set(Math.sin(a),-Math.cos(a),0);bu.ay.value.set(Math.cos(a),Math.sin(a),0);bu.t.value=0;brume.visible=true}
 function effets(dt){const b=(m,on,v)=>{const u=m.material.uniforms.o;u.value+=((on?v:0)-u.value)*(1-Math.exp(-dt*3));m.visible=u.value>.008;if(m.visible)m.lookAt(cam.position.x,cam.position.y,m.position.z)};
- const i=marche?0:1,L=deP(E.lieu);for(const v of vap)b(v,i&&L==='T',.34);E.feu+=(E.feuC-E.feu)*(1-Math.exp(-dt*.9));const o=L==='O'&&!marche;b(fumee,o&&E.feuC&&!E.tenu,E.feu);b(braise,o&&E.feuC&&!E.tenu,1);if(brume.visible){bu.t.value+=dt;bu.ech.value=H*dpr/(2*Math.tan(cam.fov*D/2));if(bu.t.value>2.2)brume.visible=false}}
+ const i=marche?0:1,L=deP(E.lieu);for(const v of vap)b(v,i&&L==='T',.34);const o=L==='O'&&!marche&&!E.tenu;for(const q of feux){const c=E.feux[q.k];q.v+=(c-q.v)*(1-Math.exp(-dt*.9));b(q.f,o&&c,q.v);b(q.b,o&&c,1)}if(brume.visible){bu.t.value+=dt;bu.ech.value=H*dpr/(2*Math.tan(cam.fov*D/2));if(bu.t.value>2.2)brume.visible=false}}
 // ---------- le sac, posé sur le comptoir après l'achat
 let sacT=null;async function montreSac(){if(!TOUR.sac)return;sacT??=await bmp('v/sac.jpg');if(E.lieu==='C'){E.sacA=0;calque(4,sacT,rectUV('C',TOUR.sac),0);E.sacC=1}}
 // ---------- gestes
 const jusque=async f=>{for(let i=0;i<400&&!f();i++){if(self.__pas)self.__pas();else await pause(16)}},attend=async s=>{if(self.__pas)for(let i=0;i<s*30;i++)self.__pas();else await pause(s*1000)};
 async function faire(){const k=E.tenu?.k||gros(),p=PRODUITS[k];if(!p?.geste||E.occupe||marche)return;
  if(p.tenu){E.gK=E.gK?0:1;E.vy=E.vp=0;E.pc=E.gK?p.retourne:0}
- else if(k==='encens')E.feuC=E.feuC?0:1;
+ else if(p.feu)E.feux[k]=E.feux[k]?0:1;
  else{E.occupe=true;$('geste').disabled=true;try{
-  if(k==='lampe'){const q=eteint(nomN(k,E.iN));await patience(Promise.all([vue(q),suite(q)?.pr]));E.offC=E.offC?0:1}
+  if(k==='lampe'){E.phR=face(k);await patience(Promise.all([vue('lampe-off'),suite('lampe-off')?.pr,jusque(()=>E.ph===E.phR&&!E.mG)]));E.offC=E.offC?0:1;await jusque(()=>E.off===E.offC);E.phR=null;tour(E.offC?'lampe-off':'lampe')}
   else if(k.startsWith('the')){const o=!E.gc;await patience(Promise.all([suite(k+'-o')?.pr,o&&tourneA0()]));E.gd=.85;E.gc=o?1:0}
   else if(k.startsWith('soin')){await patience(Promise.all([suite(k+'-p')?.pr,tourneA0()]));await anime(.2,t=>E.p=mix(.02,1,ss(0,1,t)));await anime(.12,()=>{});await anime(.36,t=>E.p=mix(1,.02,ss(0,1,t)));E.p=0}
   else if(k.startsWith('parfum')){await patience(Promise.all([suite(k+'-o')?.pr,tourneA0()]));E.gd=.8;E.gc=1;await jusque(()=>E.g>=1);await anime(.12,()=>{});vaporise(k);await anime(1.5,()=>{});E.gc=0;await jusque(()=>E.g<=0)}
  }catch(e){console.error(e)}$('geste').disabled=false;E.occupe=false}
  texteGeste()}
 // de face, à la hauteur d'où partent les gestes
-async function tourneA0(){const k=E.lieu,p=PRODUITS[k],t=p.sym===90&&!/^(parfum|soin)/.test(k)?90:360;E.va=E.vph=0;E.retour=Math.round(E.ang/t)*t;if(NV[k])E.phR=NV[k].l[princ(k)][0];await jusque(()=>Math.abs(E.ang-E.retour)<.12&&(E.phR==null||E.ph===E.phR&&!E.entre));E.ang=E.angT=0;E.retour=E.phR=null}
-const texteGeste=()=>{const k=E.tenu?.k||gros(),p=PRODUITS[k];if(!p)return;$('geste').disabled=false;const besoin=k.startsWith('soin')?k+'-p':/^(parfum|the)/.test(k)?k+'-o':null;const on=p.tenu?E.gK:k==='lampe'?E.offC:k==='encens'?E.feuC:E.gc;$('geste').textContent=p.geste?site.t[p.geste[on&&p.geste[1]?1:0]]:'';$('geste').hidden=!p.geste||!!besoin&&!SQ[besoin]||k==='lampe'&&!VU['lampe-off']};
+async function tourneA0(){const k=E.lieu,p=PRODUITS[k],t=p.sym===90&&!/^(parfum|soin)/.test(k)?90:360;E.va=E.vph=0;E.retour=Math.round(E.ang/t)*t;if(GRI[k])E.phR=face(k);await jusque(()=>Math.abs(E.ang-E.retour)<.12&&(E.phR==null||E.ph===E.phR&&!E.mG));E.ang=E.angT=0;E.retour=E.phR=null}
+const texteGeste=()=>{const k=E.tenu?.k||gros(),p=PRODUITS[k];if(!p)return;$('geste').disabled=false;const besoin=k.startsWith('soin')?k+'-p':/^(parfum|the)/.test(k)?k+'-o':null;const on=p.tenu?E.gK:k==='lampe'?E.offC:p.feu?E.feux[k]:E.gc;$('geste').textContent=p.geste?site.t[p.geste[on&&p.geste[1]?1:0]]:'';$('geste').hidden=!p.geste||!!besoin&&!SQ[besoin]||k==='lampe'&&!VU['lampe-off']};
 const voir=async k=>{if(E.occupe||marche)return;if(PRODUITS[k].tenu){if(E.lieu!=='O')await aller('O');await prendre(k)}else await aller(k)};
 // ---------- interface
 const T_=()=>site.t,NB4=['C','S','O','T'],nomLieu=n=>n==='O'?'Kiban Collector':T_()[n];
@@ -429,25 +487,24 @@ async function emballe(k,sens){E.occupe=true;aide();
   await anime(fin,t=>{const s=t*fin;if(filme(e,s*30)===false)return false;U.a2.value=E.embA=ss(0,.1,s);if(b)U.mB.value=ss(0,.3,s);let i=0;while(i<c.length-2&&s>c[i+1][0])i++;const q=doux(clamp((s-c[i][0])/(c[i+1][0]-c[i][0]),0,1));E.cPi=mix(c[i][1],c[i+1][1],q);E.cFov=Math.min(l,mix(c[i][2],c[i+1][2],q))})}
  else if(E.film){const e=E.film,a=U.mB.value;await anime(.7,t=>{E.cK=1-doux(t);U.a2.value=E.embA=1-ss(0,.6,t);U.mB.value=a*(1-ss(.1,.9,t))});E.film=null;E.cK=0;U.tB.value=VIDE;e.im.forEach(m=>m?.close?.());e.tx?.forEach(jeter)}
  E.vite=0;E.occupe=false;if(!sens&&E.lieu===k)ui(k)}
-// ---------- doigts : tourner le produit si on part de lui, sinon passer au suivant ou regarder autour
+// ---------- doigts : tout glissement tourne le produit, où qu'il commence ; seules les flèches changent de produit
 const doigts=new Map();let g0=null;
 function cadreP(k,z){const m=z&&PROD[k].zone||PROD[k];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<8;i++){v4.set(i&1?m.hi[0]:m.lo[0],i&2?m.hi[1]:m.lo[1],i&4?m.hi[2]:m.lo[2]).project(cam);const x=(v4.x+1)/2*W,y=(1-v4.y)/2*H;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}return[x0,y0,x1,y1]}
-const surProduit=(x,y)=>{if(E.tenu){const m=E.tenu.m;v4.copy(m.g.position).project(cam);const px=(v4.x+1)/2*W,py=(1-v4.y)/2*H,r=H/(2*Math.tan(cam.fov*D/2)*cam.position.distanceTo(m.g.position));return Math.abs(x-px)<Math.max(m.s.x,m.s.z)*r*.5+46&&Math.abs(y-py)<m.s.y*r*.5+46}const k=gros();if(!k)return false;const c=cadreP(k,1);return x>c[0]-22&&x<c[2]+22&&y>c[1]-26&&y<c[3]+20};
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);doigts.set(e.pointerId,[e.clientX,e.clientY]);if(marche)marche.vite=2.2;if(E.occupe&&E.film)E.vite=2.5;E.arrive=1;if(doigts.size===1)g0={x:e.clientX,y:e.clientY,t:performance.now(),sur:surProduit(e.clientX,e.clientY),d:0,sx:0,sy:0,vert:false};E.vaz=E.vpi=E.vy=E.vp=E.va=E.vph=0;E.angT=E.ang;E.phT=E.ph;E.vers=null});
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);doigts.set(e.pointerId,[e.clientX,e.clientY]);if(marche)marche.vite=2.2;if(E.occupe&&E.film)E.vite=2.5;E.arrive=1;if(doigts.size===1)g0={x:e.clientX,y:e.clientY,t:performance.now(),d:0,sx:0,sy:0};E.vaz=E.vpi=E.vy=E.vp=E.va=E.vph=0;E.angT=E.ang;E.phT=E.ph;E.vers=null});
 cv.addEventListener('pointermove',e=>{const p=doigts.get(e.pointerId);if(!p||!g0)return;const ox=p[0],oy=p[1],pr=E.tenu||gros();if(doigts.size===2){const[a,b]=[...doigts.keys()],o=doigts.get(e.pointerId===a?b:a),d0=Math.hypot(ox-o[0],oy-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);const q=d1/Math.max(d0,1),mi=E.tenu?.75:1;if(!pr||E.zc<=mi+.001&&q<1)g0.pz=(g0.pz||1)*q;else g0.pz=1;if(pr)E.zc=clamp(E.zc*q,mi,E.tenu?2.8:1.9);if(g0.pz<.7&&!g0.recule){g0.recule=1;retour()}p[0]=e.clientX;p[1]=e.clientY;g0.d=99;return}
  const dx=e.clientX-ox,dy=e.clientY-oy;p[0]=e.clientX;p[1]=e.clientY;g0.d+=Math.hypot(dx,dy);if(g0.d>30)aide();if(marche||E.occupe)return;const dt=Math.max(8,e.timeStamp-(g0.te||e.timeStamp-16))/1000;g0.te=e.timeStamp;
- if(E.tenu){if(g0.sur){E.yaw+=dx*.0088;E.pitch=clamp(E.pitch+dy*.0075,-1.75,1.65);E.vy=dx*.0088*60;E.vp=dy*.0075*60;E.pc=undefined}}
- else if(gros()){g0.sx+=dx;g0.sy+=dy;const a=PRODUITS[E.lieu].arc,z=1/E.zoom;if(E.gc&&g0.d>8){E.gc=0;texteGeste()}
-  if(g0.sur&&SQ[E.lieu])E.angT+=dx*.44*z*(a&&Math.abs(E.angT)>a?.25:1);
-  if(!g0.vert&&Math.abs(g0.sy)>7&&(g0.sur?Math.abs(g0.sy)>Math.abs(g0.sx)*.35:Math.abs(g0.sy)>Math.abs(g0.sx)*1.2))g0.vert=true;else if(g0.vert)E.phT+=dy*.2*z}
+ if(E.tenu){E.yaw+=dx*.0088;E.pitch=clamp(E.pitch+dy*.0075,-1.75,1.65);E.vy=dx*.0088*60;E.vp=dy*.0075*60;E.pc=undefined}
+ else if(gros()){const x0=seuil(g0.sx,3),y0=seuil(g0.sy,5);g0.sx+=dx;g0.sy+=dy;const a=PRODUITS[E.lieu].arc,z=1/E.zoom;if(E.gc&&g0.d>8){E.gc=0;texteGeste()}
+  if(SQ[E.lieu])E.angT+=(seuil(g0.sx,3)-x0)*.44*z*(a&&Math.abs(E.angT)>a?.25:1);E.phT+=(seuil(g0.sy,5)-y0)*.2*z}
  else{const k=cam.fov/H;E.az-=dx*k;E.pi+=dy*k;E.vaz=-dx*k*60;E.vpi=dy*k*60;borne()}});
-const leve=e=>{const p=doigts.get(e.pointerId);doigts.delete(e.pointerId);if(!p||!g0||doigts.size)return;const dx=e.clientX-g0.x,dt=performance.now()-g0.t,pr=E.tenu||gros();if(g0.te&&e.timeStamp-g0.te>90)E.va=E.vph=0;
- if(pr&&!g0.sur&&!g0.vert&&g0.d<900&&Math.abs(dx)>46&&!marche)voisin(dx<0?1:-1);
- else if(g0.d<9&&dt<450&&!marche&&!E.tenu){const k=touche(e.clientX,e.clientY);if(k&&k!==E.lieu)voir(k)}g0=null};
+const leve=e=>{const p=doigts.get(e.pointerId);doigts.delete(e.pointerId);if(!p||!g0||doigts.size)return;const dt=performance.now()-g0.t;if(g0.te&&e.timeStamp-g0.te>90)E.va=E.vph=0;
+ if(g0.d<9&&dt<450&&!marche&&!E.tenu&&!gros()){const k=touche(e.clientX,e.clientY);if(k&&k!==E.lieu)voir(k)}g0=null};
 cv.addEventListener('pointerup',leve);cv.addEventListener('pointercancel',e=>{doigts.delete(e.pointerId);g0=null});
 cv.addEventListener('wheel',e=>{e.preventDefault();if(E.tenu||gros())E.zc=clamp(E.zc*Math.exp(-e.deltaY*.0012),E.tenu?.75:1,E.tenu?2.8:1.9)},{passive:false});
+// un doigt posé sur un bouton puis glissé n'est pas un choix : seul un vrai toucher compte
+{let x=0,y=0,b=0;addEventListener('pointerdown',e=>{x=e.clientX;y=e.clientY;b=0},true);addEventListener('pointermove',e=>{if(e.buttons)b=Math.max(b,Math.hypot(e.clientX-x,e.clientY-y))},true);$('bas').addEventListener('click',e=>{if(e.detail&&b>12){e.preventDefault();e.stopPropagation()}},true)}
 const voisin=s=>{const k=E.tenu?.k||gros();if(!k)return;const l=deLieu(deP(k==='O'?k:PRODUITS[k].lieu)).map(x=>x[0]),i=l.indexOf(k);voir(l[(i+s+l.length)%l.length])};
-cv.addEventListener('keydown',e=>{const a={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key],pr=E.tenu||gros();if(e.key==='Escape')return V.ouvert?null:retour();if(!a)return;e.preventDefault();if(pr&&e.shiftKey)voisin(a[0]);else if(E.tenu){E.yaw+=a[0]*.2;E.pitch-=a[1]*.15}else if(pr){E.va+=a[0]*60;E.vph+=a[1]*42}else{E.az+=a[0]*5;E.pi+=a[1]*4;borne()}});
+cv.addEventListener('keydown',e=>{const a={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key],pr=E.tenu||gros();if(e.key==='Escape')return V.ouvert?null:retour();if(!a)return;e.preventDefault();if(pr&&e.shiftKey)voisin(a[0]);else if(E.tenu){E.yaw+=a[0]*.2;E.pitch-=a[1]*.15}else if(pr){E.va+=a[0]*60;E.vph+=a[1]*42;E.phS=null}else{E.az+=a[0]*5;E.pi+=a[1]*4;borne()}});
 function touche(x,y){let best=null,bd=1e9;for(const[k]of deLieu(deP(E.lieu))){const c=cadreP(k),d=Math.hypot(x-(c[0]+c[2])/2,y-(c[1]+c[3])/2);if(x>c[0]-14&&x<c[2]+14&&y>c[1]-14&&y<c[3]+14&&d<bd){best=k;bd=d}}return best}
 // ---------- boucle
 let av=0,lent=0;
@@ -464,20 +521,19 @@ function etape(dt){U.tps.value=(U.tps.value+dt)%1000;decale(dt);avanceAnimes(dt)
  for(const a of[...actifs])place(a,dt);effets(dt);etiquettes();
  U.iP.value.copy(cam.projectionMatrixInverse);U.iV.value.copy(cam.matrixWorld);
  for(const p of pts){v4.copy(p.p).project(cam);const x=(v4.x+1)/2*W,y=(1-v4.y)/2*H,ok=v4.z<1&&x>12&&x<W-12;p.b.classList.toggle('g',x>W*.66);p.b.style.transform=x>W*.66?`translate(${x+22}px,${y}px) translateX(-100%) translateX(22px)`:`translate(${x}px,${y}px)`;p.b.style.opacity=ok?1:0;p.b.style.pointerEvents=ok?'':'none'}}
-function dessine(){const m=marche,o=!m&&gros()?E.entre:null;ciel.visible=!m&&!o;melange.visible=!!(m||o);
- if(o){const k=gros(),q=(i,c)=>{const n=nomN(k,i),v=vues.get(k==='lampe'&&E.off>.5?eteint(n):n)?.x;if(v){regle(k,n,v);peindre(v,c)}};q(o.i,CA);q(o.j,CB);MU.nc.value.set(0,0,0);MU.k.value=clamp(ss(.05,.95,o.w),.015,.985)}
+function dessine(){const m=marche;if(m||!gros())cran.visible=false;ciel.visible=!m&&!(cran.visible&&CU.op.value>=1);melange.visible=!!m;
  if(m){const i=m.i||0,st=vues.get(deP(m.n))?.x,s=st&&st!==m.v[i]&&st!==m.v[i+1]?st:null,b=m.v[i+2]||(m.v[i-1]===s?null:s),a=m.v[i-1]||(b===s?null:s);peindre(m.v[i],CA);peindre(m.v[i+1],CB);const plein=QM>.95;if(a&&plein)peindre(a,CC);if(b&&plein)peindre(b,CD);MU.nc.value.set(a&&plein?1:0,b&&plein?1:0,0);MU.k.value=m.k||0}R.setRenderTarget(null);R.setClearColor(0x0b0a09,1);R.render(S,cam)}
 let pair=0,vif=0,lM=0,nM=0;
 function boucle(t){requestAnimationFrame(boucle);if(document.hidden){av=t;return}
  // au repos sur téléphone : une image sur deux suffit, l'appareil ne chauffe pas
- if(marche||doigts.size||E.occupe||actifs.length||E.vo!==E.voC||E.lieu==='A'&&!E.arrive||E.entre||E.retour!=null||animes.size||Math.abs(E.va)+Math.abs(E.vph)+Math.abs(E.vaz)+Math.abs(E.vpi)>.5)vif=t;if(LEGER&&t-vif>900&&(++pair&1))return;
+ if(marche||doigts.size||E.occupe||actifs.length||E.vo!==E.voC||E.lieu==='A'&&!E.arrive||E.phR!=null||E.mG>0&&E.mG<1||E.retour!=null||animes.size||Math.abs(E.va)+Math.abs(E.vph)+Math.abs(E.vaz)+Math.abs(E.vpi)>.5)vif=t;if(LEGER&&t-vif>900&&(++pair&1))return;
  const brut=t-av,dt=Math.min(.05,brut/1000||0);
- if((marche||E.entre)&&av){lM+=brut;if(++nM>=14){if(lM/nM>29&&QM>.8){QM=Math.max(.8,QM*.8);tailleM()}lM=nM=0}}
+ if(marche&&av){lM+=brut;if(++nM>=14){if(lM/nM>29&&QM>.8){QM=Math.max(.8,QM*.8);tailleM()}lM=nM=0}}
  else if(av&&t-vif<900){lent=lent*.95+brut*.05;if(lent>34&&dpr>1.25&&t>4000){dpr=Math.max(1.25,dpr-.25);R.setPixelRatio(dpr);taille();lent=18}}
  av=t;etape(dt);dessine()}
 // ---------- ouverture
 // tous les calculs de l'image sont préparés derrière l'écran de chargement : la première marche ne bloque pas
-function amorce(){const v=vues.get(deP(E.lieu))?.x||vues.get(E.lieu)?.x;if(!v)return;peindre(v,CA);peindre(v,CB);MU.nc.value.set(0,0,0);ciel.visible=false;melange.visible=true;R.setRenderTarget(null);R.render(S,cam);R.compileAsync(S,cam).catch(()=>{})}
+function amorce(){const v=vues.get(deP(E.lieu))?.x||vues.get(E.lieu)?.x;if(!v)return;peindre(v,CA);peindre(v,CB);MU.nc.value.set(0,0,0);ciel.visible=false;melange.visible=cran.visible=true;CU.op.value=.001;CU.el.value.set(0,6,3);CU.lay.value.set(0,0,.5);R.setRenderTarget(null);R.render(S,cam);cran.visible=false;R.compileAsync(S,cam).catch(()=>{})}
 addEventListener('resize',()=>{taille();V.mesure()});
 await MeshoptDecoder.ready;pas();
 // arrivée directe sur un lieu ou un produit (/boutique#parfum-sukha), ou retour du paiement (/boutique?merci=1)
@@ -489,7 +545,7 @@ charge.then(()=>{textes();if(route)barre(ensuite||route);if(!marche&&!E.occupe&&
 $('load').classList.add('fin');setTimeout(()=>$('load').remove(),1400);cv.focus?.({preventScroll:true});
 if(E.merci){E.vers=[74,-9];aide('thanks');E.merci=false}
 if(PRODUITS[D0]?.tenu)prendre(D0);
-self.__v={E,V,site,vue,sac,musique,suite,vaporise,emballe,anime,US,NV,CA,etape,draw:dessine,run:(s,p=1/30)=>{for(let i=0;i<s/p;i++)etape(p)},aller,versLieu,retour,prendre,reposer,voir,faire,agir,touche,cam,taille,U,suites,vues,cadreP,parcours,noms,get marche(){return marche}};
+self.__v={E,V,site,vue,sac,musique,suite,vaporise,emballe,anime,US,GRI,tour,get GA(){return GA},CU,cran,face,CA,etape,draw:dessine,run:(s,p=1/30)=>{for(let i=0;i<s/p;i++)etape(p)},aller,versLieu,retour,prendre,reposer,voir,faire,agir,touche,cam,taille,U,suites,vues,cadreP,parcours,noms,get marche(){return marche}};
 if(!self.__manual)requestAnimationFrame(boucle);
 // un téléphone peut reprendre la mémoire graphique quand la page passe en arrière-plan : on rouvre au même endroit
 let perdu=false;R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();perdu=true;if(!document.hidden)recharge()});

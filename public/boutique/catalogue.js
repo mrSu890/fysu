@@ -10,6 +10,7 @@ const parfum=nom=>({nom,t:'tParfum',taille:'100 ml',lieu:'C',tour:360,sym:90,ges
 const the=nom=>({nom,t:'tThe',lieu:'T',tour:360,sym:360,geste:['open','shut'],demi:6.5,fov:35,bas:3.6});
 const soin=n=>({nom:'Sukha',n,court:n,t:'tCorps',taille:'500 ml',lieu:'S',tour:360,sym:90,geste:['pump'],demi:7,fov:32,bas:4});
 const kiban=(court,t)=>({nom:'Kiban',n:court,court,t,lieu:'O',dem:1,tenu:1,geste:['under','over'],retourne:-1.62,incl:.62,cadre:[.46,.86]});
+const encens=(court,t)=>({n:'nEncens',court,t,lieu:'O',dem:1,feu:1,tour:90,sym:90,geste:['light','extinguish'],demi:7.4,fov:33,bas:2.4});
 export const PRODUITS={
  'parfum-sukha':parfum('Sukha'),'parfum-saudade':parfum('Saudade'),'parfum-limerence':parfum('Limerence'),
  coffret:{n:'nCoffret',court:'nCoffret',t:'tCoffret',lieu:'C',tour:360,arc:32,demi:9.4,fov:34,bas:3.2},
@@ -17,4 +18,4 @@ export const PRODUITS={
  'the-sukha':the('Sukha'),'the-limerence':the('Limerence'),'the-saudade':the('Saudade'),
  'kiban-noir':kiban('noir','tNoir'),'kiban-blanc':kiban('blanc','tUp'),'kiban-jaune':kiban('jaune','tUp'),'kiban-bleu':kiban('bleu','tUp'),
  lampe:{n:'nLampe',court:'nLampe',t:'tLampe',lieu:'O',dem:1,tour:90,sym:90,geste:['off','on'],demi:9.6,fov:38,bas:3},
- encens:{n:'nEncens',court:'nEncens',t:'tInox',lieu:'O',dem:1,tour:90,sym:90,geste:['light','extinguish'],demi:7.4,fov:33,bas:2.4}};
+ encens:encens('cInox','tInox'),'encens-bronze':encens('cBronze','tBronze')};
