@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Résidence FYSU, visite 3D</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter+Tight:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a1816;--ink:#eef1e8;--dim:rgba(238,241,232,.66);--glow:#cfe0cc}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:400 16px/1.4 "Inter Tight",system-ui,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
+#fade{position:fixed;inset:0;background:#0e0f0d;opacity:0;pointer-events:none;transition:opacity .28s}
+.shade{position:fixed;left:0;right:0;pointer-events:none}
+.shade.t{top:0;height:calc(110px + env(safe-area-inset-top));background:linear-gradient(rgba(12,14,12,.55),transparent)}
+.shade.b{bottom:0;height:calc(150px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(12,14,12,.72))}
+header{position:fixed;top:0;left:0;right:0;padding:calc(14px + env(safe-area-inset-top)) 16px 0 20px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+header button{pointer-events:auto;height:44px;padding:0 4px 0 16px;font-size:16px}
+h1{font-size:20px;line-height:1.15;font-weight:600;margin:9px 0 -4px}
+#amb,#niv{display:flex;margin-left:-10px;pointer-events:auto}#amb button,#niv button{height:44px;padding:0 10px;font-size:15px;color:var(--dim)}#amb button[aria-pressed=true],#niv button[aria-pressed=true]{color:var(--ink);font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;padding:0 8px calc(10px + env(safe-area-inset-bottom));display:flex;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:none;height:44px;padding:0 12px;color:var(--dim);white-space:nowrap}
+nav button[aria-current=true]{color:var(--ink);font-weight:600}
+@media(min-width:760px){nav{justify-content:center}}
+#joy{position:fixed;left:22px;bottom:calc(70px + env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;border:1px solid rgba(238,241,232,.45);background:rgba(20,22,20,.22);touch-action:none}
+#joy i{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(238,241,232,.8)}
+#hint{position:fixed;left:142px;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));font-size:15px;line-height:1.35;pointer-events:none;transition:opacity .5s;text-shadow:0 1px 8px rgba(0,0,0,.6);max-width:300px}
+#load{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:flex-end;padding:0 24px calc(48px + env(safe-area-inset-bottom));transition:opacity .7s}
+#load h2{font-size:40px;line-height:1.05;font-weight:600;margin:0 0 10px;max-width:9em}
+#load p{margin:0;color:var(--dim);max-width:32em}
+#bar{height:2px;background:rgba(238,241,232,.18);margin-top:28px}#bar i{display:block;height:100%;width:0;background:var(--glow)}
+#niv{margin-top:-10px}nav button[hidden]{display:none}
+.shade.t{height:calc(150px + env(safe-area-inset-top))}
+</style>
+<canvas id="c" tabindex="0" aria-label="Vue 3D du bâtiment"></canvas>
+<div class="shade t"></div><div class="shade b"></div>
+<header><div><a class="fy-back" href="/residencies/fysu">&larr; Résidence FYSU</a><h1 id="rm">Résidence FYSU</h1><div id="amb" role="group" aria-label="Lumière"><button id="mj" aria-pressed="true">Jour</button><button id="ms" aria-pressed="false">Soir</button></div><div id="niv" role="group" aria-label="Étage"></div></div><button id="bp">Plan</button></header>
+<div id="joy" aria-hidden="true"><i></i></div>
+<div id="hint">Glisse pour regarder, touche le sol pour avancer. Les portes s’ouvrent quand tu approches ou quand tu les touches.</div>
+<div id="att" role="status"></div>
+<div id="cmd" hidden></div>
+<nav id="nav" aria-label="Pièces"></nav>
+<style>
+#att{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.8);font-weight:600;text-align:center;width:80%}
+#cmd{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:58vw}#cmd[hidden]{display:none}
+#cmd span{color:var(--dim);font-size:14px;margin-right:4px}#cmd button{min-height:46px;padding:0 16px;background:rgba(20,18,16,.82);border:1px solid rgba(238,241,232,.30);border-radius:4px;font-weight:600}#cmd button:disabled{opacity:.45;font-weight:400;cursor:default}
+#pt{display:flex;overflow-x:auto;margin:0 -10px 10px;scrollbar-width:none}#pt button{flex:none;height:44px;padding:0 12px;color:var(--dim)}#pt button[aria-pressed=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px var(--glow)}
+#pl{overflow-x:auto;background:#1f1c19}#pl svg{display:block;width:100%;min-width:620px;height:auto;cursor:pointer}#pl text{font:600 1.18px "Inter Tight",sans-serif;fill:#f4efe5;text-anchor:middle}
+#plan .or{display:flex;justify-content:space-between;margin:8px 0 14px;max-width:none}
+#pc{list-style:none;margin:0;padding:0;columns:2 280px;column-gap:32px}#pc li{padding:7px 0 7px 26px;break-inside:avoid;border-top:1px solid rgba(238,241,232,.14)}#pc b{display:inline-block;width:26px;margin-left:-26px;color:var(--glow);font-weight:600}
+</style>
+<div id="fade"></div>
+<style>
+#plan{position:fixed;inset:0;background:var(--bg);overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));display:none}
+#plan.on{display:block}#plan>div{max-width:960px;margin:auto}
+#plan .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#plan h2{font-size:26px;font-weight:600;margin:0}#plan .hd button{height:44px;padding:0 4px 0 16px}
+.pl{max-width:420px}
+.pl figure{margin:0}.pl figcaption{font-weight:600;margin-top:8px}.pl small{display:block;font:13px "DM Mono",monospace;color:var(--dim)}
+.pl svg{width:100%;display:block;cursor:pointer;background:#2a2d29}
+.pl text{fill:var(--ink);font:500 .40px "Inter Tight",sans-serif;text-anchor:middle}
+#plan h3{font-size:20px;font-weight:600;margin:34px 0 6px}
+#plan dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));column-gap:32px}
+#plan dl div{padding:12px 0;border-top:1px solid rgba(238,241,232,.18)}#plan dt{font-weight:600}#plan dd{margin:2px 0 0;color:var(--dim)}
+#plan p{color:var(--dim);max-width:60ch;margin:28px 0 0;font-size:15px}
+</style>
+<style>
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:22px 16px}.gal figure{margin:0}.gal img{width:100%;display:block;height:auto}.gal figcaption{margin-top:6px;color:var(--dim);font-size:15px}
+.pl{max-width:520px}.pl text{font-size:0.3px;fill:#f1efe8}.pl text.k{fill:#2a241d}
+</style>
+<section id="plan" aria-label="Plan"><div>
+<div class="hd"><h2>Plan</h2><button id="bx">Fermer</button></div>
+<div id="pt" role="group" aria-label="Étage du plan"></div>
+<div id="pl"></div>
+<p class="or"><span>Haut : le lac</span><span>Bas : l’arrivée</span></p>
+<ol id="pc"></ol>
+<p>Touche une pièce pour t’y placer. Avant-projet : structure, issues de secours, accessibilité et permis sont à valider par un architecte.</p>
+</div></section>
+<div id="load"><h2>Résidence FYSU</h2><p id="lt">Chargement de l’espace</p><div id="bar"><i></i></div></div>
+<link rel="stylesheet" href="fysu.css">
+<style>#niv{margin-top:-4px;gap:0}#pl{border-radius:6px}</style>
+<script type="module" src="app.js"></script>
+<script>
+(function(){var d="";try{d=sessionStorage.getItem("residence-retour")||""}catch(e){}if(/^#[a-z0-9-]+$/.test(d))document.querySelector(".fy-back").href="/residencies/fysu"+d})();
+</script>
+</body></html>
